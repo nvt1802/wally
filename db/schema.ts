@@ -1,0 +1,69 @@
+export const CREATE_CATEGORIES_TABLE = `
+CREATE TABLE IF NOT EXISTS categories (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  type TEXT NOT NULL,
+  icon TEXT,
+  color TEXT,
+  is_default INTEGER DEFAULT 0,
+  created_at TEXT NOT NULL
+);
+`;
+
+export const CREATE_ACCOUNTS_TABLE = `
+CREATE TABLE IF NOT EXISTS accounts (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  type TEXT NOT NULL,
+  initial_balance REAL DEFAULT 0,
+  current_balance REAL DEFAULT 0,
+  currency TEXT DEFAULT 'VND',
+  color TEXT,
+  icon TEXT,
+  interest_rate REAL,
+  term INTEGER,
+  start_date TEXT,
+  source_account_id TEXT,
+  asset_quantity REAL,
+  asset_purchase_price REAL,
+  asset_unit TEXT,
+  asset_type TEXT,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+`;
+
+export const CREATE_TRANSACTIONS_TABLE = `
+CREATE TABLE IF NOT EXISTS transactions (
+  id TEXT PRIMARY KEY,
+  type TEXT NOT NULL,
+  amount REAL NOT NULL,
+  account_id TEXT NOT NULL,
+  to_account_id TEXT,
+  category_id TEXT,
+  note TEXT,
+  date TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  FOREIGN KEY (account_id) REFERENCES accounts(id),
+  FOREIGN KEY (to_account_id) REFERENCES accounts(id),
+  FOREIGN KEY (category_id) REFERENCES categories(id)
+);
+`;
+
+export const CREATE_BUDGETS_TABLE = `
+CREATE TABLE IF NOT EXISTS budgets (
+  id TEXT PRIMARY KEY,
+  month TEXT NOT NULL,
+  amount REAL NOT NULL,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+`;
+
+export const CREATE_SETTINGS_TABLE = `
+CREATE TABLE IF NOT EXISTS settings (
+  key TEXT PRIMARY KEY,
+  value TEXT
+);
+`;
