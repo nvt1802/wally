@@ -1,14 +1,17 @@
 import { BottomSheet } from "@/components/ui/BottomSheet";
-import { Dialog } from "@/components/ui/Dialog";
 import { Button } from "@/components/ui/Button";
+import { Dialog } from "@/components/ui/Dialog";
 import { GlassCard } from "@/components/ui/GlassCard";
 import { useAccountStore } from "@/store/useAccountStore";
 import { useSettingsStore } from "@/store/useSettingsStore";
 import { useToastStore } from "@/store/useToastStore";
 import { Account, AccountType } from "@/types";
 import { getIcon } from "@/utils/icons";
+import { getAppBackground, isLightTheme } from "@/utils/theme";
 import { zodResolver } from "@hookform/resolvers/zod";
+import * as Haptics from "expo-haptics";
 import {
+  Calendar as CalendarIcon,
   Check,
   ChevronDown,
   ChevronUp,
@@ -16,42 +19,48 @@ import {
   Plus,
   Trash2,
   TrendingUp,
-  X,
 } from "lucide-react-native";
 import React, { useEffect, useMemo, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import {
   ImageBackground,
+  LayoutAnimation,
   Modal,
   Platform,
   ScrollView,
   Text,
   TextInput,
   TouchableOpacity,
+  UIManager,
   View,
 } from "react-native";
 import * as z from "zod";
 
 import DateTimePicker from "@react-native-community/datetimepicker";
 
+if (Platform.OS === "android") {
+  if (UIManager.setLayoutAnimationEnabledExperimental) {
+    UIManager.setLayoutAnimationEnabledExperimental(true);
+  }
+}
+
 const accountSchema = z.object({
   name: z.string().min(1, "Vui lòng nhập tên tài khoản"),
   type: z.enum(["cash", "bank", "e-wallet", "savings", "investment"]),
-  initialBalance: z.string().refine((val) => !isNaN(Number(val)), {
-    message: "Số tiền phải là số",
-  }),
+  initialBalance: z.union([z.string(), z.number()]).optional(),
   color: z.string().min(1),
   icon: z.string().min(1),
   bankName: z.string().optional(),
-  interestRate: z.string().optional(),
-  term: z.string().optional(),
+  interestRate: z.union([z.string(), z.number()]).optional(),
+  term: z.union([z.string(), z.number()]).optional(),
   startDate: z.string().optional(),
   sourceAccountId: z.string().optional(),
-  assetQuantity: z.string().optional(),
-  assetPurchasePrice: z.string().optional(),
+  assetQuantity: z.union([z.string(), z.number()]).optional(),
+  assetPurchasePrice: z.union([z.string(), z.number()]).optional(),
   assetUnit: z.string().optional(),
   assetType: z.string().optional(),
   assetPurchaseDate: z.string().optional(),
+  receivingAccountId: z.string().optional(),
 });
 
 type AccountFormData = any; // Dùng any tạm thời để tránh lỗi type sâu với Zod/HookForm khi thêm nhiều trường optional
@@ -66,20 +75,27 @@ export default function AccountsScreen() {
     settleSavingsAccount,
   } = useAccountStore();
   const { showToast } = useToastStore();
-  const { goldPrice, fetchSettings } = useSettingsStore();
+  const { goldPrice, appTheme, fetchSettings } = useSettingsStore();
+
+  const isLight = isLightTheme(appTheme);
+  const textColor = isLight ? "text-slate-900" : "text-white";
+  const subTextColor = isLight ? "text-slate-500" : "text-white/40";
   const [modalVisible, setModalVisible] = useState(false);
   const [deleteModalVisible, setDeleteModalVisible] = useState(false);
+  const modalScrollViewRef = React.useRef<ScrollView>(null);
+
   const [settleModalVisible, setSettleModalVisible] = useState(false);
   const [settleAmount, setSettleAmount] = useState("");
   const [editingAccount, setEditingAccount] = useState<Account | null>(null);
-  const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>(
-    {},
-  );
+  const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>({
+    consumer: true,
+    savings: true,
+  });
 
   useEffect(() => {
     fetchAccounts();
     fetchSettings();
-  }, []);
+  }, [fetchAccounts, fetchSettings]);
 
   const [showDatePicker, setShowDatePicker] = useState(false);
 
@@ -108,11 +124,11 @@ export default function AccountsScreen() {
       assetUnit: "Chỉ",
       assetType: "gold",
       assetPurchaseDate: new Date().toISOString().split("T")[0],
+      receivingAccountId: "",
     },
   });
 
   const selectedType = watch("type");
-  const watchedAssetType = watch("assetType");
 
   const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat("vi-VN", {
@@ -157,6 +173,7 @@ export default function AccountsScreen() {
       assetUnit: "Chỉ",
       assetType: "gold",
       assetPurchaseDate: new Date().toISOString().split("T")[0],
+      receivingAccountId: "",
     });
     setModalVisible(true);
   };
@@ -180,6 +197,7 @@ export default function AccountsScreen() {
       assetUnit: "Chỉ",
       assetType: "gold",
       assetPurchaseDate: new Date().toISOString().split("T")[0],
+      receivingAccountId: "",
     });
     setModalVisible(true);
   };
@@ -204,7 +222,9 @@ export default function AccountsScreen() {
       assetPurchasePrice: account.assetPurchasePrice?.toString() || "",
       assetUnit: account.assetUnit || "Chỉ",
       assetType: account.assetType || "gold",
-      assetPurchaseDate: account.assetPurchaseDate || new Date().toISOString().split("T")[0],
+      assetPurchaseDate:
+        account.assetPurchaseDate || new Date().toISOString().split("T")[0],
+      receivingAccountId: account.receivingAccountId || "",
     });
     setModalVisible(true);
   };
@@ -212,15 +232,15 @@ export default function AccountsScreen() {
   const onSubmit = async (data: any) => {
     try {
       // Làm sạch dữ liệu số
-      const cleanBalance = data.initialBalance
+      const cleanBalance = (data.initialBalance || "0")
         .toString()
         .replace(/[^0-9.-]/g, "");
       const cleanQuantity = data.assetQuantity
         ? data.assetQuantity.toString().replace(/[^0-9.-]/g, "")
-        : "";
+        : "0";
       const cleanPurchasePrice = data.assetPurchasePrice
         ? data.assetPurchasePrice.toString().replace(/[^0-9.-]/g, "")
-        : "";
+        : "0";
 
       const accountData: any = {
         name: data.name,
@@ -257,6 +277,7 @@ export default function AccountsScreen() {
         accountData.term = cleanTerm ? parseInt(cleanTerm) : null;
         accountData.startDate = data.startDate;
         accountData.sourceAccountId = data.sourceAccountId;
+        accountData.receivingAccountId = data.receivingAccountId;
       }
 
       if (editingAccount) {
@@ -364,6 +385,7 @@ export default function AccountsScreen() {
   }, [investmentAccounts, goldPrice]);
 
   const toggleGroup = (type: string) => {
+    LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
     setExpandedGroups((prev) => ({
       ...prev,
       [type]: !prev[type],
@@ -371,7 +393,7 @@ export default function AccountsScreen() {
   };
 
   const renderAccountItem = (acc: Account) => (
-    <GlassCard key={acc.id} className="mb-4 p-0" intensity={30}>
+    <GlassCard key={acc.id} className="mb-4 p-0">
       <TouchableOpacity
         className="flex-row items-center p-4"
         onPress={() => openEditModal(acc)}
@@ -383,10 +405,12 @@ export default function AccountsScreen() {
           {getIcon(acc.icon, 24, acc.color)}
         </View>
         <View className="flex-1">
-          <Text className="text-white text-base font-bold mb-1">
+          <Text className={`${textColor} text-base font-bold mb-1`}>
             {acc.name}
           </Text>
-          <Text className="text-white/40 text-[10px] font-bold uppercase tracking-wider">
+          <Text
+            className={`${subTextColor} text-[10px] font-bold uppercase tracking-wider`}
+          >
             {acc.type === "savings" && acc.bankName
               ? acc.bankName
               : getAccountTypeLabel(acc.type)}
@@ -399,13 +423,17 @@ export default function AccountsScreen() {
           </Text>
         </View>
         <View className="items-end">
-          <Text className="text-white text-lg font-black">
+          <Text className={`${textColor} text-lg font-black`}>
             {formatCurrency(acc.currentBalance)}
           </Text>
           {acc.type === "investment" && acc.assetPurchasePrice && (
             <View className="items-end">
-              <Text className="text-white/40 text-[9px] font-bold">
-                Lời: {formatCurrency(acc.currentBalance - (acc.assetQuantity || 0) * (acc.assetPurchasePrice || 0))}
+              <Text className={`${subTextColor} text-[9px] font-bold`}>
+                Lời:{" "}
+                {formatCurrency(
+                  acc.currentBalance -
+                    (acc.assetQuantity || 0) * (acc.assetPurchasePrice || 0),
+                )}
               </Text>
               <Text
                 className={`text-[9px] font-bold ${acc.currentBalance >= (acc.assetQuantity || 0) * (acc.assetPurchasePrice || 0) ? "text-green-400" : "text-red-400"}`}
@@ -431,7 +459,7 @@ export default function AccountsScreen() {
 
   return (
     <ImageBackground
-      source={require("@/assets/images/wally_bg.jpg")}
+      source={getAppBackground(appTheme)}
       className="flex-1"
       resizeMode="cover"
     >
@@ -439,75 +467,118 @@ export default function AccountsScreen() {
         className="flex-1 px-5 pt-[60px]"
         contentContainerStyle={{ paddingBottom: 120 }}
       >
-        <View className="mb-8">
-          <Text className="text-white text-3xl font-black tracking-tight">
-            Tài chính
-          </Text>
+        <View className="flex-row justify-between items-center mb-8">
+          <View>
+            <Text className={`${textColor} text-3xl font-black tracking-tight`}>
+              Tài khoản
+            </Text>
+            <Text
+              className={`${subTextColor} text-[10px] font-black uppercase tracking-[2px]`}
+            >
+              Danh sách tài sản
+            </Text>
+          </View>
         </View>
 
         {/* 1. Tài khoản tiêu dùng */}
         <View className="mb-8">
           <View className="flex-row items-center justify-between mb-4">
-            <View className="flex-row items-center gap-2">
+            <TouchableOpacity 
+              className="flex-row items-center gap-2 py-2"
+              onPress={() => {
+                Haptics.selectionAsync();
+                toggleGroup("consumer");
+              }}
+              activeOpacity={0.7}
+            >
               <View className="w-1.5 h-1.5 rounded-full bg-blue-400/40" />
-              <Text className="text-white/40 text-[10px] font-black tracking-widest uppercase">
+              <Text
+                className={`${subTextColor} text-[10px] font-black tracking-widest uppercase`}
+              >
                 Tài khoản tiêu dùng
               </Text>
-            </View>
+              {expandedGroups["consumer"] ? (
+                <ChevronUp size={14} color={isLight ? "rgba(0,0,0,0.4)" : "rgba(255,255,255,0.4)"} />
+              ) : (
+                <ChevronDown size={14} color={isLight ? "rgba(0,0,0,0.4)" : "rgba(255,255,255,0.4)"} />
+              )}
+            </TouchableOpacity>
             <TouchableOpacity
-              onPress={openAddModal}
+              onPress={() => {
+                Haptics.selectionAsync();
+                openAddModal();
+              }}
               className="w-6 h-6 rounded-full bg-blue-500/20 items-center justify-center"
             >
               <Plus size={14} color="#5B7FFF" />
             </TouchableOpacity>
           </View>
 
-          {consumerAccounts.length === 0 ? (
-            <TouchableOpacity onPress={openAddModal}>
-              <GlassCard
-                intensity={10}
-                className="items-center py-6 border-dashed border-white/5"
-              >
-                <Text className="text-white/20 text-[10px] font-bold uppercase tracking-widest">
-                  Chưa có tài khoản tiêu dùng
-                </Text>
-              </GlassCard>
-            </TouchableOpacity>
-          ) : (
-            consumerAccounts.map(renderAccountItem)
+          {expandedGroups["consumer"] && (
+            consumerAccounts.length === 0 ? (
+              <TouchableOpacity onPress={openAddModal}>
+                <GlassCard className="items-center py-6 border-dashed border-white/5">
+                  <Text
+                    className={`${subTextColor} text-[10px] font-bold uppercase tracking-widest opacity-50`}
+                  >
+                    Chưa có tài khoản tiêu dùng
+                  </Text>
+                </GlassCard>
+              </TouchableOpacity>
+            ) : (
+              consumerAccounts.map(renderAccountItem)
+            )
           )}
         </View>
 
         {/* 2. Tài khoản tiết kiệm */}
         <View className="mb-8">
           <View className="flex-row items-center justify-between mb-4">
-            <View className="flex-row items-center gap-2">
+            <TouchableOpacity 
+              className="flex-row items-center gap-2 py-2"
+              onPress={() => {
+                Haptics.selectionAsync();
+                toggleGroup("savings");
+              }}
+              activeOpacity={0.7}
+            >
               <View className="w-1.5 h-1.5 rounded-full bg-green-400/40" />
-              <Text className="text-white/40 text-[10px] font-black tracking-widest uppercase">
+              <Text
+                className={`${subTextColor} text-[10px] font-black tracking-widest uppercase`}
+              >
                 Tài khoản tiết kiệm
               </Text>
-            </View>
+              {expandedGroups["savings"] ? (
+                <ChevronUp size={14} color={isLight ? "rgba(0,0,0,0.4)" : "rgba(255,255,255,0.4)"} />
+              ) : (
+                <ChevronDown size={14} color={isLight ? "rgba(0,0,0,0.4)" : "rgba(255,255,255,0.4)"} />
+              )}
+            </TouchableOpacity>
             <TouchableOpacity
-              onPress={() => openAddModalWithType("savings")}
+              onPress={() => {
+                Haptics.selectionAsync();
+                openAddModalWithType("savings");
+              }}
               className="w-6 h-6 rounded-full bg-green-500/20 items-center justify-center"
             >
               <Plus size={14} color="#4ADE80" />
             </TouchableOpacity>
           </View>
 
-          {savingsAccounts.length === 0 ? (
-            <TouchableOpacity onPress={() => openAddModalWithType("savings")}>
-              <GlassCard
-                intensity={10}
-                className="items-center py-6 border-dashed border-white/5"
-              >
-                <Text className="text-white/20 text-[10px] font-bold uppercase tracking-widest">
-                  Chưa có tài khoản tiết kiệm
-                </Text>
-              </GlassCard>
-            </TouchableOpacity>
-          ) : (
-            savingsAccounts.map(renderAccountItem)
+          {expandedGroups["savings"] && (
+            savingsAccounts.length === 0 ? (
+              <TouchableOpacity onPress={() => openAddModalWithType("savings")}>
+                <GlassCard className="items-center py-6 border-dashed border-white/5">
+                  <Text
+                    className={`${subTextColor} text-[10px] font-bold uppercase tracking-widest opacity-50`}
+                  >
+                    Chưa có tài khoản tiết kiệm
+                  </Text>
+                </GlassCard>
+              </TouchableOpacity>
+            ) : (
+              savingsAccounts.map(renderAccountItem)
+            )
           )}
         </View>
 
@@ -516,7 +587,9 @@ export default function AccountsScreen() {
           <View className="flex-row items-center justify-between mb-4">
             <View className="flex-row items-center gap-2">
               <View className="w-1.5 h-1.5 rounded-full bg-yellow-500/40" />
-              <Text className="text-white/40 text-[10px] font-black tracking-widest uppercase">
+              <Text
+                className={`${subTextColor} text-[10px] font-black tracking-widest uppercase`}
+              >
                 Tài sản tích lũy
               </Text>
             </View>
@@ -538,10 +611,10 @@ export default function AccountsScreen() {
                     <Coins size={24} color="#EAB308" />
                   </View>
                   <View>
-                    <Text className="text-white text-base font-bold">
+                    <Text className={`${textColor} text-base font-bold`}>
                       Vàng, Chứng khoán...
                     </Text>
-                    <Text className="text-white/40 text-xs">
+                    <Text className={`${subTextColor} text-xs`}>
                       Bấm để thêm tài sản
                     </Text>
                   </View>
@@ -563,7 +636,7 @@ export default function AccountsScreen() {
                       <TrendingUp size={24} color="#EAB308" />
                     </View>
                     <View className="flex-1">
-                      <Text className="text-white text-base font-bold mb-1">
+                      <Text className={`${textColor} text-base font-bold mb-1`}>
                         {group.type === "gold"
                           ? "Tổng Vàng"
                           : group.type === "investment"
@@ -572,13 +645,15 @@ export default function AccountsScreen() {
                               ? "Cổ phiếu"
                               : group.type.toUpperCase()}
                       </Text>
-                      <Text className="text-white/40 text-[10px] font-bold uppercase tracking-wider">
+                      <Text
+                        className={`${subTextColor} text-[10px] font-bold uppercase tracking-wider`}
+                      >
                         {group.totalQuantity.toFixed(2)}{" "}
                         {group.accounts[0]?.assetUnit || "đơn vị"}
                       </Text>
                     </View>
                     <View className="items-end mr-2">
-                      <Text className="text-white text-lg font-black">
+                      <Text className={`${textColor} text-lg font-black`}>
                         {formatCurrency(group.totalCurrentValue)}
                       </Text>
                       <Text
@@ -596,31 +671,34 @@ export default function AccountsScreen() {
                       </Text>
                     </View>
                     {expandedGroups[group.type] ? (
-                      <ChevronUp size={16} color="white" />
+                      <ChevronUp size={16} color={isLight ? "#000" : "#fff"} />
                     ) : (
-                      <ChevronDown size={16} color="white" />
+                      <ChevronDown
+                        size={16}
+                        color={isLight ? "#000" : "#fff"}
+                      />
                     )}
                   </TouchableOpacity>
 
                   {expandedGroups[group.type] && (
-                    <View className="bg-black/20 px-4 pb-2">
+                    <View className="bg-black/5 px-4 pb-2">
                       {group.accounts.map((acc) => (
                         <TouchableOpacity
                           key={acc.id}
-                          className="flex-row items-center justify-between py-3 border-t border-white/5"
+                          className="flex-row items-center justify-between py-3 border-t border-black/5"
                           onPress={() => openEditModal(acc)}
                         >
                           <View>
-                            <Text className="text-white text-xs font-bold">
+                            <Text className={`${textColor} text-xs font-bold`}>
                               {acc.name}
                             </Text>
-                            <Text className="text-white/30 text-[9px]">
+                            <Text className={`${subTextColor} text-[9px]`}>
                               Mua: {formatCurrency(acc.assetPurchasePrice || 0)}{" "}
                               / {acc.assetUnit}
                             </Text>
                           </View>
                           <View className="items-end">
-                            <Text className="text-white text-xs font-bold">
+                            <Text className={`${textColor} text-xs font-bold`}>
                               {formatCurrency(acc.currentBalance)}
                             </Text>
                             <Text
@@ -656,12 +734,13 @@ export default function AccountsScreen() {
         }}
         title={editingAccount ? "Chỉnh sửa tài khoản" : "Thêm tài khoản mới"}
       >
-        <ScrollView 
-          showsVerticalScrollIndicator={false} 
+        <ScrollView
+          ref={modalScrollViewRef}
+          showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
         >
           <View className="mb-6">
-            <Text className="text-white/60 text-xs mb-2">
+            <Text className={`${subTextColor} text-xs mb-2`}>
               {selectedType === "savings"
                 ? "Tên sổ tiết kiệm"
                 : "Tên tài khoản"}
@@ -671,13 +750,15 @@ export default function AccountsScreen() {
               name="name"
               render={({ field: { onChange, value } }) => (
                 <TextInput
-                  className="text-white text-lg font-bold py-3 border-b border-white/10"
+                  className={`${textColor} text-lg font-bold py-3 border-b border-black/10`}
                   placeholder={
                     selectedType === "savings"
                       ? "VD: Sổ tiết kiệm BIDV 01..."
                       : "VD: Vietcombank, Tiền ví..."
                   }
-                  placeholderTextColor="rgba(255,255,255,0.2)"
+                  placeholderTextColor={
+                    isLight ? "rgba(0,0,0,0.2)" : "rgba(255,255,255,0.2)"
+                  }
                   value={value}
                   onChangeText={onChange}
                 />
@@ -692,7 +773,7 @@ export default function AccountsScreen() {
 
           {selectedType !== "savings" && (
             <View className="mb-6">
-              <Text className="text-white/60 text-xs mb-3">
+              <Text className={`${subTextColor} text-xs mb-3`}>
                 Loại tài khoản
               </Text>
               <Controller
@@ -720,14 +801,14 @@ export default function AccountsScreen() {
                     ].map((type) => (
                       <TouchableOpacity
                         key={type.id}
-                        className={`flex-row items-center px-3 py-2 rounded-xl border ${value === type.id ? "border-blue-400 bg-blue-400/10" : "border-white/10 bg-white/5"}`}
+                        className={`flex-row items-center px-3 py-2 rounded-xl border ${value === type.id ? "border-blue-400 bg-blue-400/10" : "border-black/10 bg-black/5"}`}
                         onPress={() => {
                           onChange(type.id);
                           setValue("icon", type.icon);
                         }}
                       >
                         <Text
-                          className={`text-xs ${value === type.id ? "text-blue-400 font-bold" : "text-white"}`}
+                          className={`text-xs ${value === type.id ? "text-blue-400 font-bold" : textColor}`}
                         >
                           {type.label}
                         </Text>
@@ -741,13 +822,15 @@ export default function AccountsScreen() {
 
           {selectedType === "investment" && (
             <View className="mb-6">
-              <Text className="text-white/60 text-[10px] mb-4 uppercase tracking-widest font-black">
+              <Text
+                className={`${subTextColor} text-[10px] mb-4 uppercase tracking-widest font-black`}
+              >
                 Chi tiết tài sản tích lũy
               </Text>
 
               <View className="flex-row gap-4 mb-4">
                 <View className="flex-1">
-                  <Text className="text-white/40 text-[10px] mb-1">
+                  <Text className={`${subTextColor} text-[10px] mb-1`}>
                     Loại tài sản
                   </Text>
                   <Controller
@@ -763,10 +846,10 @@ export default function AccountsScreen() {
                           <TouchableOpacity
                             key={t.id}
                             onPress={() => onChange(t.id)}
-                            className={`px-3 py-2 rounded-lg border ${value === t.id ? "border-yellow-400 bg-yellow-400/10" : "border-white/10"}`}
+                            className={`px-3 py-2 rounded-lg border ${value === t.id ? "border-yellow-400 bg-yellow-400/10" : "border-black/10"}`}
                           >
                             <Text
-                              className={`text-[10px] font-bold ${value === t.id ? "text-yellow-400" : "text-white/40"}`}
+                              className={`text-[10px] font-bold ${value === t.id ? "text-yellow-400" : subTextColor}`}
                             >
                               {t.label}
                             </Text>
@@ -780,7 +863,7 @@ export default function AccountsScreen() {
 
               <View className="flex-row gap-4 mb-4">
                 <View className="flex-[2]">
-                  <Text className="text-white/40 text-[10px] mb-1">
+                  <Text className={`${subTextColor} text-[10px] mb-1`}>
                     Số lượng
                   </Text>
                   <Controller
@@ -788,9 +871,11 @@ export default function AccountsScreen() {
                     name="assetQuantity"
                     render={({ field: { onChange, value } }) => (
                       <TextInput
-                        className="text-white text-lg font-bold py-2 border-b border-white/10"
+                        className={`${textColor} text-lg font-bold py-2 border-b border-black/10`}
                         placeholder="0.0"
-                        placeholderTextColor="rgba(255,255,255,0.2)"
+                        placeholderTextColor={
+                          isLight ? "rgba(0,0,0,0.2)" : "rgba(255,255,255,0.2)"
+                        }
                         keyboardType="numeric"
                         value={value}
                         onChangeText={onChange}
@@ -799,7 +884,7 @@ export default function AccountsScreen() {
                   />
                 </View>
                 <View className="flex-1">
-                  <Text className="text-white/40 text-[10px] mb-1">
+                  <Text className={`${subTextColor} text-[10px] mb-1`}>
                     Đơn vị
                   </Text>
                   <Controller
@@ -807,9 +892,11 @@ export default function AccountsScreen() {
                     name="assetUnit"
                     render={({ field: { onChange, value } }) => (
                       <TextInput
-                        className="text-white text-lg font-bold py-2 border-b border-white/10"
+                        className={`${textColor} text-lg font-bold py-2 border-b border-black/10`}
                         placeholder="Chỉ"
-                        placeholderTextColor="rgba(255,255,255,0.2)"
+                        placeholderTextColor={
+                          isLight ? "rgba(0,0,0,0.2)" : "rgba(255,255,255,0.2)"
+                        }
                         value={value}
                         onChangeText={onChange}
                       />
@@ -819,23 +906,30 @@ export default function AccountsScreen() {
               </View>
 
               <View className="mb-4">
-                <Text className="text-white/40 text-[10px] mb-1">
+                <Text className={`${subTextColor} text-[10px] mb-1`}>
                   Giá mua (VND/{watch("assetUnit") || "đơn vị"})
                 </Text>
                 <Controller
                   control={control}
                   name="assetPurchasePrice"
                   render={({ field: { onChange, value } }) => {
-                    const displayValue = value ? value.toString().replace(/\D/g, "").replace(/\B(?=(\d{3})+(?!\d))/g, ",") : "";
+                    const displayValue = value
+                      ? value
+                          .toString()
+                          .replace(/\D/g, "")
+                          .replace(/\B(?=(\d{3})+(?!\d))/g, ",")
+                      : "";
                     const handleTextChange = (text: string) => {
                       const numericValue = text.replace(/\D/g, "");
                       onChange(numericValue ? parseInt(numericValue, 10) : 0);
                     };
                     return (
                       <TextInput
-                        className="text-white text-lg font-bold py-2 border-b border-white/10"
+                        className={`${textColor} text-lg font-bold py-2 border-b border-black/10`}
                         placeholder="0"
-                        placeholderTextColor="rgba(255,255,255,0.2)"
+                        placeholderTextColor={
+                          isLight ? "rgba(0,0,0,0.2)" : "rgba(255,255,255,0.2)"
+                        }
                         keyboardType="numeric"
                         value={displayValue}
                         onChangeText={handleTextChange}
@@ -846,7 +940,7 @@ export default function AccountsScreen() {
               </View>
 
               <View className="mb-4">
-                <Text className="text-white/40 text-[10px] mb-1">
+                <Text className={`${subTextColor} text-[10px] mb-1`}>
                   Ngày mua
                 </Text>
                 <Controller
@@ -856,14 +950,24 @@ export default function AccountsScreen() {
                     <View>
                       <TouchableOpacity
                         onPress={() => setShowDatePicker(true)}
-                        className="py-2 border-b border-white/5"
+                        className="py-2 border-b border-black/5"
                         activeOpacity={0.7}
                       >
-                        <Text className="text-white text-base font-bold">
-                          {value
-                            ? new Date(value).toLocaleDateString("vi-VN")
-                            : "Chọn ngày"}
-                        </Text>
+                        <View className="flex-row items-center gap-2">
+                          <CalendarIcon
+                            size={16}
+                            color={
+                              isLight
+                                ? "rgba(15, 23, 42, 0.2)"
+                                : "rgba(255,255,255,0.2)"
+                            }
+                          />
+                          <Text className={`${textColor} text-sm`}>
+                            {value
+                              ? new Date(value).toLocaleDateString("vi-VN")
+                              : "Chọn ngày"}
+                          </Text>
+                        </View>
                       </TouchableOpacity>
                       {showDatePicker && (
                         <DateTimePicker
@@ -891,11 +995,11 @@ export default function AccountsScreen() {
                 />
               </View>
 
-              <View className="p-3 rounded-xl bg-white/5 border border-white/10">
-                <Text className="text-white/40 text-[10px] mb-1">
+              <View className="p-3 rounded-xl bg-black/5 border border-black/10">
+                <Text className={`${subTextColor} text-[10px] mb-1`}>
                   Tổng giá trị đầu tư ban đầu
                 </Text>
-                <Text className="text-white text-xl font-black">
+                <Text className={`${textColor} text-xl font-black`}>
                   {formatCurrency(
                     parseFloat(
                       watch("assetQuantity")
@@ -915,7 +1019,7 @@ export default function AccountsScreen() {
 
           {selectedType !== "investment" && (
             <View className="mb-6">
-              <Text className="text-white/60 text-xs mb-2">
+              <Text className={`${subTextColor} text-xs mb-2`}>
                 {selectedType === "savings"
                   ? "Số tiền gửi (VND)"
                   : "Số dư ban đầu (VND)"}
@@ -924,19 +1028,33 @@ export default function AccountsScreen() {
                 control={control}
                 name="initialBalance"
                 render={({ field: { onChange, value } }) => {
-                  const displayValue = value ? value.toString().replace(/\D/g, "").replace(/\B(?=(\d{3})+(?!\d))/g, ",") : "";
+                  const displayValue = value
+                    ? value
+                        .toString()
+                        .replace(/\D/g, "")
+                        .replace(/\B(?=(\d{3})+(?!\d))/g, ",")
+                    : "";
                   const handleTextChange = (text: string) => {
                     const numericValue = text.replace(/\D/g, "");
                     onChange(numericValue ? parseInt(numericValue, 10) : 0);
                   };
                   return (
                     <TextInput
-                      className="text-white text-xl font-bold py-3 border-b border-white/10"
+                      className={`${textColor} text-xl font-bold py-3 border-b border-black/10`}
                       placeholder="0"
-                      placeholderTextColor="rgba(255,255,255,0.2)"
+                      placeholderTextColor={
+                        isLight ? "rgba(0,0,0,0.2)" : "rgba(255,255,255,0.2)"
+                      }
                       keyboardType="numeric"
                       value={displayValue}
                       onChangeText={handleTextChange}
+                      onFocus={() => {
+                        setTimeout(() => {
+                          modalScrollViewRef.current?.scrollToEnd({
+                            animated: true,
+                          });
+                        }, 300);
+                      }}
                     />
                   );
                 }}
@@ -951,12 +1069,14 @@ export default function AccountsScreen() {
 
           {selectedType === "savings" && (
             <View className="mb-6">
-              <Text className="text-white/60 text-[10px] mb-4 uppercase tracking-widest font-black">
+              <Text
+                className={`${subTextColor} text-[10px] mb-4 uppercase tracking-widest font-black`}
+              >
                 Chi tiết tiết kiệm
               </Text>
 
               <View className="mb-4">
-                <Text className="text-white/40 text-[10px] mb-1">
+                <Text className={`${subTextColor} text-[10px] mb-1`}>
                   Ngân hàng
                 </Text>
                 <Controller
@@ -964,9 +1084,11 @@ export default function AccountsScreen() {
                   name="bankName"
                   render={({ field: { onChange, value } }) => (
                     <TextInput
-                      className="text-white text-base font-bold py-2 border-b border-white/5"
+                      className={`${textColor} text-base font-bold py-2 border-b border-black/5`}
                       placeholder="VD: Vietcombank, Techcombank..."
-                      placeholderTextColor="rgba(255,255,255,0.1)"
+                      placeholderTextColor={
+                        isLight ? "rgba(0,0,0,0.1)" : "rgba(255,255,255,0.1)"
+                      }
                       value={value}
                       onChangeText={onChange}
                     />
@@ -976,7 +1098,7 @@ export default function AccountsScreen() {
 
               <View className="flex-row gap-4 mb-4">
                 <View className="flex-1">
-                  <Text className="text-white/40 text-[10px] mb-1">
+                  <Text className={`${subTextColor} text-[10px] mb-1`}>
                     Lãi suất (%/năm)
                   </Text>
                   <Controller
@@ -984,9 +1106,11 @@ export default function AccountsScreen() {
                     name="interestRate"
                     render={({ field: { onChange, value } }) => (
                       <TextInput
-                        className="text-white text-base font-bold py-2 border-b border-white/5"
+                        className={`${textColor} text-base font-bold py-2 border-b border-black/5`}
                         placeholder="0.0"
-                        placeholderTextColor="rgba(255,255,255,0.1)"
+                        placeholderTextColor={
+                          isLight ? "rgba(0,0,0,0.1)" : "rgba(255,255,255,0.1)"
+                        }
                         keyboardType="numeric"
                         value={value}
                         onChangeText={onChange}
@@ -995,7 +1119,7 @@ export default function AccountsScreen() {
                   />
                 </View>
                 <View className="flex-1">
-                  <Text className="text-white/40 text-[10px] mb-1">
+                  <Text className={`${subTextColor} text-[10px] mb-1`}>
                     Kỳ hạn (tháng)
                   </Text>
                   <Controller
@@ -1003,12 +1127,21 @@ export default function AccountsScreen() {
                     name="term"
                     render={({ field: { onChange, value } }) => (
                       <TextInput
-                        className="text-white text-base font-bold py-2 border-b border-white/5"
+                        className={`${textColor} text-base font-bold py-2 border-b border-black/5`}
                         placeholder="12"
-                        placeholderTextColor="rgba(255,255,255,0.1)"
+                        placeholderTextColor={
+                          isLight ? "rgba(0,0,0,0.1)" : "rgba(255,255,255,0.1)"
+                        }
                         keyboardType="numeric"
                         value={value}
                         onChangeText={onChange}
+                        onFocus={() => {
+                          setTimeout(() => {
+                            modalScrollViewRef.current?.scrollToEnd({
+                              animated: true,
+                            });
+                          }, 300);
+                        }}
                       />
                     )}
                   />
@@ -1016,7 +1149,7 @@ export default function AccountsScreen() {
               </View>
 
               <View className="mb-4">
-                <Text className="text-white/40 text-[10px] mb-1">
+                <Text className={`${subTextColor} text-[10px] mb-1`}>
                   Ngày gửi
                 </Text>
                 <Controller
@@ -1026,14 +1159,24 @@ export default function AccountsScreen() {
                     <View>
                       <TouchableOpacity
                         onPress={() => setShowDatePicker(true)}
-                        className="py-2 border-b border-white/5"
+                        className="py-2 border-b border-black/5"
                         activeOpacity={0.7}
                       >
-                        <Text className="text-white text-base font-bold">
-                          {value
-                            ? new Date(value).toLocaleDateString("vi-VN")
-                            : "Chọn ngày"}
-                        </Text>
+                        <View className="flex-row items-center gap-2">
+                          <CalendarIcon
+                            size={16}
+                            color={
+                              isLight
+                                ? "rgba(15, 23, 42, 0.2)"
+                                : "rgba(255,255,255,0.2)"
+                            }
+                          />
+                          <Text className={`${textColor} text-sm`}>
+                            {value
+                              ? new Date(value).toLocaleDateString("vi-VN")
+                              : "Chọn ngày"}
+                          </Text>
+                        </View>
                       </TouchableOpacity>
                       {showDatePicker && (
                         <DateTimePicker
@@ -1063,7 +1206,7 @@ export default function AccountsScreen() {
 
               {!editingAccount && (
                 <View className="mb-4">
-                  <Text className="text-white/40 text-[10px] mb-3">
+                  <Text className={`${subTextColor} text-[10px] mb-3`}>
                     Nguồn tiền từ tài khoản
                   </Text>
                   <Controller
@@ -1071,54 +1214,146 @@ export default function AccountsScreen() {
                     name="sourceAccountId"
                     render={({ field: { onChange, value } }) => (
                       <View className="flex-row flex-wrap gap-2">
-                        {accounts
-                          .filter((acc) =>
-                            ["cash", "bank", "e-wallet"].includes(
-                              acc.type,
-                            ),
-                          )
-                          .map((acc) => (
-                            <TouchableOpacity
-                              key={acc.id}
-                              onPress={() => {
-                                console.log(
-                                  "Selected source account:",
-                                  acc.id,
-                                );
-                                onChange(acc.id);
-                              }}
-                              activeOpacity={0.6}
-                              className={`px-3 py-2 rounded-xl border ${value === acc.id ? "border-blue-400 bg-blue-400/10" : "border-white/5 bg-white/5"}`}
+                        {consumerAccounts.map((acc) => (
+                          <TouchableOpacity
+                            key={acc.id}
+                            onPress={() => onChange(acc.id)}
+                            activeOpacity={0.6}
+                            className={`px-3 py-2 rounded-xl border ${value === acc.id ? "border-blue-400 bg-blue-400/10" : "border-black/5 bg-black/5"}`}
+                          >
+                            <Text
+                              className={`text-[10px] ${value === acc.id ? "text-blue-400 font-bold" : subTextColor}`}
                             >
-                              <Text
-                                className={`text-[10px] ${value === acc.id ? "text-blue-400 font-bold" : "text-white/60"}`}
-                              >
-                                {acc.name}
-                              </Text>
-                              <Text className="text-white/30 text-[8px]">
-                                {formatCurrency(acc.currentBalance)}
-                              </Text>
-                            </TouchableOpacity>
-                          ))}
-                        {accounts.filter((acc) =>
-                          ["cash", "bank", "e-wallet"].includes(acc.type),
-                        ).length === 0 && (
-                          <Text className="text-white/20 text-[10px] italic">
-                            Bạn cần có ít nhất 1 tài khoản tiêu dùng hoặc
-                            ngân hàng
-                          </Text>
-                        )}
+                              {acc.name}
+                            </Text>
+                            <Text className={`${subTextColor} text-[8px]`}>
+                              {formatCurrency(acc.currentBalance)}
+                            </Text>
+                          </TouchableOpacity>
+                        ))}
                       </View>
                     )}
                   />
                 </View>
               )}
+
+              <View className="mb-4">
+                <Text className={`${subTextColor} text-[10px] mb-3`}>
+                  Tài khoản nhận khi đáo hạn
+                </Text>
+                <Controller
+                  control={control}
+                  name="receivingAccountId"
+                  render={({ field: { onChange, value } }) => (
+                    <View className="flex-row flex-wrap gap-2">
+                      {consumerAccounts.map((acc) => (
+                        <TouchableOpacity
+                          key={acc.id}
+                          onPress={() => onChange(acc.id)}
+                          activeOpacity={0.6}
+                          className={`px-3 py-2 rounded-xl border ${value === acc.id ? "border-green-400 bg-green-400/10" : "border-black/5 bg-black/5"}`}
+                        >
+                          <Text
+                            className={`text-[10px] ${value === acc.id ? "text-green-400 font-bold" : subTextColor}`}
+                          >
+                            {acc.name}
+                          </Text>
+                        </TouchableOpacity>
+                      ))}
+                    </View>
+                  )}
+                />
+              </View>
+
+              {/* Interest Preview Card */}
+              {watch("initialBalance") &&
+                watch("interestRate") &&
+                watch("term") && (
+                  <View className="p-4 rounded-2xl bg-black/5 border border-black/10 mb-4">
+                    <Text
+                      className={`${subTextColor} text-[10px] uppercase font-black tracking-widest mb-3`}
+                    >
+                      Thông tin dự kiến
+                    </Text>
+
+                    <View className="flex-row justify-between mb-2">
+                      <Text className={`${subTextColor} text-[10px]`}>
+                        Ngày đáo hạn:
+                      </Text>
+                      <Text className={`${textColor} text-[10px] font-bold`}>
+                        {(() => {
+                          const date = new Date(watch("startDate"));
+                          date.setMonth(
+                            date.getMonth() + parseInt(watch("term") || 0),
+                          );
+                          return date.toLocaleDateString("vi-VN");
+                        })()}
+                      </Text>
+                    </View>
+
+                    <View className="flex-row justify-between mb-2">
+                      <Text className={`${subTextColor} text-[10px]`}>
+                        Tiền lãi ước tính:
+                      </Text>
+                      <Text className="text-green-400 text-[10px] font-bold">
+                        {(() => {
+                          const principal = parseFloat(
+                            watch("initialBalance")
+                              .toString()
+                              .replace(/\D/g, "") || "0",
+                          );
+                          const rate = parseFloat(watch("interestRate") || "0");
+                          const term = parseInt(watch("term") || "0");
+                          
+                          const startDate = new Date(watch("startDate"));
+                          const maturityDate = new Date(startDate);
+                          maturityDate.setMonth(startDate.getMonth() + term);
+                          const diffTime = Math.abs(maturityDate.getTime() - startDate.getTime());
+                          const diffDays = Math.round(diffTime / (1000 * 60 * 60 * 24));
+
+                          const interest =
+                            principal * (rate / 100) * (diffDays / 365);
+                          return formatCurrency(interest);
+                        })()}
+                      </Text>
+                    </View>
+
+                    <View className="h-[1px] bg-black/5 my-2" />
+
+                    <View className="flex-row justify-between">
+                      <Text className={`${subTextColor} text-[10px]`}>
+                        Tổng cộng nhận về:
+                      </Text>
+                      <Text className={`${textColor} text-base font-black`}>
+                        {(() => {
+                          const principal = parseFloat(
+                            watch("initialBalance")
+                              .toString()
+                              .replace(/\D/g, "") || "0",
+                          );
+                          const rate = parseFloat(watch("interestRate") || "0");
+                          const term = parseInt(watch("term") || "0");
+                          
+                          const startDate = new Date(watch("startDate"));
+                          const maturityDate = new Date(startDate);
+                          maturityDate.setMonth(startDate.getMonth() + term);
+                          const diffTime = Math.abs(maturityDate.getTime() - startDate.getTime());
+                          const diffDays = Math.round(diffTime / (1000 * 60 * 60 * 24));
+
+                          const interest =
+                            principal * (rate / 100) * (diffDays / 365);
+                          return formatCurrency(principal + interest);
+                        })()}
+                      </Text>
+                    </View>
+                  </View>
+                )}
             </View>
           )}
 
           <View className="mb-8 flex-row justify-between items-center">
             <View className="flex-1 mr-4">
-              <Text className="text-white/60 text-xs mb-3">Màu sắc</Text>
+              <Text className={`${subTextColor} text-xs mb-3`}>Màu sắc</Text>
               <Controller
                 control={control}
                 name="color"
@@ -1157,9 +1392,7 @@ export default function AccountsScreen() {
             {editingAccount && editingAccount.type === "savings" && (
               <TouchableOpacity
                 onPress={() => {
-                  setSettleAmount(
-                    editingAccount.currentBalance.toString(),
-                  );
+                  setSettleAmount(editingAccount.currentBalance.toString());
                   setSettleModalVisible(true);
                 }}
                 className="flex-1 bg-green-500/20 border border-green-500/50 rounded-2xl py-4 items-center justify-center"
@@ -1184,24 +1417,40 @@ export default function AccountsScreen() {
         visible={settleModalVisible}
         onRequestClose={() => setSettleModalVisible(false)}
       >
-        <View className="flex-1 justify-center items-center bg-black/80 px-6">
-          <View className="w-full p-6 bg-[#1A1A1A] rounded-3xl border border-white/10">
-            <Text className="text-white text-xl font-black mb-2 text-center">
+        <View
+          className={`flex-1 justify-center items-center ${isLight ? "bg-white/90" : "bg-black/80"} px-6`}
+        >
+          <View
+            className={`w-full p-6 ${isLight ? "bg-white" : "bg-[#1A1A1A]"} rounded-3xl border ${isLight ? "border-black/5" : "border-white/10 shadow-2xl"}`}
+          >
+            <Text
+              className={`${textColor} text-xl font-black mb-2 text-center`}
+            >
               Tất toán sổ tiết kiệm
             </Text>
-            <Text className="text-white/60 text-xs mb-6 text-center">
+            <Text className="text-red-400 text-xs font-bold text-center">
               Nhập tổng số tiền nhận về (gốc + lãi)
             </Text>
 
             <View className="mb-8">
               <TextInput
-                className="text-white text-3xl font-black py-4 border-b border-white/20 text-center"
+                className={`${textColor} text-3xl font-black py-4 border-b ${isLight ? "border-black/10" : "border-white/20"} text-center`}
                 placeholder="0"
-                placeholderTextColor="rgba(255,255,255,0.2)"
+                placeholderTextColor={
+                  isLight ? "rgba(0,0,0,0.2)" : "rgba(255,255,255,0.2)"
+                }
                 keyboardType="numeric"
                 autoFocus={true}
-                value={settleAmount ? settleAmount.replace(/\D/g, "").replace(/\B(?=(\d{3})+(?!\d))/g, ",") : ""}
-                onChangeText={(text) => setSettleAmount(text.replace(/\D/g, ""))}
+                value={
+                  settleAmount
+                    ? settleAmount
+                        .replace(/\D/g, "")
+                        .replace(/\B(?=(\d{3})+(?!\d))/g, ",")
+                    : ""
+                }
+                onChangeText={(text) =>
+                  setSettleAmount(text.replace(/\D/g, ""))
+                }
               />
               <Text className="text-blue-400 text-[10px] mt-2 text-center font-bold">
                 VND
@@ -1213,7 +1462,7 @@ export default function AccountsScreen() {
                 onPress={() => setSettleModalVisible(false)}
                 className="flex-1 py-4 items-center justify-center"
               >
-                <Text className="text-white/40 font-bold">Hủy bỏ</Text>
+                <Text className={`${subTextColor} font-bold`}>Hủy bỏ</Text>
               </TouchableOpacity>
               <Button
                 title="Xác nhận tất toán"
@@ -1231,9 +1480,11 @@ export default function AccountsScreen() {
         onConfirm={handleDelete}
         title="Xác nhận xóa?"
         description={
-          <Text className="text-white/40 text-sm text-center leading-5">
+          <Text className={`${subTextColor} text-sm text-center leading-5`}>
             Tất cả dữ liệu giao dịch liên quan đến tài khoản{" "}
-            <Text className="text-white font-bold">{editingAccount?.name}</Text>{" "}
+            <Text className={`${textColor} font-bold`}>
+              {editingAccount?.name}
+            </Text>{" "}
             sẽ bị xóa vĩnh viễn. Hành động này không thể hoàn tác.
           </Text>
         }

@@ -1,7 +1,9 @@
+import { BlurView } from "expo-blur";
 import { X } from "lucide-react-native";
 import React, { useEffect } from "react";
 import {
   Dimensions,
+  KeyboardAvoidingView,
   Modal,
   Pressable,
   StyleSheet,
@@ -25,6 +27,8 @@ import Animated, {
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { useThemeColors } from "../../utils/theme";
+
 const { height: SCREEN_HEIGHT } = Dimensions.get("window");
 
 interface BottomSheetProps {
@@ -43,6 +47,8 @@ export function BottomSheet({
   const insets = useSafeAreaInsets();
   const translateY = useSharedValue(SCREEN_HEIGHT);
   const context = useSharedValue({ y: 0 });
+  const { textColor, iconColor, bgColor, isLight, borderColor } =
+    useThemeColors();
 
   useEffect(() => {
     if (visible) {
@@ -50,7 +56,7 @@ export function BottomSheet({
     } else {
       translateY.value = withTiming(SCREEN_HEIGHT, { duration: 200 });
     }
-  }, [visible]);
+  }, [visible, translateY]);
 
   const gesture = Gesture.Pan()
     .onStart(() => {
@@ -81,7 +87,7 @@ export function BottomSheet({
       opacity: interpolate(
         translateY.value,
         [0, SCREEN_HEIGHT],
-        [0.6, 0],
+        [0.95, 0],
         Extrapolation.CLAMP,
       ),
     };
@@ -106,29 +112,58 @@ export function BottomSheet({
             />
           </Pressable>
 
-          <Animated.View
-            className="bg-[#121212] rounded-t-[40px] border-t border-white/10"
-            style={[rStyle, styles.sheet]}
+          <KeyboardAvoidingView
+            behavior="padding"
+            style={{ width: "100%" }}
+            pointerEvents="box-none"
           >
-            <GestureDetector gesture={gesture}>
-              <View style={styles.headerArea}>
-                <View style={styles.handle} />
-                <View className="px-6 pt-2 pb-4 flex-row justify-between items-center w-full">
-                  <Text className="text-white text-xl font-black">{title}</Text>
-                  <TouchableOpacity onPress={onClose} className="p-2">
-                    <X size={24} color="white" />
-                  </TouchableOpacity>
-                </View>
-              </View>
-            </GestureDetector>
-
-            <View
-              className="px-6"
-              style={{ paddingBottom: Math.max(insets.bottom, 8) + 8 }}
+            <Animated.View
+              className={`${bgColor} rounded-t-[40px] border-t ${borderColor} overflow-hidden`}
+              style={[rStyle, styles.sheet]}
             >
-              {children}
-            </View>
-          </Animated.View>
+              {/* Blur background for extra isolation */}
+              <View style={StyleSheet.absoluteFill}>
+                <BlurView
+                  intensity={95}
+                  tint={isLight ? "light" : "dark"}
+                  style={StyleSheet.absoluteFill}
+                />
+              </View>
+
+              <GestureDetector gesture={gesture}>
+                <View style={styles.headerArea}>
+                  <View
+                    style={[
+                      styles.handle,
+                      {
+                        backgroundColor: isLight
+                          ? "rgba(0,0,0,0.1)"
+                          : "rgba(255,255,255,0.1)",
+                      },
+                    ]}
+                  />
+                  <View className="px-6 pt-2 pb-4 flex-row justify-between items-center w-full">
+                    <Text className={`${textColor} text-xl font-black`}>
+                      {title}
+                    </Text>
+                    <TouchableOpacity onPress={onClose} className="p-2">
+                      <X size={24} color={iconColor} />
+                    </TouchableOpacity>
+                  </View>
+                </View>
+              </GestureDetector>
+
+              <View
+                className="px-6"
+                style={{
+                  maxHeight: SCREEN_HEIGHT * 0.7, // Limit content height to ensure scrolling
+                  paddingBottom: Math.max(insets.bottom, 8) + 8,
+                }}
+              >
+                {children}
+              </View>
+            </Animated.View>
+          </KeyboardAvoidingView>
         </View>
       </GestureHandlerRootView>
     </Modal>
@@ -139,12 +174,10 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     justifyContent: "flex-end",
+    alignItems: "center",
   },
   sheet: {
-    maxHeight: SCREEN_HEIGHT * 0.9,
     width: "100%",
-    position: "absolute",
-    bottom: 0,
   },
   headerArea: {
     width: "100%",

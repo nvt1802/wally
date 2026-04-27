@@ -1,0 +1,66 @@
+import { useSettingsStore } from "@/store/useSettingsStore";
+
+export const APP_THEMES: Record<string, any> = {
+  ocean: require('@/assets/images/wally_bg.jpg'),
+  midnight: require('@/assets/images/bg_midnight.jpg'),
+  forest: require('@/assets/images/bg_forest.jpg'),
+  sunset: require('@/assets/images/bg_sunset.jpg'),
+  light: require('@/assets/images/bg_light.jpg'),
+};
+
+export type ThemeType = keyof typeof APP_THEMES;
+
+export const getAppBackground = (theme: string) => {
+  return APP_THEMES[theme] || APP_THEMES.ocean;
+};
+
+export const isLightTheme = (theme: string) => {
+  return theme === 'light';
+};
+
+export function getThemeColors(theme: string) {
+  const isLight = isLightTheme(theme);
+  
+  // Default values
+  let colors = {
+    background: isLight ? '#F8FAFC' : '#0F172A',
+    surface: isLight ? '#FFFFFF' : '#1A1A1A',
+    text: isLight ? '#0F172A' : '#FFFFFF',
+    subText: isLight ? '#64748B' : 'rgba(255, 255, 255, 0.4)',
+    icon: isLight ? '#0F172A' : '#FFFFFF',
+    border: isLight ? 'rgba(0, 0, 0, 0.05)' : 'rgba(255, 255, 255, 0.1)',
+    tint: isLight ? 'light' : 'dark' as 'light' | 'dark',
+    overlay: isLight ? 'rgba(0, 0, 0, 0.6)' : 'rgba(0, 0, 0, 0.9)',
+  };
+
+  if (theme === 'midnight') {
+    colors.surface = '#0D1117';
+    colors.background = '#010409';
+  } else if (theme === 'forest') {
+    colors.surface = '#0B1A12';
+    colors.background = '#05100B';
+  } else if (theme === 'sunset') {
+    colors.surface = '#1A0B1A';
+    colors.background = '#100510';
+  }
+
+  return colors;
+}
+
+export function useThemeColors() {
+  const { appTheme } = useSettingsStore();
+  const isLight = isLightTheme(appTheme);
+  const colors = getThemeColors(appTheme);
+
+  return {
+    ...colors,
+    isLight,
+    textColor: isLight ? 'text-slate-900' : 'text-white',
+    subTextColor: isLight ? 'text-slate-500' : 'text-white/40',
+    iconColor: isLight ? '#0F172A' : '#FFFFFF',
+    borderColor: isLight ? 'border-black/5' : 'border-white/10',
+    bgColor: isLight ? 'bg-white' : (appTheme === 'midnight' ? 'bg-[#0D1117]' : appTheme === 'forest' ? 'bg-[#0B1A12]' : appTheme === 'sunset' ? 'bg-[#1A0B1A]' : 'bg-[#1A1A1A]'),
+    surfaceOpacity: isLight ? 1 : 0.95,
+    overlayClass: isLight ? 'bg-black/60' : 'bg-black/95',
+  };
+}

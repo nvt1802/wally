@@ -1,87 +1,144 @@
-import { Tabs } from 'expo-router';
-import React from 'react';
-import { Home, History, PieChart, Menu, Wallet } from 'lucide-react-native';
-import { Platform, StyleSheet, View } from 'react-native';
-import { BlurView } from 'expo-blur';
+import { BlurView } from "expo-blur";
+import { Tabs } from "expo-router";
+import { History, Home, Menu, PieChart, Wallet } from "lucide-react-native";
+import React from "react";
+import { Platform, StyleSheet, View } from "react-native";
+
+import { useSettingsStore } from "@/store/useSettingsStore";
+import { isLightTheme } from "@/utils/theme";
 
 export default function TabLayout() {
+  const { appTheme } = useSettingsStore();
+  const isLight = isLightTheme(appTheme);
+
   return (
     <Tabs
       screenOptions={{
-        tabBarActiveTintColor: '#5B7FFF',
-        tabBarInactiveTintColor: 'rgba(255,255,255,0.3)',
+        tabBarActiveTintColor: "#5B7FFF",
+        tabBarInactiveTintColor: isLight
+          ? "rgba(15, 23, 42, 0.4)"
+          : "rgba(255,255,255,0.3)",
         headerShown: false,
+        tabBarHideOnKeyboard: true,
         tabBarLabelStyle: {
           fontSize: 9,
-          fontWeight: '800',
-          textTransform: 'uppercase',
+          fontWeight: "800",
+          textTransform: "uppercase",
           letterSpacing: 0.5,
-          marginBottom: 10,
+          marginBottom: 5,
         },
         tabBarStyle: {
-          position: 'absolute',
-          bottom: Platform.OS === 'ios' ? 35 : 20,
-          left: 20,
-          right: 20,
-          height: 72,
-          borderRadius: 36,
-          paddingTop: 12,
-          backgroundColor: 'transparent',
+          position: "absolute",
+          bottom: 0,
+          left: 0,
+          right: 0,
+          height: Platform.OS === "ios" ? 120 : 100,
+          backgroundColor: "transparent",
           borderTopWidth: 0,
-          elevation: 20,
-          shadowColor: '#000',
-          shadowOffset: { width: 0, height: 15 },
-          shadowOpacity: 0.5,
-          shadowRadius: 20,
-          overflow: 'hidden',
-          borderWidth: 1,
-          borderColor: 'rgba(255,255,255,0.08)',
+          paddingHorizontal: 20,
+          paddingTop: Platform.OS === "ios" ? 32 : 22,
         },
         tabBarBackground: () => (
-          <View style={[StyleSheet.absoluteFill, { backgroundColor: '#0F172A' }]}>
-             <BlurView intensity={100} tint="dark" style={StyleSheet.absoluteFill} />
+          <View style={StyleSheet.absoluteFill}>
+            {/* The "Box" part - Full width solid background to hide layout content */}
+            <View
+              style={{
+                position: "absolute",
+                bottom: 0,
+                left: 0,
+                right: 0,
+                height: "100%",
+                backgroundColor: isLight ? "#F8FAFC" : "#0F172A",
+                borderTopWidth: 1,
+                borderTopColor: isLight
+                  ? "rgba(0,0,0,0.05)"
+                  : "rgba(255,255,255,0.05)",
+              }}
+            />
+
+            {/* The Glassmorphic Floating Pill */}
+            <View
+              style={{
+                position: "absolute",
+                bottom: Platform.OS === "ios" ? 35 : 15,
+                left: 20,
+                right: 20,
+                height: 72,
+                borderRadius: 36,
+                backgroundColor: isLight
+                  ? "rgba(255,255,255,0.8)"
+                  : "rgba(15, 23, 42, 0.8)",
+                overflow: "hidden",
+                borderWidth: 1,
+                borderColor: isLight
+                  ? "rgba(15, 23, 42, 0.1)"
+                  : "rgba(255,255,255,0.08)",
+                shadowColor: "#000",
+                shadowOffset: { width: 0, height: 10 },
+                shadowOpacity: 0.2,
+                shadowRadius: 15,
+                elevation: 10,
+              }}
+            >
+              <BlurView
+                intensity={100}
+                tint={isLight ? "light" : "dark"}
+                style={StyleSheet.absoluteFill}
+              />
+            </View>
           </View>
         ),
-      }}>
+      }}
+    >
       <Tabs.Screen
         name="index"
         options={{
-          title: 'TỔNG QUAN',
-          tabBarIcon: ({ color }) => <Home size={22} color={color} strokeWidth={2} />,
+          title: "TỔNG QUAN",
+          tabBarIcon: ({ color }) => (
+            <Home size={22} color={color} strokeWidth={2} />
+          ),
         }}
       />
       <Tabs.Screen
         name="accounts"
         options={{
-          title: 'TÀI KHOẢN',
-          tabBarIcon: ({ color }) => <Wallet size={22} color={color} strokeWidth={2} />,
+          title: "TÀI KHOẢN",
+          tabBarIcon: ({ color }) => (
+            <Wallet size={22} color={color} strokeWidth={2} />
+          ),
         }}
       />
       <Tabs.Screen
         name="transactions"
         options={{
-          title: 'GHI CHÉP',
-          tabBarIcon: ({ color }) => <History size={22} color={color} strokeWidth={2} />,
+          title: "GHI CHÉP",
+          tabBarIcon: ({ color }) => (
+            <History size={22} color={color} strokeWidth={2} />
+          ),
         }}
       />
       <Tabs.Screen
         name="reports"
         options={{
-          title: 'BÁO CÁO',
-          tabBarIcon: ({ color }) => <PieChart size={22} color={color} strokeWidth={2} />,
+          title: "BÁO CÁO",
+          tabBarIcon: ({ color }) => (
+            <PieChart size={22} color={color} strokeWidth={2} />
+          ),
         }}
       />
       <Tabs.Screen
         name="settings"
         options={{
-          title: 'KHÁC',
-          tabBarIcon: ({ color }) => <Menu size={22} color={color} strokeWidth={2} />,
+          title: "KHÁC",
+          tabBarIcon: ({ color }) => (
+            <Menu size={22} color={color} strokeWidth={2} />
+          ),
         }}
       />
       <Tabs.Screen
         name="add"
         options={{
-          href: null, // Ẩn khỏi thanh menu nhưng vẫn có thể router.push
+          href: null,
         }}
       />
     </Tabs>

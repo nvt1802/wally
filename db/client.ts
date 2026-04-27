@@ -55,7 +55,8 @@ export const initDb = async () => {
     'ALTER TABLE accounts ADD COLUMN asset_purchase_price REAL;',
     'ALTER TABLE accounts ADD COLUMN asset_unit TEXT;',
     'ALTER TABLE accounts ADD COLUMN asset_type TEXT;',
-    'ALTER TABLE accounts ADD COLUMN asset_purchase_date TEXT;'
+    'ALTER TABLE accounts ADD COLUMN asset_purchase_date TEXT;',
+    'ALTER TABLE accounts ADD COLUMN receiving_account_id TEXT;'
   ];
 
   for (const sql of migrations) {

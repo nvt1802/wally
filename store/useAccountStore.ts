@@ -14,6 +14,7 @@ interface AccountState {
   deleteAccount: (id: string) => Promise<void>;
   settleSavingsAccount: (id: string, totalAmount: number) => Promise<void>;
   getAccountById: (id: string) => Account | undefined;
+  checkMaturity: () => Promise<void>;
 }
 
 export const useAccountStore = create<AccountState>((set, get) => ({
@@ -55,9 +56,9 @@ export const useAccountStore = create<AccountState>((set, get) => ({
           type: acc.type as AccountType,
           initialBalance: finalInitialBalance,
           currentBalance: finalCurrentBalance,
-          currency: acc.currency || acc.currency || "VND",
-          color: acc.color || acc.color || "#5B7FFF",
-          icon: acc.icon || acc.icon || "Wallet",
+          currency: acc.currency || "VND",
+          color: acc.color || "#5B7FFF",
+          icon: acc.icon || "Wallet",
           interestRate:
             acc.interest_rate !== undefined
               ? acc.interest_rate
@@ -65,6 +66,7 @@ export const useAccountStore = create<AccountState>((set, get) => ({
           term: acc.term !== undefined ? acc.term : acc.term,
           startDate: acc.start_date || acc.startDate,
           sourceAccountId: acc.source_account_id || acc.sourceAccountId,
+          receivingAccountId: acc.receiving_account_id || acc.receivingAccountId,
           bankName: acc.bank_name || acc.bankName,
           assetQuantity:
             acc.asset_quantity !== undefined
@@ -98,41 +100,36 @@ export const useAccountStore = create<AccountState>((set, get) => ({
 
       await db.withTransactionAsync(async () => {
         // 1. Insert account
-        console.log("[Store] Step 1: Inserting account...", id);
-        try {
-          await db.runAsync(
-            `INSERT INTO accounts (id, name, type, initial_balance, current_balance, currency, color, icon, 
-             interest_rate, term, start_date, source_account_id, bank_name, 
-             asset_quantity, asset_purchase_price, asset_unit, asset_type, asset_purchase_date,
-             created_at, updated_at) 
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-            [
-              id,
-              accountData.name,
-              accountData.type,
-              accountData.initialBalance,
-              accountData.initialBalance,
-              accountData.currency || "VND",
-              accountData.color || "#5B7FFF",
-              accountData.icon || "Wallet",
-              accountData.interestRate || null,
-              accountData.term || null,
-              accountData.startDate || now,
-              accountData.sourceAccountId || null,
-              accountData.bankName || null,
-              accountData.assetQuantity || null,
-              accountData.assetPurchasePrice || null,
-              accountData.assetUnit || null,
-              accountData.assetType || null,
-              accountData.assetPurchaseDate || null,
-              now,
-              now,
-            ],
-          );
-        } catch (e: any) {
-          console.error("[Store] Error in Step 1 (Insert Account):", e.message);
-          throw e;
-        }
+        await db.runAsync(
+          `INSERT INTO accounts (id, name, type, initial_balance, current_balance, currency, color, icon, 
+           interest_rate, term, start_date, source_account_id, receiving_account_id, bank_name, 
+           asset_quantity, asset_purchase_price, asset_unit, asset_type, asset_purchase_date,
+           created_at, updated_at) 
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          [
+            id,
+            accountData.name,
+            accountData.type,
+            accountData.initialBalance,
+            accountData.initialBalance,
+            accountData.currency || "VND",
+            accountData.color || "#5B7FFF",
+            accountData.icon || "Wallet",
+            accountData.interestRate || null,
+            accountData.term || null,
+            accountData.startDate || now,
+            accountData.sourceAccountId || null,
+            accountData.receivingAccountId || null,
+            accountData.bankName || null,
+            accountData.assetQuantity || null,
+            accountData.assetPurchasePrice || null,
+            accountData.assetUnit || null,
+            accountData.assetType || null,
+            accountData.assetPurchaseDate || null,
+            now,
+            now,
+          ],
+        );
 
         // 2. Nếu là tài khoản tiết kiệm và có nguồn tiền, tạo giao dịch chuyển tiền
         if (
@@ -140,81 +137,27 @@ export const useAccountStore = create<AccountState>((set, get) => ({
           accountData.sourceAccountId &&
           accountData.initialBalance > 0
         ) {
-          console.log(
-            "[Store] Step 2: Updating source account balance...",
-            accountData.sourceAccountId,
+          await db.runAsync(
+            "UPDATE accounts SET current_balance = current_balance - ?, updated_at = ? WHERE id = ?",
+            [accountData.initialBalance, now, accountData.sourceAccountId],
           );
-          try {
-            await db.runAsync(
-              "UPDATE accounts SET current_balance = current_balance - ?, updated_at = ? WHERE id = ?",
-              [accountData.initialBalance, now, accountData.sourceAccountId],
-            );
-          } catch (e: any) {
-            console.error(
-              "[Store] Error in Step 2 (Update Balance):",
-              e.message,
-            );
-            throw e;
-          }
 
-          console.log("[Store] Step 3: Creating transfer transaction...");
           const transId = Crypto.randomUUID();
-
-          const tryInsert = async (cols: string[]) => {
-            const placeholders = cols.map(() => "?").join(", ");
-            const sql = `INSERT INTO transactions (${cols.map((c) => `"${c}"`).join(", ")}) VALUES (${placeholders})`;
-            await db.runAsync(sql, [
+          await db.runAsync(
+            `INSERT INTO transactions (id, type, amount, account_id, to_account_id, note, date, created_at, updated_at) 
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            [
               transId,
               "transfer",
               accountData.initialBalance,
-              accountData.sourceAccountId || null,
+              accountData.sourceAccountId,
               id,
               `Gửi tiết kiệm: ${accountData.name}`,
               accountData.startDate || now,
               now,
               now,
-            ]);
-          };
-
-          try {
-            // Thử kiểu snake_case trước (chuẩn mới)
-            await tryInsert([
-              "id",
-              "type",
-              "amount",
-              "account_id",
-              "to_account_id",
-              "note",
-              "date",
-              "created_at",
-              "updated_at",
-            ]);
-            console.log("[Store] Step 3 succeeded with snake_case!");
-          } catch (e: any) {
-            console.log(
-              "[Store] Step 3 failed with snake_case, trying camelCase...",
-            );
-            try {
-              // Thử kiểu camelCase (dành cho các bản cũ chưa được migrate sạch)
-              await tryInsert([
-                "id",
-                "type",
-                "amount",
-                "accountId",
-                "toAccountId",
-                "note",
-                "date",
-                "createdAt",
-                "updatedAt",
-              ]);
-              console.log("[Store] Step 3 succeeded with camelCase!");
-            } catch (e2: any) {
-              console.warn(
-                "[Store] Step 3 failed with all methods. Skipping transaction record but proceeding with account creation.",
-              );
-              // KHÔNG throw lỗi ở đây để transaction chính (tạo account & trừ tiền) vẫn được commit
-            }
-          }
+            ],
+          );
         }
       });
 
@@ -238,8 +181,7 @@ export const useAccountStore = create<AccountState>((set, get) => ({
           key === "id" ||
           key === "createdAt" ||
           key === "updatedAt" ||
-          key === "currentBalance" ||
-          key === "current_balance"
+          key === "currentBalance"
         )
           return;
 
@@ -250,14 +192,10 @@ export const useAccountStore = create<AccountState>((set, get) => ({
         fields.push(`${dbKey} = ?`);
         values.push(value === undefined ? null : value);
 
-        // Nếu cập nhật initialBalance, ta cũng cập nhật currentBalance nếu chưa có giao dịch
-        // (Để đơn giản, ở đây ta cập nhật luôn currentBalance)
         if (dbKey === "initial_balance") {
           fields.push("current_balance = ?");
           values.push(value === undefined ? null : value);
         }
-
-        console.log(`[Store] Updating field ${dbKey} =`, value);
       });
 
       if (fields.length === 0) return;
@@ -278,18 +216,21 @@ export const useAccountStore = create<AccountState>((set, get) => ({
     try {
       const db = await getDb();
       const account = get().accounts.find((a) => a.id === id);
-      if (!account || !account.sourceAccountId) {
-        throw new Error("Tài khoản không hợp lệ hoặc không có tài khoản nguồn");
+      if (!account) throw new Error("Tài khoản không tồn tại");
+      
+      const targetAccountId = account.receivingAccountId || account.sourceAccountId;
+      if (!targetAccountId) {
+        throw new Error("Không xác định được tài khoản nhận tiền");
       }
 
       const now = new Date().toISOString();
       const transId = Crypto.randomUUID();
 
       await db.withTransactionAsync(async () => {
-        // 1. Cộng tiền vào tài khoản nguồn
+        // 1. Cộng tiền vào tài khoản nhận
         await db.runAsync(
           "UPDATE accounts SET current_balance = current_balance + ? WHERE id = ?",
-          [totalAmount, account.sourceAccountId!],
+          [totalAmount, targetAccountId],
         );
 
         // 2. Tạo giao dịch tất toán
@@ -301,7 +242,7 @@ export const useAccountStore = create<AccountState>((set, get) => ({
             "transfer",
             totalAmount,
             id,
-            account.sourceAccountId!,
+            targetAccountId,
             `Tất toán sổ: ${account.name}`,
             now,
             now,
@@ -320,43 +261,74 @@ export const useAccountStore = create<AccountState>((set, get) => ({
     }
   },
 
+  checkMaturity: async () => {
+    const { accounts, settleSavingsAccount } = get();
+    const now = new Date();
+    
+    const savingsToSettle = accounts.filter(acc => {
+      if (acc.type !== 'savings' || !acc.startDate || !acc.term) return false;
+      
+      const startDate = new Date(acc.startDate);
+      const maturityDate = new Date(startDate);
+      maturityDate.setMonth(maturityDate.getMonth() + acc.term);
+      
+      return maturityDate <= now;
+    });
+
+    if (savingsToSettle.length === 0) return;
+
+    console.log(`[Store] Found ${savingsToSettle.length} mature savings accounts. Settling...`);
+
+    for (const acc of savingsToSettle) {
+      try {
+        // Tính lãi dự kiến: Gốc * (Lãi suất/100) * (Số ngày gửi thực tế / 365)
+        const principal = acc.initialBalance;
+        const rate = acc.interestRate || 0;
+        const term = acc.term || 0;
+        
+        const startDate = new Date(acc.startDate || now);
+        const maturityDate = new Date(startDate);
+        maturityDate.setMonth(maturityDate.getMonth() + term);
+        const diffTime = Math.abs(maturityDate.getTime() - startDate.getTime());
+        const diffDays = Math.round(diffTime / (1000 * 60 * 60 * 24));
+
+        const interest = principal * (rate / 100) * (diffDays / 365);
+        const total = principal + interest;
+
+        await settleSavingsAccount(acc.id, total);
+        console.log(`[Store] Automatically settled ${acc.name}: ${total}`);
+      } catch (error) {
+        console.error(`[Store] Failed to auto-settle ${acc.name}:`, error);
+      }
+    }
+  },
+
   deleteAccount: async (id: string) => {
     try {
       const db = await getDb();
       const account = get().accounts.find((a) => a.id === id);
-      console.log("Deleting account:", account?.name);
 
       await db.withTransactionAsync(async () => {
-        // 1. Nếu là tài khoản tiết kiệm và có nguồn tiền, hoàn trả lại số dư ban đầu
         if (
           account?.type === "savings" &&
           account.sourceAccountId &&
           account.initialBalance > 0
         ) {
-          console.log(
-            "[Store] Refunding initial balance to source account...",
-            account.sourceAccountId,
-          );
           await db.runAsync(
             "UPDATE accounts SET current_balance = current_balance + ? WHERE id = ?",
             [account.initialBalance, account.sourceAccountId!],
           );
         }
 
-        // 2. Xóa các giao dịch liên quan
         await db.runAsync(
           "DELETE FROM transactions WHERE account_id = ? OR to_account_id = ?",
           [id, id],
         );
 
-        // 3. Xóa tài khoản
         await db.runAsync("DELETE FROM accounts WHERE id = ?", [id]);
       });
 
       await get().fetchAccounts();
-      console.log(
-        "Account deleted successfully and balance refunded if applicable",
-      );
     } catch (error) {
       console.error("Store delete error:", error);
       throw error;

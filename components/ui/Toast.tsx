@@ -1,41 +1,40 @@
-import React, { useEffect } from 'react';
-import { View, Text, StyleSheet } from 'react-native';
-import Animated, { 
-  useSharedValue, 
-  useAnimatedStyle, 
-  withSpring, 
-  withTiming,
-  FadeInDown,
-  FadeOutDown
-} from 'react-native-reanimated';
-import { useToastStore } from '@/store/useToastStore';
-import { BlurView } from 'expo-blur';
-import { CheckCircle2, AlertCircle, Info } from 'lucide-react-native';
+import { useToastStore } from "@/store/useToastStore";
+import { BlurView } from "expo-blur";
+import { AlertCircle, CheckCircle2, Info } from "lucide-react-native";
+import React from "react";
+import { StyleSheet, Text, View } from "react-native";
+import Animated, { FadeInDown, FadeOutDown } from "react-native-reanimated";
 
 export const Toast = () => {
-  const { message, type, isVisible, hideToast } = useToastStore();
+  const { message, type, isVisible } = useToastStore();
 
   if (!isVisible) return null;
 
   const getIcon = () => {
     switch (type) {
-      case 'success': return <CheckCircle2 size={20} color="#10B981" />;
-      case 'error': return <AlertCircle size={20} color="#EF4444" />;
-      case 'info': return <Info size={20} color="#3498DB" />;
+      case "success":
+        return <CheckCircle2 size={20} color="#10B981" />;
+      case "error":
+        return <AlertCircle size={20} color="#EF4444" />;
+      case "info":
+        return <Info size={20} color="#3498DB" />;
     }
   };
 
   const getBorderColor = () => {
     switch (type) {
-      case 'success': return 'rgba(16, 185, 129, 0.2)';
-      case 'error': return 'rgba(239, 68, 68, 0.2)';
-      case 'info': return 'rgba(52, 152, 219, 0.2)';
+      case "success":
+        return "rgba(16, 185, 129, 0.2)";
+      case "error":
+        return "rgba(239, 68, 68, 0.2)";
+      case "info":
+        return "rgba(52, 152, 219, 0.2)";
     }
   };
 
   return (
-    <Animated.View 
-      entering={FadeInDown.springify()} 
+    <Animated.View
+      entering={FadeInDown.springify()}
       exiting={FadeOutDown}
       style={[styles.container, { borderColor: getBorderColor() }]}
     >
@@ -50,12 +49,12 @@ export const Toast = () => {
 
 const styles = StyleSheet.create({
   container: {
-    position: 'absolute',
+    position: "absolute",
     bottom: 100,
     left: 20,
     right: 20,
     borderRadius: 20,
-    overflow: 'hidden',
+    overflow: "hidden",
     borderWidth: 1,
     zIndex: 9999,
   },

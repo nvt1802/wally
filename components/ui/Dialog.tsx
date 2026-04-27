@@ -1,6 +1,8 @@
-import { Trash2, CheckCircle2, AlertCircle, Info, LucideIcon } from "lucide-react-native";
+import { BlurView } from "expo-blur";
+import { CheckCircle2, LucideIcon, Trash2 } from "lucide-react-native";
 import React from "react";
-import { Modal, Text, TouchableOpacity, View } from "react-native";
+import { Modal, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { useThemeColors } from "../../utils/theme";
 
 interface DialogProps {
   visible: boolean;
@@ -29,6 +31,10 @@ export function Dialog({
   icon: Icon,
   hideCancel = false,
 }: DialogProps) {
+  const { textColor, subTextColor, borderColor, isLight, overlayClass } =
+    useThemeColors();
+  const overlayColor = overlayClass;
+
   const DefaultIcon = isDanger ? Trash2 : CheckCircle2;
   const FinalIcon = Icon || DefaultIcon;
 
@@ -39,21 +45,38 @@ export function Dialog({
       visible={visible}
       onRequestClose={onClose}
     >
-      <View className="flex-1 justify-center items-center bg-black/80 px-10">
-        <View className="w-full p-8 bg-[#1A1A1A] rounded-[32px] border border-white/10 items-center">
-          <View 
-            className={`w-16 h-16 rounded-full items-center justify-center mb-6 ${isDanger ? 'bg-red-500/10' : 'bg-blue-500/10'}`}
+      <View
+        className={`flex-1 justify-center items-center ${overlayColor} px-10`}
+      >
+        <View
+          className={`w-full p-8 rounded-[32px] border ${borderColor} items-center shadow-2xl overflow-hidden`}
+          style={{
+            backgroundColor: isLight
+              ? "rgba(255,255,255,0.95)"
+              : "rgba(26,26,26,0.95)",
+          }}
+        >
+          {/* High intensity blur background */}
+          <View style={StyleSheet.absoluteFill}>
+            <BlurView
+              intensity={95}
+              tint={isLight ? "light" : "dark"}
+              style={StyleSheet.absoluteFill}
+            />
+          </View>
+          <View
+            className={`w-16 h-16 rounded-full items-center justify-center mb-6 ${isDanger ? "bg-red-500/10" : "bg-blue-500/10"}`}
           >
             <FinalIcon size={32} color={isDanger ? "#EF4444" : "#5B7FFF"} />
           </View>
 
-          <Text className="text-white text-xl font-black mb-2 text-center">
+          <Text className={`${textColor} text-xl font-black mb-2 text-center`}>
             {title}
           </Text>
-          
-          <View className="mb-8">
-            {typeof description === 'string' ? (
-              <Text className="text-white/40 text-sm text-center leading-5">
+
+          <View className="mb-8 w-full">
+            {typeof description === "string" ? (
+              <Text className={`${subTextColor} text-sm text-center leading-5`}>
                 {description}
               </Text>
             ) : (
@@ -65,15 +88,19 @@ export function Dialog({
             {!hideCancel && (
               <TouchableOpacity
                 onPress={onClose}
-                className="flex-1 py-4 items-center justify-center rounded-2xl bg-white/5"
+                className={`flex-1 py-4 items-center justify-center rounded-2xl ${isLight ? "bg-black/5" : "bg-white/5"}`}
               >
-                <Text className="text-white/60 font-bold">{cancelLabel}</Text>
+                <Text
+                  className={`${isLight ? "text-slate-600" : "text-white/60"} font-bold`}
+                >
+                  {cancelLabel}
+                </Text>
               </TouchableOpacity>
             )}
             <TouchableOpacity
               onPress={onConfirm}
               disabled={isLoading}
-              className={`rounded-2xl py-4 items-center justify-center ${hideCancel ? 'w-full bg-blue-500' : 'flex-[2] ' + (isDanger ? 'bg-red-500' : 'bg-blue-500')}`}
+              className={`rounded-2xl py-4 items-center justify-center ${hideCancel ? "w-full bg-blue-500" : "flex-[2] " + (isDanger ? "bg-red-500" : "bg-blue-500")}`}
             >
               <Text className="text-white font-black">
                 {isLoading ? "Đang xử lý..." : confirmLabel}

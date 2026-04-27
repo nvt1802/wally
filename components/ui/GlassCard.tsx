@@ -1,3 +1,5 @@
+import { useSettingsStore } from "@/store/useSettingsStore";
+import { isLightTheme } from "@/utils/theme";
 import { BlurView } from "expo-blur";
 import React from "react";
 import { StyleSheet, View } from "react-native";
@@ -12,9 +14,16 @@ interface GlassCardProps {
 export const GlassCard = ({
   children,
   className = "",
-  intensity = 20,
+  intensity,
   borderRadius = 32,
 }: GlassCardProps) => {
+  const { appTheme } = useSettingsStore();
+  const isLight = isLightTheme(appTheme);
+
+  // Auto-set intensity based on theme if not provided
+  const finalIntensity =
+    intensity !== undefined ? intensity : isLight ? 80 : 20;
+
   // Extract padding classes if present to apply to the inner view
   const match = className.match(/p[xytrbl]?-\d+/);
   const paddingClass = match ? match[0] : "p-5";
@@ -22,16 +31,20 @@ export const GlassCard = ({
 
   return (
     <View
-      className={`overflow-hidden border border-white/10 ${containerClass}`}
+      className={`overflow-hidden border ${isLight ? "border-black/5" : "border-white/10"} ${containerClass}`}
       style={{ borderRadius }}
     >
       <BlurView
-        intensity={intensity}
-        tint="dark"
+        intensity={finalIntensity}
+        tint={isLight ? "light" : "dark"}
         style={StyleSheet.absoluteFill}
       />
-      <View className="bg-black/20 absolute inset-0" />
-      <View className={paddingClass} style={{ flexGrow: 1 }}>{children}</View>
+      <View
+        className={`${isLight ? "bg-white/40" : "bg-black/20"} absolute inset-0`}
+      />
+      <View className={paddingClass} style={{ flexGrow: 1 }}>
+        {children}
+      </View>
     </View>
   );
 };

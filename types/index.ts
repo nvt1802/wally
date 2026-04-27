@@ -20,6 +20,7 @@ export interface Account {
   assetUnit?: string;
   assetType?: string;
   assetPurchaseDate?: string;
+  receivingAccountId?: string;
   createdAt: string;
   updatedAt: string;
 }
