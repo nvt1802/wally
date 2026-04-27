@@ -1,31 +1,38 @@
 import React, { useEffect, useMemo } from 'react';
-import { View, Text, ScrollView, RefreshControl, TouchableOpacity, ImageBackground } from 'react-native';
+import { View, Text, ScrollView, RefreshControl, TouchableOpacity, ImageBackground, Dimensions } from 'react-native';
 import { Colors } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useTransactionStore } from '@/store/useTransactionStore';
 import { useCategoryStore } from '@/store/useCategoryStore';
 import { useAccountStore } from '@/store/useAccountStore';
+import { useSettingsStore } from '@/store/useSettingsStore';
 import { GlassCard } from '@/components/ui/GlassCard';
 import { format } from 'date-fns';
-import { Wallet } from 'lucide-react-native';
+import { Wallet, Plus, TrendingUp, TrendingDown, ArrowRight, CreditCard } from 'lucide-react-native';
 import { getIcon } from '@/utils/icons';
+import { useRouter } from 'expo-router';
 
 export default function DashboardScreen() {
   const colorScheme = useColorScheme() ?? 'light';
   const theme = Colors[colorScheme];
+  const router = useRouter();
   
   const { transactions, fetchTransactions, isLoading: loadingTransactions } = useTransactionStore();
   const { fetchCategories, getCategoryById } = useCategoryStore();
   const { accounts, fetchAccounts, isLoading: loadingAccounts } = useAccountStore();
+  const { goldPrice, fetchSettings } = useSettingsStore();
   
   const currentMonth = format(new Date(), 'yyyy-MM');
   
   const loadData = async () => {
-    await Promise.all([
-      fetchTransactions(currentMonth),
-      fetchCategories(),
-      fetchAccounts()
-    ]);
+    try {
+      await fetchTransactions(currentMonth);
+      await fetchCategories();
+      await fetchAccounts();
+      await fetchSettings();
+    } catch (error) {
+      console.error('Error refreshing data:', error);
+    }
   };
   
   useEffect(() => {
@@ -33,11 +40,16 @@ export default function DashboardScreen() {
   }, []);
   
   const stats = useMemo(() => {
-    const totalAssets = accounts.reduce((sum, acc) => sum + acc.currentBalance, 0);
+    const totalAssets = accounts.reduce((sum, acc) => {
+      if (acc.type === 'investment' && acc.assetType === 'gold') {
+        return sum + (acc.assetQuantity || 0) * goldPrice;
+      }
+      return sum + acc.currentBalance;
+    }, 0);
     const income = transactions.filter(t => t.type === 'income').reduce((sum, t) => sum + t.amount, 0);
     const expense = transactions.filter(t => t.type === 'expense').reduce((sum, t) => sum + t.amount, 0);
     return { income, expense, totalAssets };
-  }, [transactions, accounts]);
+  }, [transactions, accounts, goldPrice]);
   
   const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(amount);
@@ -45,150 +57,194 @@ export default function DashboardScreen() {
 
   return (
     <ImageBackground 
-      source={require('@/assets/images/background.png')} 
+      source={require('@/assets/images/wally_bg.jpg')} 
       className="flex-1"
+      resizeMode="cover"
     >
       <ScrollView 
         className="flex-1"
-        contentContainerStyle={{ padding: 20, paddingTop: 60, paddingBottom: 120 }}
+        contentContainerStyle={{ padding: 20, paddingTop: 60, paddingBottom: 100 }}
+        showsVerticalScrollIndicator={false}
         refreshControl={
           <RefreshControl refreshing={loadingTransactions || loadingAccounts} onRefresh={loadData} tintColor="#fff" />
         }
       >
-        <View className="mb-10 mt-4">
-          <Text className="text-white text-[44px] font-black tracking-tight">Wally</Text>
+        {/* Standardized Header */}
+        <View className="flex-row justify-between items-center mb-8">
+          <View>
+            <Text className="text-white text-3xl font-black tracking-tight">Wally</Text>
+            <Text className="text-white/40 text-[10px] font-black uppercase tracking-[2px]">Quản lý tài chính</Text>
+          </View>
+          <TouchableOpacity 
+            onPress={() => router.push('/add' as any)}
+            className="w-11 h-11 rounded-full bg-blue-500 items-center justify-center shadow-lg shadow-blue-500/50"
+          >
+            <Plus size={22} color="#fff" />
+          </TouchableOpacity>
         </View>
         
-        <View className="flex-row justify-between items-center mb-4 px-1">
-          <View className="flex-row items-center gap-2">
-            <View className="w-1.5 h-1.5 rounded-full bg-white/40" />
-            <Text className="text-white/40 text-[10px] font-extrabold tracking-widest uppercase">Overview</Text>
-          </View>
-          <Text className="text-white/40 text-[10px] font-bold uppercase">{format(new Date(), 'MMM dd • HH:mm')}</Text>
-        </View>
-
-        <GlassCard className="mb-10" intensity={60}>
-          <View className="items-center py-4">
-            <View className="flex-row items-center gap-2 mb-2">
-              <View className="w-10 h-10 rounded-full bg-blue-500/10 items-center justify-center">
-                <Wallet size={20} color="#5B7FFF" />
+        {/* Compact Total Assets Card */}
+        <GlassCard className="mb-6" intensity={60} borderRadius={24}>
+          <View className="py-2">
+            <View className="flex-row justify-between items-center mb-4">
+              <View>
+                <Text className="text-white/40 text-[9px] font-black uppercase tracking-[2px] mb-1">Tổng tài sản</Text>
+                <Text className="text-white text-3xl font-black">
+                  {formatCurrency(stats.totalAssets)}
+                </Text>
+              </View>
+              <View className="w-8 h-8 rounded-full bg-white/5 items-center justify-center border border-white/10">
+                <Wallet size={16} color="#fff" />
               </View>
             </View>
-            <Text className="text-white/40 text-[10px] font-black uppercase tracking-[3px] mb-2">Total Assets</Text>
-            <Text className="text-white text-5xl font-black mb-6">
-              {formatCurrency(stats.totalAssets)}
-            </Text>
             
-            <View className="flex-row w-full justify-around pt-6 border-t border-white/5">
-              <View className="items-center">
-                <Text className="text-green-400 text-lg font-black">{formatCurrency(stats.income)}</Text>
-                <Text className="text-white/30 text-[9px] font-bold uppercase tracking-widest mt-1">Income</Text>
+            <View className="flex-row gap-3">
+              <View className="flex-1 flex-row items-center gap-2 p-2 rounded-2xl bg-green-500/10 border border-green-500/20">
+                <View className="w-6 h-6 rounded-lg bg-green-500/20 items-center justify-center">
+                  <TrendingUp size={12} color="#4ADE80" />
+                </View>
+                <View>
+                  <Text className="text-green-400/60 text-[8px] font-black uppercase">Thu nhập</Text>
+                  <Text className="text-white text-[13px] font-black" numberOfLines={1}>{formatCurrency(stats.income)}</Text>
+                </View>
               </View>
-              <View className="w-[1px] h-10 bg-white/5" />
-              <View className="items-center">
-                <Text className="text-red-400 text-lg font-black">{formatCurrency(stats.expense)}</Text>
-                <Text className="text-white/30 text-[9px] font-bold uppercase tracking-widest mt-1">Expense</Text>
+              
+              <View className="flex-1 flex-row items-center gap-2 p-2 rounded-2xl bg-red-500/10 border border-red-500/20">
+                <View className="w-6 h-6 rounded-lg bg-red-500/20 items-center justify-center">
+                  <TrendingDown size={12} color="#F87171" />
+                </View>
+                <View>
+                  <Text className="text-red-400/60 text-[8px] font-black uppercase">Chi tiêu</Text>
+                  <Text className="text-white text-[13px] font-black" numberOfLines={1}>{formatCurrency(stats.expense)}</Text>
+                </View>
               </View>
             </View>
           </View>
         </GlassCard>
 
-        <View className="flex-row justify-between items-center mb-6">
-          <View className="flex-row items-center gap-2">
-            <View className="w-1.5 h-1.5 rounded-full bg-white/40" />
-            <Text className="text-white/40 text-[10px] font-black tracking-widest uppercase">Accounts</Text>
-          </View>
-          <TouchableOpacity>
-            <Text className="text-[#5B7FFF] text-[10px] font-black uppercase tracking-wider">Manage</Text>
+        {/* Accounts & Assets Section */}
+        <View className="flex-row justify-between items-center mb-3 px-1">
+          <Text className="text-white text-sm font-black uppercase tracking-widest opacity-60">Tài khoản & Tài sản</Text>
+          <TouchableOpacity onPress={() => router.push('/accounts' as any)}>
+            <Text className="text-blue-400 text-[10px] font-bold uppercase">Quản lý</Text>
           </TouchableOpacity>
         </View>
 
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} className="-mx-5 px-5 mb-10">
-          {accounts.map(acc => (
-            <GlassCard key={acc.id} className="w-44 mr-4 p-0" intensity={40}>
-              <View className="items-center py-2">
-                <View className="w-12 h-12 rounded-2xl items-center justify-center mb-3" style={{ backgroundColor: acc.color + '10' }}>
-                  {getIcon(acc.icon, 24, acc.color)}
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} className="-mx-4 px-4 mb-6">
+          {/* Regular Consumer Accounts */}
+          {accounts.filter(acc => !['savings', 'investment', 'asset'].includes(acc.type)).map(acc => (
+            <TouchableOpacity 
+              key={acc.id} 
+              onPress={() => router.push('/accounts' as any)}
+              activeOpacity={0.8}
+            >
+              <GlassCard className="w-44 h-[145px] mr-3 p-4" intensity={40} borderRadius={24}>
+                <View className="flex-1 justify-between">
+                  <View className="flex-row justify-between items-start">
+                    <View className="w-8 h-8 rounded-xl items-center justify-center" style={{ backgroundColor: acc.color + '20' }}>
+                      {getIcon(acc.icon, 16, acc.color)}
+                    </View>
+                    <CreditCard size={12} color="rgba(255,255,255,0.1)" />
+                  </View>
+                  
+                  <View>
+                    <Text className="text-white/40 text-[8px] font-black uppercase tracking-widest mb-0.5" numberOfLines={1}>{acc.name}</Text>
+                    <Text className="text-white text-[16px] font-black">{formatCurrency(acc.currentBalance)}</Text>
+                  </View>
                 </View>
-                <Text className="text-white text-sm font-black mb-1 uppercase" numberOfLines={1}>{acc.name}</Text>
-                <Text className="text-white/40 text-[10px] font-bold uppercase tracking-widest">{formatCurrency(acc.currentBalance)}</Text>
-              </View>
-            </GlassCard>
+              </GlassCard>
+            </TouchableOpacity>
           ))}
+
+          {/* Aggregated Gold/Investment Card */}
+          {(() => {
+            const investmentAccounts = accounts.filter(acc => acc.type === 'investment');
+            if (investmentAccounts.length === 0) return null;
+
+            const totalQuantity = investmentAccounts.reduce((sum, acc) => sum + (acc.assetQuantity || 0), 0);
+            const totalValue = investmentAccounts.reduce((sum, acc) => sum + ((acc.assetQuantity || 0) * goldPrice), 0);
+            const totalPurchaseValue = investmentAccounts.reduce((sum, acc) => sum + ((acc.assetQuantity || 0) * (acc.assetPurchasePrice || 0)), 0);
+            
+            const totalProfit = totalValue - totalPurchaseValue;
+            const profitPercent = totalPurchaseValue > 0 ? (totalProfit / totalPurchaseValue) * 100 : 0;
+
+            return (
+              <TouchableOpacity 
+                onPress={() => router.push('/accounts' as any)}
+                activeOpacity={0.8}
+              >
+                <GlassCard className="w-44 h-[145px] mr-3 p-4 border border-yellow-500/20" intensity={50} borderRadius={24}>
+                  <View className="flex-1 justify-between">
+                    <View className="flex-row justify-between items-start">
+                      <View className="w-9 h-9 rounded-2xl items-center justify-center bg-yellow-500/20">
+                        {getIcon('TrendingUp', 18, '#EAB308')}
+                      </View>
+                      <View className={`px-2 py-0.5 rounded-lg ${totalProfit >= 0 ? 'bg-green-500/10' : 'bg-red-500/10'}`}>
+                        <Text className={`text-[7px] font-black ${totalProfit >= 0 ? 'text-green-400' : 'text-red-400'}`}>
+                          {totalProfit >= 0 ? '+' : ''}{profitPercent.toFixed(1)}%
+                        </Text>
+                      </View>
+                    </View>
+                    
+                    <View>
+                      <Text className="text-yellow-500/60 text-[8px] font-black uppercase tracking-widest mb-0.5" numberOfLines={1}>Tổng tích lũy</Text>
+                      <Text className="text-white text-[14px] font-black">{totalQuantity} {investmentAccounts[0]?.assetUnit || 'chỉ'}</Text>
+                    </View>
+
+                    <View className="pt-2 border-t border-white/5">
+                      <Text className="text-white/20 text-[7px] font-black uppercase tracking-widest mb-0.5">Giá trị quy đổi</Text>
+                      <Text className="text-yellow-500 text-[13px] font-black">{formatCurrency(totalValue)}</Text>
+                    </View>
+                  </View>
+                </GlassCard>
+              </TouchableOpacity>
+            );
+          })()}
         </ScrollView>
         
-        <View className="flex-row justify-between items-center mb-6">
-          <View className="flex-row items-center gap-2">
-            <View className="w-1.5 h-1.5 rounded-full bg-white/40" />
-            <Text className="text-white/40 text-[10px] font-black tracking-widest uppercase">Recent Activity</Text>
-          </View>
-          <TouchableOpacity>
-            <Text className="text-[#5B7FFF] text-[10px] font-black uppercase tracking-wider">View All</Text>
+        {/* Compact Recent Activity Section */}
+        <View className="flex-row justify-between items-center mb-3 px-1">
+          <Text className="text-white text-sm font-black uppercase tracking-widest opacity-60">Hoạt động mới</Text>
+          <TouchableOpacity onPress={() => router.push('/transactions' as any)}>
+            <Text className="text-blue-400 text-[10px] font-bold uppercase">Tất cả</Text>
           </TouchableOpacity>
         </View>
         
         {transactions.length === 0 ? (
-          <View className="items-center justify-center py-20">
-            <Text className="text-white/10 text-sm font-black uppercase tracking-widest">No transactions yet</Text>
-          </View>
+          <GlassCard intensity={20} className="py-8 items-center" borderRadius={20}>
+            <Text className="text-white/20 text-[10px] font-black uppercase tracking-widest">Trống</Text>
+          </GlassCard>
         ) : (
-          transactions.slice(0, 5).map(t => {
-            const category = getCategoryById(t.categoryId || '');
-            const account = accounts.find(a => a.id === t.accountId);
-            return (
-              <GlassCard key={t.id} className="mb-6 p-0" intensity={30}>
-                <View className="p-0">
-                  {/* Card Header */}
-                  <View className="flex-row justify-between items-center mb-6 opacity-40">
-                    <View className="flex-row items-center gap-2">
-                      <View className="w-1.5 h-1.5 rounded-full bg-white" />
-                      <Text className="text-white text-[9px] font-black uppercase tracking-widest">
-                        {category?.name || 'Category'}
-                      </Text>
-                    </View>
-                    <Text className="text-white text-[9px] font-black uppercase tracking-widest">
-                      {format(new Date(t.date), 'MMM dd • HH:mm')}
+          <GlassCard intensity={25} borderRadius={24} className="p-1">
+            {transactions.slice(0, 5).map((t, index) => {
+              const category = getCategoryById(t.categoryId || '');
+              const account = accounts.find(a => a.id === t.accountId);
+              return (
+                <TouchableOpacity 
+                  key={t.id}
+                  onPress={() => router.push('/transactions' as any)}
+                  activeOpacity={0.7}
+                  className={`flex-row items-center p-3 ${index !== transactions.slice(0, 5).length - 1 ? 'border-b border-white/5' : ''}`}
+                >
+                  <View className="w-10 h-10 rounded-xl items-center justify-center mr-3" style={{ backgroundColor: (category?.color || '#5B7FFF') + '15' }}>
+                    {getIcon(category?.icon || 'HelpCircle', 20, category?.color || '#fff')}
+                  </View>
+                  
+                  <View className="flex-1">
+                    <Text className="text-white text-[13px] font-bold mb-0.5" numberOfLines={1}>{category?.name || 'Chưa phân loại'}</Text>
+                    <Text className="text-white/30 text-[9px] font-medium">{account?.name || 'Tài khoản'} • {format(new Date(t.date), 'HH:mm • dd/MM')}</Text>
+                  </View>
+                  
+                  <View className="items-end">
+                    <Text className={`text-[14px] font-black ${t.type === 'income' ? 'text-green-400' : 'text-white'}`}>
+                      {t.type === 'income' ? '+' : '-'}{formatCurrency(t.amount).replace('₫', '')}
                     </Text>
+                    <Text className="text-white/20 text-[8px] font-black uppercase tracking-wider">VND</Text>
                   </View>
-
-                  {/* Card Body - Match Style */}
-                  <View className="flex-row items-center justify-between mb-8 px-2">
-                    <View className="items-center flex-1">
-                      <View className="w-14 h-14 rounded-2xl items-center justify-center bg-white/5 border border-white/5 mb-3">
-                        {getIcon(category?.icon || 'HelpCircle', 28, category?.color || '#fff')}
-                      </View>
-                      <Text className="text-white text-[11px] font-black uppercase tracking-widest text-center" numberOfLines={1}>
-                        {category?.name}
-                      </Text>
-                    </View>
-
-                    <View className="w-12 h-12 rounded-full bg-black/40 border border-white/10 items-center justify-center mx-4">
-                      <Text className="text-white/80 text-[10px] font-black italic">VS</Text>
-                    </View>
-
-                    <View className="items-center flex-1">
-                      <View className="w-14 h-14 items-center justify-center mb-3">
-                        <Text className={`text-xl font-black ${t.type === 'income' ? 'text-green-400' : 'text-red-400'}`}>
-                          {t.type === 'income' ? '+' : '-'}{t.amount > 999999 ? 'MLN' : ''}
-                        </Text>
-                      </View>
-                      <Text className={`text-[12px] font-black uppercase tracking-widest ${t.type === 'income' ? 'text-green-400' : 'text-red-400'}`}>
-                        {formatCurrency(t.amount).replace('₫', '')}
-                      </Text>
-                    </View>
-                  </View>
-
-                  {/* Card Footer */}
-                  <View className="pt-4 border-t border-white/5 flex-row items-center">
-                    <Text className="text-white/20 text-[10px] mr-2">🏟️</Text>
-                    <Text className="text-white/20 text-[9px] font-black uppercase tracking-[2px]">
-                      {account?.name || 'Account'}
-                    </Text>
-                  </View>
-                </View>
-              </GlassCard>
-            );
-          })
+                </TouchableOpacity>
+              );
+            })}
+          </GlassCard>
         )}
       </ScrollView>
     </ImageBackground>

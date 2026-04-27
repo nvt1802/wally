@@ -1,48 +1,88 @@
-# Welcome to your Expo app 👋
+# Welcome to Wally 👋
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+Wally is a premium personal finance tracking app built with Expo and React Native.
 
-## Get started
+## 🚀 Get started
 
 1. Install dependencies
 
    ```bash
-   npm install
+   pnpm install
    ```
 
 2. Start the app
 
    ```bash
-   npx expo start
+   pnpm start
    ```
 
-In the output, you'll find options to open the app in a
+## 🛠️ Build Instructions
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+### Local Development Build
 
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
+To run the app locally on an emulator or physical device:
 
-## Get a fresh project
-
-When you're ready, run:
+**Android:**
 
 ```bash
-npm run reset-project
+pnpm android
 ```
 
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
+**iOS:**
 
-## Learn more
+```bash
+pnpm ios
+```
+
+### Build with Expo (EAS Build)
+
+To create a production-ready build using Expo Application Services:
+
+1. Install EAS CLI:
+
+   ```bash
+   npm install -g eas-cli
+   ```
+
+2. Build for specific platforms:
+
+**Android:**
+
+```bash
+eas build --platform android
+```
+
+**iOS:**
+
+```bash
+eas build --platform ios
+```
+
+**All Platforms:**
+
+```bash
+eas build --platform all
+
+eas build --platform android --profile preview
+```
+
+```
+# 1. Làm sạch triệt để một lần nữa
+npx expo prebuild --clean
+
+# 2. Build lại APK
+cd android
+./gradlew assembleRelease
+```
+
+## 📚 Learn more
 
 To learn more about developing your project with Expo, look at the following resources:
 
 - [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
 - [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
 
-## Join the community
+## 🤝 Join the community
 
 Join our community of developers creating universal apps.
 

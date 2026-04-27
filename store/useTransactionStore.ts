@@ -24,7 +24,7 @@ export const useTransactionStore = create<TransactionState>((set, get) => ({
       let params: any[] = [];
       
       if (month) {
-        query += ' WHERE strftime("%Y-%m", date) = ?';
+        query += " WHERE strftime('%Y-%m', date) = ?";
         params.push(month);
       }
       

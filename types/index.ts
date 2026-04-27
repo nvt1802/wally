@@ -19,6 +19,7 @@ export interface Account {
   assetPurchasePrice?: number;
   assetUnit?: string;
   assetType?: string;
+  assetPurchaseDate?: string;
   createdAt: string;
   updatedAt: string;
 }

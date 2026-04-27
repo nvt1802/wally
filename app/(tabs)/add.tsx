@@ -83,7 +83,11 @@ export default function AddTransactionScreen() {
   const currentAccountId = watch('accountId');
 
   return (
-    <ImageBackground source={require('@/assets/images/background.png')} className="flex-1">
+    <ImageBackground 
+      source={require('@/assets/images/wally_bg.jpg')} 
+      className="flex-1"
+      resizeMode="cover"
+    >
       <ScrollView className="flex-1" contentContainerStyle={{ padding: 20, paddingTop: 60, paddingBottom: 120 }}>
         <Text className="text-white text-3xl font-bold mb-6">Thêm giao dịch</Text>
         
@@ -112,22 +116,38 @@ export default function AddTransactionScreen() {
             <Controller
               control={control}
               name="accountId"
-              render={({ field: { onChange, value } }) => (
-                <ScrollView horizontal showsHorizontalScrollIndicator={false} className="-mx-1">
-                  {accounts.map(acc => (
-                    <TouchableOpacity
-                      key={acc.id}
-                      className={`flex-row items-center px-3 py-2 rounded-xl border mr-2 ${value === acc.id ? 'border-blue-400 bg-blue-400/10' : 'border-white/10 bg-white/5'}`}
-                      onPress={() => onChange(acc.id)}
+              render={({ field: { onChange, value } }) => {
+                const consumerAccounts = accounts.filter(acc => !['savings', 'investment', 'asset'].includes(acc.type));
+                
+                if (consumerAccounts.length === 0) {
+                  return (
+                    <TouchableOpacity 
+                      onPress={() => router.push('/accounts' as any)}
+                      className="bg-red-500/10 border border-red-500/20 p-4 rounded-2xl items-center"
                     >
-                      <View className="w-6 h-6 rounded-full items-center justify-center mr-2" style={{ backgroundColor: acc.color + '20' }}>
-                        {getIcon(acc.icon, 14, acc.color)}
-                      </View>
-                      <Text className={`text-sm ${value === acc.id ? 'text-blue-400 font-bold' : 'text-white'}`}>{acc.name}</Text>
+                      <Text className="text-red-400 text-xs font-bold text-center">Bạn chưa có tài khoản tiêu dùng (Tiền mặt, Ngân hàng...)</Text>
+                      <Text className="text-white/40 text-[10px] mt-1 uppercase font-black">Nhấn để tạo ngay</Text>
                     </TouchableOpacity>
-                  ))}
-                </ScrollView>
-              )}
+                  );
+                }
+
+                return (
+                  <ScrollView horizontal showsHorizontalScrollIndicator={false} className="-mx-1">
+                    {consumerAccounts.map(acc => (
+                      <TouchableOpacity
+                        key={acc.id}
+                        className={`flex-row items-center px-3 py-2 rounded-xl border mr-2 ${value === acc.id ? 'border-blue-400 bg-blue-400/10' : 'border-white/10 bg-white/5'}`}
+                        onPress={() => onChange(acc.id)}
+                      >
+                        <View className="w-6 h-6 rounded-full items-center justify-center mr-2" style={{ backgroundColor: acc.color + '20' }}>
+                          {getIcon(acc.icon, 14, acc.color)}
+                        </View>
+                        <Text className={`text-sm ${value === acc.id ? 'text-blue-400 font-bold' : 'text-white'}`}>{acc.name}</Text>
+                      </TouchableOpacity>
+                    ))}
+                  </ScrollView>
+                );
+              }}
             />
             {errors.accountId && <Text className="text-red-400 text-[10px] mt-1">{errors.accountId.message}</Text>}
           </View>
@@ -140,7 +160,7 @@ export default function AddTransactionScreen() {
                 name="toAccountId"
                 render={({ field: { onChange, value } }) => (
                   <ScrollView horizontal showsHorizontalScrollIndicator={false} className="-mx-1">
-                    {accounts.filter(a => a.id !== currentAccountId).map(acc => (
+                    {accounts.filter(a => a.id !== currentAccountId && !['savings', 'investment', 'asset'].includes(a.type)).map(acc => (
                       <TouchableOpacity
                         key={acc.id}
                         className={`flex-row items-center px-3 py-2 rounded-xl border mr-2 ${value === acc.id ? 'border-blue-400 bg-blue-400/10' : 'border-white/10 bg-white/5'}`}
@@ -164,16 +184,23 @@ export default function AddTransactionScreen() {
             <Controller
               control={control}
               name="amount"
-              render={({ field: { onChange, value } }) => (
-                <TextInput
-                  className="text-white text-2xl font-bold py-2 border-b border-white/10"
-                  placeholder="0"
-                  placeholderTextColor="rgba(255,255,255,0.2)"
-                  keyboardType="numeric"
-                  value={value}
-                  onChangeText={onChange}
-                />
-              )}
+              render={({ field: { onChange, value } }) => {
+                const displayValue = value ? value.replace(/\D/g, "").replace(/\B(?=(\d{3})+(?!\d))/g, ",") : "";
+                const handleTextChange = (text: string) => {
+                  const numericValue = text.replace(/\D/g, "");
+                  onChange(numericValue);
+                };
+                return (
+                  <TextInput
+                    className="text-white text-2xl font-bold py-2 border-b border-white/10"
+                    placeholder="0"
+                    placeholderTextColor="rgba(255,255,255,0.2)"
+                    keyboardType="numeric"
+                    value={displayValue}
+                    onChangeText={handleTextChange}
+                  />
+                );
+              }}
             />
             {errors.amount && <Text className="text-red-400 text-[10px] mt-1">{errors.amount.message}</Text>}
           </View>

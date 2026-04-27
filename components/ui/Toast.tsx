@@ -5,8 +5,8 @@ import Animated, {
   useAnimatedStyle, 
   withSpring, 
   withTiming,
-  FadeInUp,
-  FadeOutUp
+  FadeInDown,
+  FadeOutDown
 } from 'react-native-reanimated';
 import { useToastStore } from '@/store/useToastStore';
 import { BlurView } from 'expo-blur';
@@ -35,8 +35,8 @@ export const Toast = () => {
 
   return (
     <Animated.View 
-      entering={FadeInUp.springify()} 
-      exiting={FadeOutUp}
+      entering={FadeInDown.springify()} 
+      exiting={FadeOutDown}
       style={[styles.container, { borderColor: getBorderColor() }]}
     >
       <BlurView intensity={80} tint="dark" style={StyleSheet.absoluteFill} />
@@ -51,7 +51,7 @@ export const Toast = () => {
 const styles = StyleSheet.create({
   container: {
     position: 'absolute',
-    top: 60,
+    bottom: 100,
     left: 20,
     right: 20,
     borderRadius: 20,

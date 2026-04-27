@@ -56,7 +56,11 @@ export default function ReportsScreen() {
   };
 
   return (
-    <ImageBackground source={require('@/assets/images/background.png')} className="flex-1">
+    <ImageBackground 
+      source={require('@/assets/images/wally_bg.jpg')} 
+      className="flex-1"
+      resizeMode="cover"
+    >
       <ScrollView 
         className="flex-1"
         contentContainerStyle={{ paddingBottom: 120 }}

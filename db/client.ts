@@ -8,9 +8,13 @@ import {
 } from './schema';
 
 const DATABASE_NAME = 'wally.db';
+let dbPromise: Promise<SQLite.SQLiteDatabase> | null = null;
 
 export const getDb = async () => {
-  return await SQLite.openDatabaseAsync(DATABASE_NAME);
+  if (!dbPromise) {
+    dbPromise = SQLite.openDatabaseAsync(DATABASE_NAME);
+  }
+  return await dbPromise;
 };
 
 export const initDb = async () => {
@@ -50,7 +54,8 @@ export const initDb = async () => {
     'ALTER TABLE accounts ADD COLUMN asset_quantity REAL;',
     'ALTER TABLE accounts ADD COLUMN asset_purchase_price REAL;',
     'ALTER TABLE accounts ADD COLUMN asset_unit TEXT;',
-    'ALTER TABLE accounts ADD COLUMN asset_type TEXT;'
+    'ALTER TABLE accounts ADD COLUMN asset_type TEXT;',
+    'ALTER TABLE accounts ADD COLUMN asset_purchase_date TEXT;'
   ];
 
   for (const sql of migrations) {

@@ -1,6 +1,6 @@
 import { Tabs } from 'expo-router';
 import React from 'react';
-import { LayoutDashboard, History, PieChart, Settings, Wallet } from 'lucide-react-native';
+import { Home, History, PieChart, Menu, Wallet } from 'lucide-react-native';
 import { Platform, StyleSheet, View } from 'react-native';
 import { BlurView } from 'expo-blur';
 
@@ -47,7 +47,7 @@ export default function TabLayout() {
         name="index"
         options={{
           title: 'TỔNG QUAN',
-          tabBarIcon: ({ color }) => <LayoutDashboard size={22} color={color} strokeWidth={2} />,
+          tabBarIcon: ({ color }) => <Home size={22} color={color} strokeWidth={2} />,
         }}
       />
       <Tabs.Screen
@@ -75,7 +75,7 @@ export default function TabLayout() {
         name="settings"
         options={{
           title: 'KHÁC',
-          tabBarIcon: ({ color }) => <Settings size={22} color={color} strokeWidth={2} />,
+          tabBarIcon: ({ color }) => <Menu size={22} color={color} strokeWidth={2} />,
         }}
       />
       <Tabs.Screen
