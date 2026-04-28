@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { Category } from '../types';
 import { getDb } from '../db/client';
 import * as Crypto from 'expo-crypto';
+import { SyncService } from '../services/SyncService';
 
 interface CategoryState {
   categories: Category[];
@@ -21,7 +22,7 @@ export const useCategoryStore = create<CategoryState>((set, get) => ({
     set({ isLoading: true });
     try {
       const db = await getDb();
-      const result = await db.getAllAsync<any>('SELECT * FROM categories ORDER BY name ASC');
+      const result = await db.getAllAsync<any>('SELECT * FROM categories WHERE is_deleted = 0 ORDER BY name ASC');
       
       const mappedCategories = result.map(cat => ({
         id: cat.id,
@@ -53,6 +54,7 @@ export const useCategoryStore = create<CategoryState>((set, get) => ({
       );
       
       await get().fetchCategories();
+      SyncService.sync().catch(console.error);
     } catch (error) {
       console.error('Failed to add category:', error);
       throw error;
@@ -77,11 +79,12 @@ export const useCategoryStore = create<CategoryState>((set, get) => ({
       if (fields.length === 0) return;
       
       await db.runAsync(
-        `UPDATE categories SET ${fields.join(', ')} WHERE id = ?`,
-        [...values, id]
+        `UPDATE categories SET ${fields.join(', ')}, updated_at = ? WHERE id = ?`,
+        [...values, new Date().toISOString(), id]
       );
       
       await get().fetchCategories();
+      SyncService.sync().catch(console.error);
     } catch (error) {
       console.error('Failed to update category:', error);
       throw error;
@@ -98,8 +101,9 @@ export const useCategoryStore = create<CategoryState>((set, get) => ({
         throw new Error('Cannot delete default category');
       }
       
-      await db.runAsync('DELETE FROM categories WHERE id = ?', [id]);
+      await db.runAsync('UPDATE categories SET is_deleted = 1, updated_at = ? WHERE id = ?', [new Date().toISOString(), id]);
       await get().fetchCategories();
+      SyncService.sync().catch(console.error);
     } catch (error) {
       console.error('Failed to delete category:', error);
       throw error;

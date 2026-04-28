@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { Budget } from '../types';
 import { getDb } from '../db/client';
+import { SyncService } from '../services/SyncService';
 
 interface BudgetState {
   currentBudget: Budget | null;
@@ -16,7 +17,7 @@ export const useBudgetStore = create<BudgetState>((set, get) => ({
     set({ isLoading: true });
     try {
       const db = await getDb();
-      const result = await db.getAllAsync<Budget>('SELECT * FROM budgets WHERE month = ?', [month]);
+      const result = await db.getAllAsync<Budget>('SELECT * FROM budgets WHERE month = ? AND is_deleted = 0', [month]);
       set({ currentBudget: result[0] || null });
     } catch (error) {
       console.error('Failed to fetch budget:', error);
@@ -28,7 +29,7 @@ export const useBudgetStore = create<BudgetState>((set, get) => ({
     try {
       const db = await getDb();
       const now = new Date().toISOString();
-      const existing = await db.getAllAsync<Budget>('SELECT * FROM budgets WHERE month = ?', [month]);
+      const existing = await db.getAllAsync<Budget>('SELECT * FROM budgets WHERE month = ? AND is_deleted = 0', [month]);
       
       if (existing.length > 0) {
         await db.runAsync(
@@ -44,6 +45,7 @@ export const useBudgetStore = create<BudgetState>((set, get) => ({
       }
       
       await get().fetchBudget(month);
+      SyncService.sync().catch(console.error);
     } catch (error) {
       console.error('Failed to save budget:', error);
       throw error;

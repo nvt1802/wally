@@ -38,11 +38,7 @@ import * as z from "zod";
 
 import DateTimePicker from "@react-native-community/datetimepicker";
 
-if (Platform.OS === "android") {
-  if (UIManager.setLayoutAnimationEnabledExperimental) {
-    UIManager.setLayoutAnimationEnabledExperimental(true);
-  }
-}
+
 
 const accountSchema = z.object({
   name: z.string().min(1, "Vui lòng nhập tên tài khoản"),

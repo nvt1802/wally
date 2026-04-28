@@ -6,7 +6,10 @@ CREATE TABLE IF NOT EXISTS categories (
   icon TEXT,
   color TEXT,
   is_default INTEGER DEFAULT 0,
-  created_at TEXT NOT NULL
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  is_deleted INTEGER DEFAULT 0,
+  synced_at TEXT
 );
 `;
 
@@ -29,7 +32,9 @@ CREATE TABLE IF NOT EXISTS accounts (
   asset_unit TEXT,
   asset_type TEXT,
   created_at TEXT NOT NULL,
-  updated_at TEXT NOT NULL
+  updated_at TEXT NOT NULL,
+  is_deleted INTEGER DEFAULT 0,
+  synced_at TEXT
 );
 `;
 
@@ -45,6 +50,8 @@ CREATE TABLE IF NOT EXISTS transactions (
   date TEXT NOT NULL,
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL,
+  is_deleted INTEGER DEFAULT 0,
+  synced_at TEXT,
   FOREIGN KEY (account_id) REFERENCES accounts(id),
   FOREIGN KEY (to_account_id) REFERENCES accounts(id),
   FOREIGN KEY (category_id) REFERENCES categories(id)
@@ -57,7 +64,9 @@ CREATE TABLE IF NOT EXISTS budgets (
   month TEXT NOT NULL,
   amount REAL NOT NULL,
   created_at TEXT NOT NULL,
-  updated_at TEXT NOT NULL
+  updated_at TEXT NOT NULL,
+  is_deleted INTEGER DEFAULT 0,
+  synced_at TEXT
 );
 `;
 

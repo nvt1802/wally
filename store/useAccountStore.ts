@@ -2,6 +2,7 @@ import { getDb } from "@/db/client";
 import { Account, AccountType } from "@/types";
 import * as Crypto from "expo-crypto";
 import { create } from "zustand";
+import { SyncService } from "../services/SyncService";
 
 interface AccountState {
   accounts: Account[];
@@ -26,7 +27,7 @@ export const useAccountStore = create<AccountState>((set, get) => ({
     try {
       const db = await getDb();
       const accounts = await db.getAllAsync<any>(
-        "SELECT * FROM accounts ORDER BY created_at DESC",
+        "SELECT * FROM accounts WHERE is_deleted = 0 ORDER BY created_at DESC",
       );
 
       const mappedAccounts: Account[] = accounts.map((acc) => {
@@ -162,6 +163,7 @@ export const useAccountStore = create<AccountState>((set, get) => ({
       });
 
       await get().fetchAccounts();
+      SyncService.sync().catch(console.error);
     } catch (error) {
       console.error("Failed to add account:", error);
       throw error;
@@ -206,6 +208,7 @@ export const useAccountStore = create<AccountState>((set, get) => ({
       );
 
       await get().fetchAccounts();
+      SyncService.sync().catch(console.error);
     } catch (error) {
       console.error("Failed to update account:", error);
       throw error;
@@ -250,11 +253,12 @@ export const useAccountStore = create<AccountState>((set, get) => ({
           ],
         );
 
-        // 3. Xóa sổ tiết kiệm
-        await db.runAsync("DELETE FROM accounts WHERE id = ?", [id]);
+        // 3. Soft Delete sổ tiết kiệm
+        await db.runAsync("UPDATE accounts SET is_deleted = 1, updated_at = ? WHERE id = ?", [now, id]);
       });
 
       await get().fetchAccounts();
+      SyncService.sync().catch(console.error);
     } catch (error) {
       console.error("Settle error:", error);
       throw error;
@@ -320,15 +324,17 @@ export const useAccountStore = create<AccountState>((set, get) => ({
           );
         }
 
+        const now = new Date().toISOString();
         await db.runAsync(
-          "DELETE FROM transactions WHERE account_id = ? OR to_account_id = ?",
-          [id, id],
+          "UPDATE transactions SET is_deleted = 1, updated_at = ? WHERE account_id = ? OR to_account_id = ?",
+          [now, id, id],
         );
 
-        await db.runAsync("DELETE FROM accounts WHERE id = ?", [id]);
+        await db.runAsync("UPDATE accounts SET is_deleted = 1, updated_at = ? WHERE id = ?", [now, id]);
       });
 
       await get().fetchAccounts();
+      SyncService.sync().catch(console.error);
     } catch (error) {
       console.error("Store delete error:", error);
       throw error;

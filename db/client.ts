@@ -56,7 +56,21 @@ export const initDb = async () => {
     'ALTER TABLE accounts ADD COLUMN asset_unit TEXT;',
     'ALTER TABLE accounts ADD COLUMN asset_type TEXT;',
     'ALTER TABLE accounts ADD COLUMN asset_purchase_date TEXT;',
-    'ALTER TABLE accounts ADD COLUMN receiving_account_id TEXT;'
+    'ALTER TABLE accounts ADD COLUMN receiving_account_id TEXT;',
+    
+    // Sync Metadata Columns
+    'ALTER TABLE categories ADD COLUMN updated_at TEXT;',
+    'ALTER TABLE categories ADD COLUMN is_deleted INTEGER DEFAULT 0;',
+    'ALTER TABLE categories ADD COLUMN synced_at TEXT;',
+    
+    'ALTER TABLE accounts ADD COLUMN is_deleted INTEGER DEFAULT 0;',
+    'ALTER TABLE accounts ADD COLUMN synced_at TEXT;',
+    
+    'ALTER TABLE transactions ADD COLUMN is_deleted INTEGER DEFAULT 0;',
+    'ALTER TABLE transactions ADD COLUMN synced_at TEXT;',
+    
+    'ALTER TABLE budgets ADD COLUMN is_deleted INTEGER DEFAULT 0;',
+    'ALTER TABLE budgets ADD COLUMN synced_at TEXT;'
   ];
 
   for (const sql of migrations) {
@@ -69,4 +83,12 @@ export const initDb = async () => {
   }
   
   console.log('Database initialized and updated');
+};
+
+export const clearDb = async () => {
+  const db = await getDb();
+  const tables = ['transactions', 'accounts', 'categories', 'budgets'];
+  for (const table of tables) {
+    await db.execAsync(`DELETE FROM ${table}`);
+  }
 };

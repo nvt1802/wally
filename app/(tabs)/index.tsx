@@ -133,17 +133,17 @@ export default function DashboardScreen() {
           </TouchableOpacity>
         </View>
 
-        {/* Compact Total Assets Card */}
+        {/* Compact Summary Card */}
         <GlassCard className="mb-6" borderRadius={24}>
           <View className="py-2">
-            <View className="flex-row justify-between items-center mb-4">
+            <View className="flex-row justify-between items-center mb-3">
               <View>
                 <Text
-                  className={`${subTextColor} text-[9px] font-black uppercase tracking-[2px] mb-1`}
+                  className={`${subTextColor} text-[8px] font-black uppercase tracking-[1.5px] mb-0.5`}
                 >
                   Tổng tài sản
                 </Text>
-                <Text className={`${textColor} text-3xl font-black`}>
+                <Text className={`${textColor} text-2xl font-black`}>
                   {formatCurrency(stats.totalAssets)}
                 </Text>
               </View>
@@ -154,39 +154,34 @@ export default function DashboardScreen() {
               </View>
             </View>
 
-            <View className="flex-row gap-3">
-              <View className="flex-1 flex-row items-center gap-2 p-2 rounded-2xl bg-green-500/10 border border-green-500/20">
-                <View className="w-6 h-6 rounded-lg bg-green-500/20 items-center justify-center">
-                  <TrendingUp size={12} color="#4ADE80" />
+            <View className={`flex-row items-center justify-between p-2.5 rounded-2xl ${isLight ? "bg-black/5" : "bg-white/5"}`}>
+              <View className="flex-row items-center gap-3">
+                <View className="flex-row items-center gap-1.5">
+                  <View className="w-5 h-5 rounded-full bg-green-500/20 items-center justify-center">
+                    <TrendingUp size={10} color="#4ADE80" />
+                  </View>
+                  <View>
+                    <Text className="text-green-400/60 text-[7px] font-black uppercase">Thu</Text>
+                    <Text className={`${textColor} text-[12px] font-bold`}>{formatCurrency(stats.income)}</Text>
+                  </View>
                 </View>
-                <View>
-                  <Text className="text-green-400/60 text-[8px] font-black uppercase">
-                    Thu nhập
-                  </Text>
-                  <Text
-                    className={`${textColor} text-[13px] font-black`}
-                    numberOfLines={1}
-                  >
-                    {formatCurrency(stats.income)}
-                  </Text>
+                <View className={`w-[1px] h-6 ${isLight ? "bg-black/10" : "bg-white/10"}`} />
+                <View className="flex-row items-center gap-1.5">
+                  <View className="w-5 h-5 rounded-full bg-red-500/20 items-center justify-center">
+                    <TrendingDown size={10} color="#F87171" />
+                  </View>
+                  <View>
+                    <Text className="text-red-400/60 text-[7px] font-black uppercase">Chi</Text>
+                    <Text className={`${textColor} text-[12px] font-bold`}>{formatCurrency(stats.expense)}</Text>
+                  </View>
                 </View>
               </View>
-
-              <View className="flex-1 flex-row items-center gap-2 p-2 rounded-2xl bg-red-500/10 border border-red-500/20">
-                <View className="w-6 h-6 rounded-lg bg-red-500/20 items-center justify-center">
-                  <TrendingDown size={12} color="#F87171" />
-                </View>
-                <View>
-                  <Text className="text-red-400/60 text-[8px] font-black uppercase">
-                    Chi tiêu
-                  </Text>
-                  <Text
-                    className={`${textColor} text-[13px] font-black`}
-                    numberOfLines={1}
-                  >
-                    {formatCurrency(stats.expense)}
-                  </Text>
-                </View>
+              
+              <View className="items-end">
+                <Text className={`${subTextColor} text-[7px] font-black uppercase`}>Dư trong tháng</Text>
+                <Text className={`${textColor} text-[12px] font-black ${stats.income - stats.expense >= 0 ? "text-green-400" : "text-red-400"}`}>
+                  {formatCurrency(stats.income - stats.expense)}
+                </Text>
               </View>
             </View>
           </View>

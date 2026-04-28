@@ -29,9 +29,9 @@ export const seedData = async () => {
     console.log('Seeding default categories...');
     for (const cat of DEFAULT_CATEGORIES) {
       await db.runAsync(
-        `INSERT INTO categories (id, name, type, icon, color, is_default, created_at) 
-         VALUES (?, ?, ?, ?, ?, ?, ?)`,
-        [cat.id, cat.name, cat.type, cat.icon, cat.color, 1, now]
+        `INSERT INTO categories (id, name, type, icon, color, is_default, created_at, updated_at) 
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+        [cat.id, cat.name, cat.type, cat.icon, cat.color, 1, now, now]
       );
     }
   }

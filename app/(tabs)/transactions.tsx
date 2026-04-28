@@ -22,6 +22,8 @@ import {
   ChevronRight,
   Plus,
   Trash2,
+  TrendingDown,
+  TrendingUp,
 } from "lucide-react-native";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
@@ -296,13 +298,13 @@ export default function TransactionsScreen() {
     >
       <View className="flex-1 px-5 pt-[60px]">
         {/* Header Section */}
-        <View className="flex-row justify-between items-center mb-8">
+        <View className="flex-row justify-between items-center mb-5">
           <View>
-            <Text className={`${textColor} text-3xl font-black tracking-tight`}>
+            <Text className={`${textColor} text-2xl font-black tracking-tight`}>
               Ghi chép
             </Text>
             <Text
-              className={`${subTextColor} text-[10px] font-black uppercase tracking-[2px]`}
+              className={`${subTextColor} text-[9px] font-black uppercase tracking-[1.5px]`}
             >
               Lịch sử giao dịch
             </Text>
@@ -312,30 +314,25 @@ export default function TransactionsScreen() {
               Haptics.selectionAsync();
               setModalVisible(true);
             }}
-            className="w-11 h-11 rounded-full bg-blue-500 items-center justify-center shadow-lg shadow-blue-500/50"
+            className="w-10 h-10 rounded-full bg-blue-500 items-center justify-center shadow-lg shadow-blue-500/30"
           >
-            <Plus size={22} color="#fff" />
+            <Plus size={20} color="#fff" />
           </TouchableOpacity>
         </View>
 
-        <View className="flex-row items-center justify-between mb-6">
+        <View className="flex-row items-center justify-between mb-5">
           <TouchableOpacity
             onPress={() => {
               Haptics.selectionAsync();
               changeMonth(-1);
             }}
-            className={`w-10 h-10 rounded-full ${isLight ? "bg-black/5" : "bg-white/5"} items-center justify-center border ${isLight ? "border-black/10" : "border-white/10"}`}
+            className={`w-9 h-9 rounded-full ${isLight ? "bg-black/5" : "bg-white/5"} items-center justify-center border ${isLight ? "border-black/10" : "border-white/10"}`}
           >
-            <ChevronLeft size={20} color={iconColor} />
+            <ChevronLeft size={18} color={iconColor} />
           </TouchableOpacity>
 
-          <View className="items-center">
-            <Text
-              className={`${subTextColor} text-[10px] font-black uppercase tracking-widest mb-1`}
-            >
-              Tháng đang xem
-            </Text>
-            <Text className={`${textColor} text-xl font-black`}>
+          <View className="items-center flex-row gap-2">
+            <Text className={`${textColor} text-lg font-black`}>
               {monthDisplay}
             </Text>
           </View>
@@ -345,70 +342,58 @@ export default function TransactionsScreen() {
               Haptics.selectionAsync();
               changeMonth(1);
             }}
-            className={`w-10 h-10 rounded-full ${isLight ? "bg-black/5" : "bg-white/5"} items-center justify-center border ${isLight ? "border-black/10" : "border-white/10"}`}
+            className={`w-9 h-9 rounded-full ${isLight ? "bg-black/5" : "bg-white/5"} items-center justify-center border ${isLight ? "border-black/10" : "border-white/10"}`}
           >
-            <ChevronRight size={20} color={iconColor} />
+            <ChevronRight size={18} color={iconColor} />
           </TouchableOpacity>
         </View>
 
-        <GlassCard className="mb-8" borderRadius={28}>
-          <View className="flex-row p-4">
-            <View className="flex-1 items-center border-r border-white/5">
-              <Text className="text-green-400 text-[9px] font-black uppercase mb-1">
-                Thu nhập
-              </Text>
-              <Text className={`${textColor} text-lg font-black`}>
-                {formatCurrency(stats.income)}
-              </Text>
+        <GlassCard className="mb-5" borderRadius={20}>
+          <View className={`flex-row items-center justify-between p-2.5 rounded-2xl ${isLight ? "bg-black/5" : "bg-white/5"}`}>
+            <View className="flex-row items-center gap-4">
+              <View className="flex-row items-center gap-1.5">
+                <TrendingUp size={12} color="#4ADE80" />
+                <View>
+                  <Text className="text-green-400/60 text-[7px] font-black uppercase">Thu</Text>
+                  <Text className={`${textColor} text-[13px] font-black`}>{formatCurrency(stats.income)}</Text>
+                </View>
+              </View>
+              <View className="flex-row items-center gap-1.5">
+                <TrendingDown size={12} color="#F87171" />
+                <View>
+                  <Text className="text-red-400/60 text-[7px] font-black uppercase">Chi</Text>
+                  <Text className={`${textColor} text-[13px] font-black`}>{formatCurrency(stats.expense)}</Text>
+                </View>
+              </View>
             </View>
-            <View className="flex-1 items-center">
-              <Text className="text-red-400 text-[9px] font-black uppercase mb-1">
-                Chi tiêu
-              </Text>
-              <Text className={`${textColor} text-lg font-black`}>
-                {formatCurrency(stats.expense)}
+            <View className="items-end">
+              <Text className={`${subTextColor} text-[7px] font-black uppercase`}>Dư</Text>
+              <Text className={`${textColor} text-[13px] font-black ${stats.income - stats.expense >= 0 ? "text-green-400" : "text-red-400"}`}>
+                {formatCurrency(stats.income - stats.expense)}
               </Text>
             </View>
           </View>
         </GlassCard>
 
-        {/* PERSISTENT QUICK ENTRY SECTION */}
-        <View className="mb-6">
-          <GlassCard className="p-4" borderRadius={28}>
-            <View className="flex-row items-center gap-3 mb-4">
+        {/* PERSISTENT QUICK ENTRY SECTION - HYPER COMPACT */}
+        <View className="mb-4">
+          <GlassCard className="p-3" borderRadius={24}>
+            <View className="flex-row items-center gap-3 mb-3">
               <View className="flex-1">
-                <Text
-                  className={`${subTextColor} text-[9px] font-black uppercase tracking-widest mb-1 ml-1`}
-                >
-                  Số tiền nhanh (VND)
-                </Text>
+                <Text className={`${subTextColor} text-[8px] font-black uppercase tracking-widest mb-1 ml-1`}>Số tiền nhanh (VND)</Text>
                 <Controller
                   control={control}
                   name="amount"
-                  render={({ field: { onChange, value } }) => {
-                    const displayValue = value
-                      ? value
-                          .replace(/\D/g, "")
-                          .replace(/\B(?=(\d{3})+(?!\d))/g, ",")
-                      : "";
-                    const handleTextChange = (text: string) => {
-                      const numericValue = text.replace(/\D/g, "");
-                      onChange(numericValue);
-                    };
-
-                    return (
-                      <TextInput
-                        className={`${textColor} text-2xl font-black p-0`}
-                        placeholder="0"
-                        placeholderTextColor={
-                          isLight ? "rgba(0,0,0,0.1)" : "rgba(255,255,255,0.1)"
-                        }
-                        keyboardType="numeric"
-                        value={displayValue}
-                        onChangeText={handleTextChange}
-                      />
-                    );
-                  }}
+                  render={({ field: { onChange, value } }) => (
+                    <TextInput
+                      className={`${textColor} text-xl font-black p-0`}
+                      placeholder="0"
+                      placeholderTextColor={isLight ? "rgba(0,0,0,0.1)" : "rgba(255,255,255,0.1)"}
+                      keyboardType="numeric"
+                      value={value ? value.replace(/\D/g, "").replace(/\B(?=(\d{3})+(?!\d))/g, ",") : ""}
+                      onChangeText={(text) => onChange(text.replace(/\D/g, ""))}
+                    />
+                  )}
                 />
               </View>
               <TouchableOpacity
@@ -416,133 +401,83 @@ export default function TransactionsScreen() {
                   Haptics.selectionAsync();
                   handleSubmit(onSubmit)();
                 }}
-                className="w-12 h-12 rounded-2xl bg-blue-500 items-center justify-center shadow-lg shadow-blue-500/50"
+                className="w-10 h-10 rounded-2xl bg-blue-500 items-center justify-center shadow-lg shadow-blue-500/30"
               >
-                <Plus size={24} color="white" />
+                <Plus size={20} color="white" />
               </TouchableOpacity>
             </View>
 
-            <View className="flex-row gap-2 mb-4">
+            <View className="flex-row gap-2 mb-3">
               {(["expense", "income"] as const).map((type) => (
                 <TouchableOpacity
                   key={type}
-                  className={`flex-1 py-2 rounded-xl items-center border ${transactionType === type ? (type === "expense" ? "bg-red-500/20 border-red-500/50" : "bg-green-500/20 border-green-500/50") : isLight ? "bg-black/5 border-black/5" : "bg-white/5 border-white/5"}`}
+                  className={`flex-1 py-1.5 rounded-xl items-center border ${transactionType === type ? (type === "expense" ? "bg-red-500/10 border-red-500/30" : "bg-green-500/10 border-green-500/30") : isLight ? "bg-black/5 border-black/5" : "bg-white/5 border-white/5"}`}
                   onPress={() => {
                     setTransactionType(type);
                     setValue("type", type);
                   }}
                 >
-                  <Text
-                    className={`text-[9px] font-black uppercase tracking-widest ${transactionType === type ? (type === "expense" ? "text-red-400" : "text-green-400") : isLight ? "text-slate-900/40" : "text-white/30"}`}
-                  >
+                  <Text className={`text-[8px] font-black uppercase tracking-widest ${transactionType === type ? (type === "expense" ? "text-red-400" : "text-green-400") : subTextColor}`}>
                     {type === "expense" ? "Chi tiêu" : "Thu nhập"}
                   </Text>
                 </TouchableOpacity>
               ))}
             </View>
 
-            {/* Select Account */}
-            <View className="mb-4">
-              <Text
-                className={`${subTextColor} text-[9px] font-black uppercase tracking-widest mb-2 ml-1`}
-              >
-                Tài khoản
-              </Text>
-              <Controller
-                control={control}
-                name="accountId"
-                render={({ field: { onChange, value } }) => {
-                  const consumerAccounts = accounts.filter(
-                    (acc) =>
-                      !["savings", "investment", "asset"].includes(acc.type),
-                  );
-                  return (
-                    <ScrollView
-                      horizontal
-                      showsHorizontalScrollIndicator={false}
-                      className="-mx-1"
-                    >
-                      {consumerAccounts.map((acc) => (
-                        <TouchableOpacity
-                          key={acc.id}
-                          className={`flex-row items-center px-3 py-1.5 rounded-lg border mr-2 ${value === acc.id ? "border-blue-400 bg-blue-400/10" : isLight ? "border-black/5 bg-black/5" : "border-white/5 bg-white/5"}`}
-                          onPress={() => onChange(acc.id)}
-                        >
-                          <View
-                            className="w-4 h-4 rounded-full items-center justify-center mr-1.5"
-                            style={{ backgroundColor: acc.color + "20" }}
+            <View className="flex-row gap-2">
+              {/* Select Account - Compact */}
+              <View className="flex-1">
+                <Controller
+                  control={control}
+                  name="accountId"
+                  render={({ field: { onChange, value } }) => {
+                    const consumerAccounts = accounts.filter(acc => !["savings", "investment", "asset"].includes(acc.type));
+                    return (
+                      <ScrollView horizontal showsHorizontalScrollIndicator={false} className="-mx-1">
+                        {consumerAccounts.map((acc) => (
+                          <TouchableOpacity
+                            key={acc.id}
+                            className={`flex-row items-center px-2 py-1.5 rounded-lg border mr-1.5 ${value === acc.id ? "border-blue-400 bg-blue-400/10" : isLight ? "border-black/5 bg-black/5" : "border-white/5 bg-white/5"}`}
+                            onPress={() => onChange(acc.id)}
                           >
-                            {getIcon(acc.icon, 10, acc.color)}
-                          </View>
-                          <Text
-                            className={`text-[10px] font-bold ${value === acc.id ? "text-blue-400" : subTextColor}`}
-                          >
-                            {acc.name}
-                          </Text>
-                        </TouchableOpacity>
-                      ))}
-                    </ScrollView>
-                  );
-                }}
-              />
-            </View>
+                            <View className="w-4 h-4 rounded-full items-center justify-center mr-1" style={{ backgroundColor: acc.color + "20" }}>
+                              {getIcon(acc.icon, 10, acc.color)}
+                            </View>
+                            <Text className={`text-[9px] font-bold ${value === acc.id ? "text-blue-400" : subTextColor}`}>{acc.name}</Text>
+                          </TouchableOpacity>
+                        ))}
+                      </ScrollView>
+                    );
+                  }}
+                />
+              </View>
 
-            {/* Select Category */}
-            <View>
-              <Text
-                className={`${subTextColor} text-[9px] font-black uppercase tracking-widest mb-2 ml-1`}
-              >
-                Danh mục
-              </Text>
-              <Controller
-                control={control}
-                name="categoryId"
-                render={({ field: { onChange, value } }) => {
-                  // Important: Use transactionType local state for filtering
-                  const filteredCategories = categories.filter(
-                    (c) =>
-                      c.type ===
-                      (transactionType === "transfer"
-                        ? "expense"
-                        : transactionType),
-                  );
-                  return (
-                    <ScrollView
-                      horizontal
-                      showsHorizontalScrollIndicator={false}
-                      className="-mx-1"
-                    >
-                      {filteredCategories.map((cat) => (
-                        <TouchableOpacity
-                          key={cat.id}
-                          className={`flex-row items-center px-3 py-1.5 rounded-lg border mr-2 ${value === cat.id ? "border-blue-400 bg-blue-400/10" : isLight ? "border-black/5 bg-black/5" : "border-white/5 bg-white/5"}`}
-                          onPress={() => onChange(cat.id)}
-                        >
-                          <View
-                            className="w-5 h-5 rounded-full items-center justify-center mr-1.5"
-                            style={{
-                              backgroundColor: (cat.color || "#eee") + "10",
-                            }}
+              {/* Select Category - Compact */}
+              <View className="flex-1">
+                <Controller
+                  control={control}
+                  name="categoryId"
+                  render={({ field: { onChange, value } }) => {
+                    const filteredCats = categories.filter(c => c.type === (transactionType === "transfer" ? "expense" : transactionType));
+                    return (
+                      <ScrollView horizontal showsHorizontalScrollIndicator={false} className="-mx-1">
+                        {filteredCats.map((cat) => (
+                          <TouchableOpacity
+                            key={cat.id}
+                            className={`flex-row items-center px-2 py-1.5 rounded-lg border mr-1.5 ${value === cat.id ? "border-blue-400 bg-blue-400/10" : isLight ? "border-black/5 bg-black/5" : "border-white/5 bg-white/5"}`}
+                            onPress={() => onChange(cat.id)}
                           >
-                            {getIcon(
-                              cat.icon || "HelpCircle",
-                              12,
-                              value === cat.id
-                                ? "#3498DB"
-                                : cat.color || "#fff",
-                            )}
-                          </View>
-                          <Text
-                            className={`text-[10px] font-bold ${value === cat.id ? "text-blue-400" : subTextColor}`}
-                          >
-                            {cat.name}
-                          </Text>
-                        </TouchableOpacity>
-                      ))}
-                    </ScrollView>
-                  );
-                }}
-              />
+                            <View className="w-4 h-4 rounded-full items-center justify-center mr-1" style={{ backgroundColor: (cat.color || "#eee") + "15" }}>
+                              {getIcon(cat.icon || "HelpCircle", 10, value === cat.id ? "#3498DB" : cat.color || iconColor)}
+                            </View>
+                            <Text className={`text-[9px] font-bold ${value === cat.id ? "text-blue-400" : subTextColor}`}>{cat.name}</Text>
+                          </TouchableOpacity>
+                        ))}
+                      </ScrollView>
+                    );
+                  }}
+                />
+              </View>
             </View>
           </GlassCard>
         </View>

@@ -3,6 +3,7 @@ import { Transaction, TransactionType } from '../types';
 import { getDb } from '../db/client';
 import * as Crypto from 'expo-crypto';
 import { useAccountStore } from './useAccountStore';
+import { SyncService } from '../services/SyncService';
 
 interface TransactionState {
   transactions: Transaction[];
@@ -20,11 +21,11 @@ export const useTransactionStore = create<TransactionState>((set, get) => ({
     set({ isLoading: true });
     try {
       const db = await getDb();
-      let query = 'SELECT * FROM transactions';
+      let query = 'SELECT * FROM transactions WHERE is_deleted = 0';
       let params: any[] = [];
       
       if (month) {
-        query += " WHERE strftime('%Y-%m', date) = ?";
+        query += " AND strftime('%Y-%m', date) = ?";
         params.push(month);
       }
       
@@ -80,6 +81,9 @@ export const useTransactionStore = create<TransactionState>((set, get) => ({
       
       await get().fetchTransactions();
       await useAccountStore.getState().fetchAccounts();
+      
+      // Trigger background sync
+      SyncService.sync().catch(console.error);
     } catch (error) {
       console.error('Failed to add transaction:', error);
       throw error;
@@ -95,8 +99,8 @@ export const useTransactionStore = create<TransactionState>((set, get) => ({
       if (!transaction) return;
 
       await db.withTransactionAsync(async () => {
-        // 1. Delete transaction
-        await db.runAsync('DELETE FROM transactions WHERE id = ?', [id]);
+        // 1. Soft Delete transaction
+        await db.runAsync('UPDATE transactions SET is_deleted = 1, updated_at = ? WHERE id = ?', [new Date().toISOString(), id]);
 
         // 2. Revert balance
         if (transaction.type === 'income') {
@@ -111,6 +115,9 @@ export const useTransactionStore = create<TransactionState>((set, get) => ({
 
       await get().fetchTransactions();
       await useAccountStore.getState().fetchAccounts();
+      
+      // Trigger background sync
+      SyncService.sync().catch(console.error);
     } catch (error) {
       console.error('Failed to delete transaction:', error);
       throw error;

@@ -14,7 +14,13 @@ import { initDb } from "@/db/client";
 import { seedData } from "@/db/seeds";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import { useAccountStore } from "@/store/useAccountStore";
+import { useAuthStore } from "@/store/useAuthStore";
+import { auth } from "@/lib/firebase";
+import { onAuthStateChanged } from "firebase/auth";
+import { SyncService } from "@/services/SyncService";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
+import { useSecurityStore } from "@/store/useSecurityStore";
+import { PinScreen } from "@/components/security/PinScreen";
 
 export const unstable_settings = {
   anchor: "(tabs)",
@@ -24,6 +30,22 @@ export default function RootLayout() {
   const [isReady, setIsReady] = React.useState(false);
   const colorScheme = useColorScheme();
   const { checkMaturity } = useAccountStore();
+  const { setUser, setLoading } = useAuthStore();
+  const { checkPinStatus, isPinEnabled, isUnlocked } = useSecurityStore();
+
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, (user) => {
+      setUser(user);
+      setLoading(false);
+      if (user) {
+        // Auto sync when app starts and user is logged in
+        SyncService.sync().catch(console.error);
+      }
+    });
+
+    checkPinStatus();
+    return () => unsubscribe();
+  }, [setUser, setLoading, checkPinStatus]);
 
   useEffect(() => {
     const setup = async () => {
@@ -41,6 +63,11 @@ export default function RootLayout() {
 
   if (!isReady) {
     return null; // Or a splash screen
+  }
+
+  // Nếu đã bật PIN và chưa mở khóa, hiện màn hình PIN
+  if (isPinEnabled && !isUnlocked) {
+    return <PinScreen mode="verify" />;
   }
 
   const customTheme = {

@@ -17,7 +17,8 @@
         "foregroundImage": "./assets/images/icon.jpg"
       },
       "edgeToEdgeEnabled": true,
-      "package": "com.tainv13.Wally"
+      "package": "com.nvt.wally",
+      "googleServicesFile": "./google-services.json"
     },
     "web": {
       "output": "static",
@@ -34,7 +35,9 @@
           "backgroundColor": "#000000"
         }
       ],
-      "@react-native-community/datetimepicker"
+      "@react-native-community/datetimepicker",
+      "@react-native-google-signin/google-signin",
+      "expo-secure-store"
     ],
     "experiments": {
       "typedRoutes": true,
