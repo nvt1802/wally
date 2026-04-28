@@ -37,7 +37,7 @@ export default function TransactionsScreen() {
   const { fetchCategories, getCategoryById } = useCategoryStore();
   const { fetchAccounts, getAccountById } = useAccountStore();
   const { showToast } = useToastStore();
-  const { appTheme, fetchSettings } = useSettingsStore();
+  const { appTheme, fetchSettings, hideBalance } = useSettingsStore();
   const router = useRouter();
 
   const isLight = isLightTheme(appTheme);
@@ -100,6 +100,7 @@ export default function TransactionsScreen() {
   };
 
   const formatCurrency = (amount: number) => {
+    if (hideBalance) return "********";
     return new Intl.NumberFormat("vi-VN", {
       style: "currency",
       currency: "VND",
@@ -125,7 +126,8 @@ export default function TransactionsScreen() {
       <TouchableOpacity
         key={item.id}
         onPress={() => {
-          /* Edit logic if needed */
+          Haptics.selectionAsync();
+          router.push({ pathname: "/add", params: { id: item.id } });
         }}
         activeOpacity={0.7}
         className={`flex-row items-center p-3 ${!isLast ? `border-b ${isLight ? "border-black/5" : "border-white/5"}` : ""}`}

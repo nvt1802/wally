@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
 import { GlassCard } from "@/components/ui/GlassCard";
 import { useAccountStore } from "@/store/useAccountStore";
+import { useGoalStore } from "@/store/useGoalStore";
 import { useSettingsStore } from "@/store/useSettingsStore";
 import { useToastStore } from "@/store/useToastStore";
 import { Account, AccountType } from "@/types";
@@ -10,13 +11,17 @@ import { getIcon } from "@/utils/icons";
 import { getAppBackground, isLightTheme } from "@/utils/theme";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as Haptics from "expo-haptics";
+import { useRouter } from "expo-router";
 import {
   Calendar as CalendarIcon,
   Check,
   ChevronDown,
+  ChevronRight,
   ChevronUp,
   Coins,
+  Flag,
   Plus,
+  Target,
   Trash2,
   TrendingUp,
 } from "lucide-react-native";
@@ -31,14 +36,11 @@ import {
   Text,
   TextInput,
   TouchableOpacity,
-  UIManager,
   View,
 } from "react-native";
 import * as z from "zod";
 
 import DateTimePicker from "@react-native-community/datetimepicker";
-
-
 
 const accountSchema = z.object({
   name: z.string().min(1, "Vui lòng nhập tên tài khoản"),
@@ -62,6 +64,7 @@ const accountSchema = z.object({
 type AccountFormData = any; // Dùng any tạm thời để tránh lỗi type sâu với Zod/HookForm khi thêm nhiều trường optional
 
 export default function AccountsScreen() {
+  const router = useRouter();
   const {
     accounts,
     fetchAccounts,
@@ -70,8 +73,9 @@ export default function AccountsScreen() {
     deleteAccount,
     settleSavingsAccount,
   } = useAccountStore();
+  const { goals, fetchGoals } = useGoalStore();
   const { showToast } = useToastStore();
-  const { goldPrice, appTheme, fetchSettings } = useSettingsStore();
+  const { goldPrice, appTheme, fetchSettings, hideBalance } = useSettingsStore();
 
   const isLight = isLightTheme(appTheme);
   const textColor = isLight ? "text-slate-900" : "text-white";
@@ -83,15 +87,18 @@ export default function AccountsScreen() {
   const [settleModalVisible, setSettleModalVisible] = useState(false);
   const [settleAmount, setSettleAmount] = useState("");
   const [editingAccount, setEditingAccount] = useState<Account | null>(null);
-  const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>({
-    consumer: true,
-    savings: true,
-  });
+  const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>(
+    {
+      consumer: true,
+      savings: true,
+    },
+  );
 
   useEffect(() => {
     fetchAccounts();
+    fetchGoals();
     fetchSettings();
-  }, [fetchAccounts, fetchSettings]);
+  }, [fetchAccounts, fetchGoals, fetchSettings]);
 
   const [showDatePicker, setShowDatePicker] = useState(false);
 
@@ -127,6 +134,7 @@ export default function AccountsScreen() {
   const selectedType = watch("type");
 
   const formatCurrency = (amount: number) => {
+    if (hideBalance) return "********";
     return new Intl.NumberFormat("vi-VN", {
       style: "currency",
       currency: "VND",
@@ -453,6 +461,13 @@ export default function AccountsScreen() {
     </GlassCard>
   );
 
+  const goalSummary = useMemo(() => {
+    const totalTarget = goals.reduce((sum, g) => sum + g.targetAmount, 0);
+    const totalCurrent = goals.reduce((sum, g) => sum + g.currentAmount, 0);
+    const progress = totalTarget > 0 ? totalCurrent / totalTarget : 0;
+    return { totalTarget, totalCurrent, progress, count: goals.length };
+  }, [goals]);
+
   return (
     <ImageBackground
       source={getAppBackground(appTheme)}
@@ -476,10 +491,77 @@ export default function AccountsScreen() {
           </View>
         </View>
 
+        {/* 0. Mục tiêu tiết kiệm - New Feature Entry */}
+        <TouchableOpacity
+          className="mb-8"
+          onPress={() => {
+            Haptics.selectionAsync();
+            router.push("/goals");
+          }}
+          activeOpacity={0.9}
+        >
+          <GlassCard
+            className="p-4"
+            borderRadius={24}
+            intensity={isLight ? 80 : 30}
+          >
+            <View className="flex-row items-center justify-between mb-4">
+              <View className="flex-row items-center gap-3">
+                <View className="w-10 h-10 rounded-2xl bg-blue-500/20 items-center justify-center">
+                  <Target size={22} color="#5B7FFF" />
+                </View>
+                <View>
+                  <Text className={`${textColor} text-sm font-black`}>
+                    Mục tiêu tiết kiệm
+                  </Text>
+                  <Text
+                    className={`${subTextColor} text-[10px] uppercase font-bold tracking-widest`}
+                  >
+                    {goalSummary.count} mục tiêu đang thực hiện
+                  </Text>
+                </View>
+              </View>
+              <ChevronRight
+                size={18}
+                color={isLight ? "#0F172A" : "white"}
+                opacity={0.3}
+              />
+            </View>
+
+            {goalSummary.count > 0 ? (
+              <View>
+                <View className="flex-row justify-between items-end mb-1">
+                  <Text className={`${textColor} text-base font-black`}>
+                    {formatCurrency(goalSummary.totalCurrent)}
+                  </Text>
+                  <Text className={`${subTextColor} text-[10px] font-black`}>
+                    {(goalSummary.progress * 100).toFixed(0)}%
+                  </Text>
+                </View>
+                <View
+                  className={`h-1.5 w-full rounded-full ${isLight ? "bg-black/5" : "bg-white/5"} overflow-hidden`}
+                >
+                  <View
+                    className="h-full bg-blue-500 rounded-full"
+                    style={{ width: `${goalSummary.progress * 100}%` }}
+                  />
+                </View>
+              </View>
+            ) : (
+              <View className="flex-row items-center gap-2 opacity-60">
+                <Flag size={12} color={isLight ? "#0F172A" : "white"} />
+                <Text className={`${subTextColor} text-[10px] font-bold`}>
+                  Bắt đầu lập kế hoạch cho tương lai của bạn
+                </Text>
+              </View>
+            )}
+          </GlassCard>
+        </TouchableOpacity>
+
         {/* 1. Tài khoản tiêu dùng */}
         <View className="mb-8">
           <View className="flex-row items-center justify-between mb-4">
-            <TouchableOpacity 
+            <TouchableOpacity
               className="flex-row items-center gap-2 py-2"
               onPress={() => {
                 Haptics.selectionAsync();
@@ -494,9 +576,15 @@ export default function AccountsScreen() {
                 Tài khoản tiêu dùng
               </Text>
               {expandedGroups["consumer"] ? (
-                <ChevronUp size={14} color={isLight ? "rgba(0,0,0,0.4)" : "rgba(255,255,255,0.4)"} />
+                <ChevronUp
+                  size={14}
+                  color={isLight ? "rgba(0,0,0,0.4)" : "rgba(255,255,255,0.4)"}
+                />
               ) : (
-                <ChevronDown size={14} color={isLight ? "rgba(0,0,0,0.4)" : "rgba(255,255,255,0.4)"} />
+                <ChevronDown
+                  size={14}
+                  color={isLight ? "rgba(0,0,0,0.4)" : "rgba(255,255,255,0.4)"}
+                />
               )}
             </TouchableOpacity>
             <TouchableOpacity
@@ -510,8 +598,8 @@ export default function AccountsScreen() {
             </TouchableOpacity>
           </View>
 
-          {expandedGroups["consumer"] && (
-            consumerAccounts.length === 0 ? (
+          {expandedGroups["consumer"] &&
+            (consumerAccounts.length === 0 ? (
               <TouchableOpacity onPress={openAddModal}>
                 <GlassCard className="items-center py-6 border-dashed border-white/5">
                   <Text
@@ -523,14 +611,13 @@ export default function AccountsScreen() {
               </TouchableOpacity>
             ) : (
               consumerAccounts.map(renderAccountItem)
-            )
-          )}
+            ))}
         </View>
 
         {/* 2. Tài khoản tiết kiệm */}
         <View className="mb-8">
           <View className="flex-row items-center justify-between mb-4">
-            <TouchableOpacity 
+            <TouchableOpacity
               className="flex-row items-center gap-2 py-2"
               onPress={() => {
                 Haptics.selectionAsync();
@@ -545,9 +632,15 @@ export default function AccountsScreen() {
                 Tài khoản tiết kiệm
               </Text>
               {expandedGroups["savings"] ? (
-                <ChevronUp size={14} color={isLight ? "rgba(0,0,0,0.4)" : "rgba(255,255,255,0.4)"} />
+                <ChevronUp
+                  size={14}
+                  color={isLight ? "rgba(0,0,0,0.4)" : "rgba(255,255,255,0.4)"}
+                />
               ) : (
-                <ChevronDown size={14} color={isLight ? "rgba(0,0,0,0.4)" : "rgba(255,255,255,0.4)"} />
+                <ChevronDown
+                  size={14}
+                  color={isLight ? "rgba(0,0,0,0.4)" : "rgba(255,255,255,0.4)"}
+                />
               )}
             </TouchableOpacity>
             <TouchableOpacity
@@ -561,8 +654,8 @@ export default function AccountsScreen() {
             </TouchableOpacity>
           </View>
 
-          {expandedGroups["savings"] && (
-            savingsAccounts.length === 0 ? (
+          {expandedGroups["savings"] &&
+            (savingsAccounts.length === 0 ? (
               <TouchableOpacity onPress={() => openAddModalWithType("savings")}>
                 <GlassCard className="items-center py-6 border-dashed border-white/5">
                   <Text
@@ -574,8 +667,7 @@ export default function AccountsScreen() {
               </TouchableOpacity>
             ) : (
               savingsAccounts.map(renderAccountItem)
-            )
-          )}
+            ))}
         </View>
 
         {/* 3. Tích lũy */}
@@ -1300,12 +1392,16 @@ export default function AccountsScreen() {
                           );
                           const rate = parseFloat(watch("interestRate") || "0");
                           const term = parseInt(watch("term") || "0");
-                          
+
                           const startDate = new Date(watch("startDate"));
                           const maturityDate = new Date(startDate);
                           maturityDate.setMonth(startDate.getMonth() + term);
-                          const diffTime = Math.abs(maturityDate.getTime() - startDate.getTime());
-                          const diffDays = Math.round(diffTime / (1000 * 60 * 60 * 24));
+                          const diffTime = Math.abs(
+                            maturityDate.getTime() - startDate.getTime(),
+                          );
+                          const diffDays = Math.round(
+                            diffTime / (1000 * 60 * 60 * 24),
+                          );
 
                           const interest =
                             principal * (rate / 100) * (diffDays / 365);
@@ -1329,12 +1425,16 @@ export default function AccountsScreen() {
                           );
                           const rate = parseFloat(watch("interestRate") || "0");
                           const term = parseInt(watch("term") || "0");
-                          
+
                           const startDate = new Date(watch("startDate"));
                           const maturityDate = new Date(startDate);
                           maturityDate.setMonth(startDate.getMonth() + term);
-                          const diffTime = Math.abs(maturityDate.getTime() - startDate.getTime());
-                          const diffDays = Math.round(diffTime / (1000 * 60 * 60 * 24));
+                          const diffTime = Math.abs(
+                            maturityDate.getTime() - startDate.getTime(),
+                          );
+                          const diffDays = Math.round(
+                            diffTime / (1000 * 60 * 60 * 24),
+                          );
 
                           const interest =
                             principal * (rate / 100) * (diffDays / 365);

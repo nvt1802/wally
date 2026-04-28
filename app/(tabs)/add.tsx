@@ -2,6 +2,7 @@ import { GlassCard } from "@/components/ui/GlassCard";
 import { useAccountStore } from "@/store/useAccountStore";
 import { useCategoryStore } from "@/store/useCategoryStore";
 import { useSettingsStore } from "@/store/useSettingsStore";
+import { useToastStore } from "@/store/useToastStore";
 import { useTransactionStore } from "@/store/useTransactionStore";
 import { getIcon } from "@/utils/icons";
 import { getAppBackground, isLightTheme } from "@/utils/theme";
@@ -10,7 +11,7 @@ import DateTimePicker from "@react-native-community/datetimepicker";
 import { format } from "date-fns";
 import { vi } from "date-fns/locale";
 import * as Haptics from "expo-haptics";
-import { router } from "expo-router";
+import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import {
   ArrowRightLeft,
   Calendar as CalendarIcon,
@@ -21,7 +22,7 @@ import {
   TrendingDown,
   TrendingUp,
 } from "lucide-react-native";
-import React, { useEffect, useRef, useState } from "react";
+import React, { useRef, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import {
   Alert,
@@ -51,10 +52,15 @@ const schema = z.object({
 type FormData = z.infer<typeof schema>;
 
 export default function AddTransactionScreen() {
-  const { addTransaction } = useTransactionStore();
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const isEditing = !!id;
+
+  const { addTransaction, updateTransaction, fetchTransactionById } =
+    useTransactionStore();
   const { categories, fetchCategories } = useCategoryStore();
-  const { accounts, fetchAccounts } = useAccountStore();
-  const { appTheme, fetchSettings } = useSettingsStore();
+  const { fetchAccounts, accounts } = useAccountStore();
+  const { fetchSettings, appTheme } = useSettingsStore();
+  const { showToast } = useToastStore();
 
   const isLight = isLightTheme(appTheme);
   const textColor = isLight ? "text-slate-900" : "text-white";
@@ -66,17 +72,6 @@ export default function AddTransactionScreen() {
   >("expense");
   const [showDatePicker, setShowDatePicker] = useState(false);
   const scrollViewRef = useRef<ScrollView>(null);
-
-  useEffect(() => {
-    fetchCategories();
-    fetchAccounts();
-    fetchSettings();
-  }, [fetchCategories, fetchAccounts, fetchSettings]);
-
-  const filteredCategories = categories.filter(
-    (c) =>
-      c.type === (transactionType === "transfer" ? "expense" : transactionType),
-  );
 
   const {
     control,
@@ -97,6 +92,55 @@ export default function AddTransactionScreen() {
     },
   });
 
+  useFocusEffect(
+    React.useCallback(() => {
+      fetchCategories();
+      fetchAccounts();
+      fetchSettings();
+
+      if (isEditing) {
+        fetchTransactionById(id!).then((transaction) => {
+          if (transaction) {
+            setTransactionType(transaction.type);
+            reset({
+              type: transaction.type,
+              amount: transaction.amount.toString(),
+              accountId: transaction.accountId,
+              toAccountId: transaction.toAccountId || "",
+              categoryId: transaction.categoryId || "",
+              note: transaction.note || "",
+              date: transaction.date,
+            });
+          }
+        });
+      } else {
+        // Reset to default values when entering new transaction mode
+        reset({
+          type: "expense",
+          amount: "",
+          accountId: "",
+          categoryId: "",
+          note: "",
+          date: new Date().toISOString(),
+        });
+        setTransactionType("expense");
+      }
+    }, [
+      fetchCategories,
+      fetchAccounts,
+      fetchSettings,
+      isEditing,
+      id,
+      reset,
+      fetchTransactionById,
+    ]),
+  );
+
+  const filteredCategories = categories.filter(
+    (c) =>
+      c.type === (transactionType === "transfer" ? "expense" : transactionType),
+  );
+
   const onSubmit = async (data: FormData) => {
     try {
       if (data.type !== "transfer" && !data.categoryId) {
@@ -109,18 +153,35 @@ export default function AddTransactionScreen() {
         return;
       }
 
-      await addTransaction({
-        type: data.type,
-        amount: Number(data.amount),
-        accountId: data.accountId,
-        toAccountId: data.toAccountId,
-        categoryId: data.categoryId,
-        note: data.note || "",
-        date: data.date,
-      });
+      if (isEditing) {
+        await updateTransaction(id!, {
+          type: data.type,
+          amount: Number(data.amount),
+          accountId: data.accountId,
+          toAccountId: data.toAccountId,
+          categoryId: data.categoryId,
+          note: data.note || "",
+          date: data.date,
+        });
+        showToast("Đã cập nhật giao dịch thành công");
+      } else {
+        await addTransaction({
+          type: data.type,
+          amount: Number(data.amount),
+          accountId: data.accountId,
+          toAccountId: data.toAccountId,
+          categoryId: data.categoryId,
+          note: data.note || "",
+          date: data.date,
+        });
+        showToast("Đã thêm giao dịch mới");
+      }
 
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       reset();
+      if (isEditing) {
+        router.setParams({ id: undefined });
+      }
       router.replace("/transactions");
     } catch (error) {
       console.error(error);
@@ -169,14 +230,16 @@ export default function AddTransactionScreen() {
               <Text
                 className={`${textColor} text-3xl font-black tracking-tight`}
               >
-                Ghi chép
+                {isEditing ? "Chỉnh sửa" : "Ghi chép"}
               </Text>
               <View className="flex-row items-center gap-2 mt-0.5">
-                <View className="w-1 h-1 rounded-full bg-blue-500" />
+                <View
+                  className={`w-1 h-1 rounded-full ${isEditing ? "bg-orange-500" : "bg-blue-500"}`}
+                />
                 <Text
                   className={`${subTextColor} text-[9px] font-black uppercase tracking-[1.5px]`}
                 >
-                  New Transaction
+                  {isEditing ? "Update Transaction" : "New Transaction"}
                 </Text>
               </View>
             </View>
@@ -599,10 +662,14 @@ export default function AddTransactionScreen() {
                   style={{ backgroundColor: getTypeColor(transactionType) }}
                 >
                   <Text className="text-white text-base font-black uppercase tracking-[2px]">
-                    Lưu giao dịch
+                    {isEditing ? "Cập nhật giao dịch" : "Lưu giao dịch"}
                   </Text>
                   <View className="w-6 h-6 rounded-full bg-white/20 items-center justify-center">
-                    <Plus size={14} color="white" strokeWidth={4} />
+                    {isEditing ? (
+                      <StickyNote size={14} color="white" strokeWidth={4} />
+                    ) : (
+                      <Plus size={14} color="white" strokeWidth={4} />
+                    )}
                   </View>
                 </View>
               </TouchableOpacity>

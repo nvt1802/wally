@@ -5,6 +5,7 @@ import { GlassCard } from "@/components/ui/GlassCard";
 import { clearDb, getDb } from "@/db/client";
 import { seedData } from "@/db/seeds";
 import { auth } from "@/lib/firebase";
+import { DataService } from "@/services/DataService";
 import { NotificationService } from "@/services/NotificationService";
 import { SyncService } from "@/services/SyncService";
 import { useAuthStore } from "@/store/useAuthStore";
@@ -24,6 +25,7 @@ import {
   ChevronRight,
   Cloud,
   Database,
+  Download,
   FileText,
   Info,
   Lock,
@@ -33,12 +35,17 @@ import {
   RefreshCw,
   Share2,
   ShieldCheck,
+  Sparkles,
+  Target,
   Trash2,
   TrendingUp,
+  Upload,
   UserCircle,
+  Wallet,
   X,
 } from "lucide-react-native";
-import React, { useEffect, useRef, useState } from "react";
+
+import { useEffect, useRef, useState } from "react";
 import {
   Animated,
   ImageBackground,
@@ -104,6 +111,11 @@ export default function SettingsScreen() {
   const { isPinEnabled, setPinEnabled, savePin } = useSecurityStore();
   const [pinModalVisible, setPinModalVisible] = useState(false);
   const [dataModalVisible, setDataModalVisible] = useState(false);
+  const [versionModalVisible, setVersionModalVisible] = useState(false);
+  const [aboutModalVisible, setAboutModalVisible] = useState(false);
+  const [isExporting, setIsExporting] = useState(false);
+  const [isBackingUp, setIsBackingUp] = useState(false);
+  const [isRestoring, setIsRestoring] = useState(false);
 
   // Swipe to close logic for drawers
   const pan = useRef(new Animated.ValueXY()).current;
@@ -226,6 +238,51 @@ export default function SettingsScreen() {
       getDbSize();
     }
   }, [dataModalVisible]);
+
+  const handleExportCSV = async () => {
+    try {
+      setIsExporting(true);
+      await DataService.exportTransactionsToCSV();
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    } catch (error: any) {
+      showInfo("Lỗi", error.message || "Không thể xuất file", "warning");
+    } finally {
+      setIsExporting(false);
+    }
+  };
+
+  const handleBackup = async () => {
+    try {
+      setIsBackingUp(true);
+      await DataService.backupDatabase();
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    } catch (error: any) {
+      showInfo("Lỗi", error.message || "Không thể sao lưu", "warning");
+    } finally {
+      setIsBackingUp(false);
+    }
+  };
+
+  const handleRestore = async () => {
+    try {
+      setIsRestoring(true);
+      const success = await DataService.restoreDatabase();
+      if (success) {
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+        showInfo(
+          "Thành công",
+          "Đã khôi phục dữ liệu. Ứng dụng sẽ khởi động lại.",
+          "success",
+        );
+        // Reload settings to see new DB size
+        setTimeout(() => fetchSettings(), 1500);
+      }
+    } catch (error: any) {
+      showInfo("Lỗi", error.message || "Không thể khôi phục", "warning");
+    } finally {
+      setIsRestoring(false);
+    }
+  };
 
   const handleManualSync = async () => {
     // Kiểm tra kép: cả từ Store và trực tiếp từ Firebase Auth
@@ -463,8 +520,18 @@ export default function SettingsScreen() {
               color="#EAB308"
               onPress={() => setGoldModalVisible(true)}
             />
-            <QuickTile icon={FileText} title="Xuất File" color="#5B7FFF" />
-            <QuickTile icon={Cloud} title="Sao lưu" color="#10B981" />
+            <QuickTile
+              icon={FileText}
+              title="Xuất File"
+              color="#5B7FFF"
+              onPress={handleExportCSV}
+            />
+            <QuickTile
+              icon={Cloud}
+              title="Sao lưu"
+              color="#10B981"
+              onPress={handleBackup}
+            />
             <QuickTile
               icon={Palette}
               title="Giao diện"
@@ -692,11 +759,36 @@ export default function SettingsScreen() {
               title="Phiên bản phần mềm"
               subtitle={`Build v${process.env.EXPO_PUBLIC_APP_VERSION || "1.0.0"}`}
               color={iconColor}
+              onPress={() => {
+                Haptics.selectionAsync();
+                setVersionModalVisible(true);
+              }}
               rightElement={
-                <Text className={`${subTextColor} text-[10px] font-bold`}>
-                  LATEST
-                </Text>
+                <View className="flex-row items-center gap-2">
+                  <Text className={`${subTextColor} text-[10px] font-bold`}>
+                    LATEST
+                  </Text>
+                  <ChevronRight
+                    size={14}
+                    color={
+                      isLight ? "rgba(0,0,0,0.2)" : "rgba(255,255,255,0.2)"
+                    }
+                  />
+                </View>
               }
+            />
+            <View
+              className={`h-[1px] ${isLight ? "bg-black/5" : "bg-white/5"} mx-4`}
+            />
+            <ListItem
+              icon={Info}
+              title="Thông tin về ứng dụng"
+              subtitle="Khám phá tất cả tính năng của ứng dụng"
+              color="#5B7FFF"
+              onPress={() => {
+                Haptics.selectionAsync();
+                setAboutModalVisible(true);
+              }}
             />
           </GlassCard>
         </View>
@@ -1096,6 +1188,85 @@ export default function SettingsScreen() {
                 }}
                 className="text-[10px] font-black tracking-widest uppercase mb-4 ml-1"
               >
+                Xuất dữ liệu & Sao lưu
+              </Text>
+
+              <View className="gap-3">
+                <TouchableOpacity
+                  onPress={handleExportCSV}
+                  disabled={isExporting}
+                  activeOpacity={0.7}
+                  className={`flex-row items-center p-4 ${isLight ? "bg-blue-500/5" : "bg-blue-500/10"} rounded-[20px] border ${isLight ? "border-blue-500/10" : "border-blue-500/20"}`}
+                >
+                  <View className="w-10 h-10 rounded-xl bg-blue-500/20 items-center justify-center mr-4">
+                    <FileText size={20} color="#3B82F6" />
+                  </View>
+                  <View className="flex-1">
+                    <Text className={`${textColor} font-bold text-sm`}>
+                      Xuất báo cáo CSV
+                    </Text>
+                    <Text className={`${subTextColor} text-[10px]`}>
+                      Dùng cho Excel, Google Sheets...
+                    </Text>
+                  </View>
+                  {isExporting && (
+                    <RefreshCw
+                      size={16}
+                      color="#3B82F6"
+                      className="animate-spin"
+                    />
+                  )}
+                </TouchableOpacity>
+
+                <View className="flex-row gap-3">
+                  <TouchableOpacity
+                    onPress={handleBackup}
+                    disabled={isBackingUp}
+                    activeOpacity={0.7}
+                    className={`flex-1 flex-row items-center p-4 ${isLight ? "bg-green-500/5" : "bg-green-500/10"} rounded-[20px] border ${isLight ? "border-green-500/10" : "border-green-500/20"}`}
+                  >
+                    <View className="w-10 h-10 rounded-xl bg-green-500/20 items-center justify-center mr-3">
+                      <Download size={20} color="#10B981" />
+                    </View>
+                    <View className="flex-1">
+                      <Text className={`${textColor} font-bold text-xs`}>
+                        Sao lưu
+                      </Text>
+                      <Text className={`${subTextColor} text-[9px]`}>
+                        Lưu file .db
+                      </Text>
+                    </View>
+                  </TouchableOpacity>
+
+                  <TouchableOpacity
+                    onPress={handleRestore}
+                    disabled={isRestoring}
+                    activeOpacity={0.7}
+                    className={`flex-1 flex-row items-center p-4 ${isLight ? "bg-orange-500/5" : "bg-orange-500/10"} rounded-[20px] border ${isLight ? "border-orange-500/10" : "border-orange-500/20"}`}
+                  >
+                    <View className="w-10 h-10 rounded-xl bg-orange-500/20 items-center justify-center mr-3">
+                      <Upload size={20} color="#F59E0B" />
+                    </View>
+                    <View className="flex-1">
+                      <Text className={`${textColor} font-bold text-xs`}>
+                        Khôi phục
+                      </Text>
+                      <Text className={`${subTextColor} text-[9px]`}>
+                        Từ file .db
+                      </Text>
+                    </View>
+                  </TouchableOpacity>
+                </View>
+              </View>
+            </View>
+
+            <View className="mb-6">
+              <Text
+                style={{
+                  color: isLight ? subTextColor : "rgba(255,255,255,0.6)",
+                }}
+                className="text-[10px] font-black tracking-widest uppercase mb-4 ml-1"
+              >
                 Tùy chọn nguy hiểm
               </Text>
 
@@ -1148,6 +1319,160 @@ export default function SettingsScreen() {
           }}
         />
       )}
+
+      {/* Version Features Dialog */}
+      <Dialog
+        visible={versionModalVisible}
+        onClose={() => setVersionModalVisible(false)}
+        onConfirm={() => setVersionModalVisible(false)}
+        title={`Wally v${process.env.EXPO_PUBLIC_APP_VERSION}`}
+        isDanger={false}
+        hideCancel={true}
+        confirmLabel="Tuyệt vời"
+        icon={Sparkles}
+        description={
+          <View className="gap-5">
+            <Text className={`${subTextColor} text-sm text-center mb-1`}>
+              Phiên bản {process.env.EXPO_PUBLIC_APP_VERSION} mang đến khả năng
+              làm chủ dữ liệu tuyệt vời hơn bao giờ hết!
+            </Text>
+
+            <View className="flex-row gap-4 items-start">
+              <View className="w-10 h-10 rounded-2xl bg-blue-500/20 items-center justify-center">
+                <FileText size={18} color="#3B82F6" />
+              </View>
+              <View className="flex-1">
+                <Text className={`${textColor} text-sm font-black`}>
+                  Xuất file CSV/Excel
+                </Text>
+                <Text className={`${subTextColor} text-[11px] leading-4`}>
+                  Xuất toàn bộ giao dịch ra tệp tin để quản lý bằng Excel hoặc
+                  Google Sheets.
+                </Text>
+              </View>
+            </View>
+
+            <View className="flex-row gap-4 items-start">
+              <View className="w-10 h-10 rounded-2xl bg-green-500/20 items-center justify-center">
+                <Database size={18} color="#10B981" />
+              </View>
+              <View className="flex-1">
+                <Text className={`${textColor} text-sm font-black`}>
+                  Sao lưu & Khôi phục
+                </Text>
+                <Text className={`${subTextColor} text-[11px] leading-4`}>
+                  Hỗ trợ sao lưu ra tệp .db và khôi phục dữ liệu linh hoạt mà
+                  không cần Internet.
+                </Text>
+              </View>
+            </View>
+
+            <View className="flex-row gap-4 items-start">
+              <View className="w-10 h-10 rounded-2xl bg-purple-500/20 items-center justify-center">
+                <PieChart size={18} color="#8B5CF6" />
+              </View>
+              <View className="flex-1">
+                <Text className={`${textColor} text-sm font-black`}>
+                  Báo cáo & Mục tiêu
+                </Text>
+                <Text className={`${subTextColor} text-[11px] leading-4`}>
+                  Cải thiện độ chính xác của dự báo tài chính và theo dõi tiết
+                  kiệm.
+                </Text>
+              </View>
+            </View>
+          </View>
+        }
+      />
+
+      {/* About Wally Dialog */}
+      <Dialog
+        visible={aboutModalVisible}
+        onClose={() => setAboutModalVisible(false)}
+        onConfirm={() => setAboutModalVisible(false)}
+        title="Thông tin về ứng dụng"
+        isDanger={false}
+        hideCancel={true}
+        confirmLabel="Đã hiểu"
+        icon={Info}
+        description={
+          <ScrollView
+            style={{ maxHeight: 400 }}
+            showsVerticalScrollIndicator={false}
+          >
+            <View className="gap-6 pb-4">
+              <Text className={`${subTextColor} text-sm text-center mb-2`}>
+                Wally là trợ lý tài chính cá nhân toàn diện, giúp bạn làm chủ
+                dòng tiền một cách thông minh và hiệu quả.
+              </Text>
+
+              <View className="gap-4">
+                {[
+                  {
+                    icon: Wallet,
+                    title: "Quản lý thu chi",
+                    desc: "Ghi chép giao dịch nhanh chóng, phân loại thông minh.",
+                    color: "#3B82F6",
+                  },
+                  {
+                    icon: FileText,
+                    title: "Xuất dữ liệu",
+                    desc: "Xuất báo cáo CSV/Excel chuyên nghiệp để quản lý.",
+                    color: "#10B981",
+                  },
+                  {
+                    icon: Database,
+                    title: "Sao lưu & Khôi phục",
+                    desc: "Bảo vệ dữ liệu với tính năng sao lưu tệp tin .db.",
+                    color: "#F59E0B",
+                  },
+                  {
+                    icon: Cloud,
+                    title: "Đồng bộ Cloud",
+                    desc: "Sao lưu và đồng bộ dữ liệu an toàn trên mọi thiết bị.",
+                    color: "#10B981",
+                  },
+                  {
+                    icon: PieChart,
+                    title: "Báo cáo chuyên sâu",
+                    desc: "Phân tích biểu đồ và dự báo tài chính thông minh.",
+                    color: "#EC4899",
+                  },
+                  {
+                    icon: Target,
+                    title: "Mục tiêu tiết kiệm",
+                    desc: "Lập kế hoạch và theo dõi tiến độ cho các dự định lớn.",
+                    color: "#F59E0B",
+                  },
+                  {
+                    icon: ShieldCheck,
+                    title: "Bảo mật mã PIN",
+                    desc: "Bảo vệ dữ liệu cá nhân của bạn tuyệt đối an toàn.",
+                    color: "#8B5CF6",
+                  },
+                ].map((item, index) => (
+                  <View key={index} className="flex-row gap-4 items-start">
+                    <View
+                      className="w-8 h-8 rounded-xl items-center justify-center"
+                      style={{ backgroundColor: item.color + "15" }}
+                    >
+                      <item.icon size={16} color={item.color} />
+                    </View>
+                    <View className="flex-1">
+                      <Text className={`${textColor} text-sm font-black`}>
+                        {item.title}
+                      </Text>
+                      <Text className={`${subTextColor} text-[11px]`}>
+                        {item.desc}
+                      </Text>
+                    </View>
+                  </View>
+                ))}
+              </View>
+            </View>
+          </ScrollView>
+        }
+      />
     </ImageBackground>
   );
 }

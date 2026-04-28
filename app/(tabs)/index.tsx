@@ -6,9 +6,12 @@ import { useSettingsStore } from "@/store/useSettingsStore";
 import { useTransactionStore } from "@/store/useTransactionStore";
 import { getIcon } from "@/utils/icons";
 import { format, isSameDay, subDays } from "date-fns";
+import * as Haptics from "expo-haptics";
 import { useRouter } from "expo-router";
 import {
   CreditCard,
+  Eye,
+  EyeOff,
   TrendingDown,
   TrendingUp,
   Wallet,
@@ -39,7 +42,7 @@ export default function DashboardScreen() {
     fetchAccounts,
     isLoading: loadingAccounts,
   } = useAccountStore();
-  const { goldPrice, appTheme, fetchSettings } = useSettingsStore();
+  const { goldPrice, appTheme, fetchSettings, hideBalance, toggleHideBalance } = useSettingsStore();
 
   const isLight = isLightTheme(appTheme);
   const textColor = isLight ? "text-slate-900" : "text-white";
@@ -86,6 +89,7 @@ export default function DashboardScreen() {
   }, [transactions, accounts, goldPrice]);
 
   const formatCurrency = (amount: number) => {
+    if (hideBalance) return "********";
     return new Intl.NumberFormat("vi-VN", {
       style: "currency",
       currency: "VND",
@@ -131,11 +135,23 @@ export default function DashboardScreen() {
           <View className="py-2">
             <View className="flex-row justify-between items-center mb-3">
               <View>
-                <Text
-                  className={`${subTextColor} text-[8px] font-black uppercase tracking-[1.5px] mb-0.5`}
-                >
-                  Tổng tài sản
-                </Text>
+                <View className="flex-row items-center gap-2 mb-0.5">
+                  <Text
+                    className={`${subTextColor} text-[8px] font-black uppercase tracking-[1.5px]`}
+                  >
+                    Tổng tài sản
+                  </Text>
+                  <TouchableOpacity 
+                    onPress={toggleHideBalance}
+                    hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                  >
+                    {hideBalance ? (
+                      <EyeOff size={10} color={iconColor} opacity={0.5} />
+                    ) : (
+                      <Eye size={10} color={iconColor} opacity={0.5} />
+                    )}
+                  </TouchableOpacity>
+                </View>
                 <Text className={`${textColor} text-2xl font-black`}>
                   {formatCurrency(stats.totalAssets)}
                 </Text>
@@ -410,7 +426,10 @@ export default function DashboardScreen() {
               return (
                 <TouchableOpacity
                   key={t.id}
-                  onPress={() => router.push("/transactions" as any)}
+                  onPress={() => {
+                    Haptics.selectionAsync();
+                    router.push({ pathname: "/add", params: { id: t.id } });
+                  }}
                   activeOpacity={0.7}
                   className={`flex-row items-center p-3 ${index !== transactions.slice(0, 5).length - 1 ? (isLight ? "border-b border-black/5" : "border-b border-white/5") : ""}`}
                 >

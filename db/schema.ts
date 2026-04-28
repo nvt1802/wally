@@ -76,3 +76,20 @@ CREATE TABLE IF NOT EXISTS settings (
   value TEXT
 );
 `;
+
+export const CREATE_GOALS_TABLE = `
+CREATE TABLE IF NOT EXISTS goals (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  target_amount REAL NOT NULL,
+  current_amount REAL DEFAULT 0,
+  deadline TEXT,
+  color TEXT,
+  icon TEXT,
+  status TEXT DEFAULT 'active',
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  is_deleted INTEGER DEFAULT 0,
+  synced_at TEXT
+);
+`;

@@ -6,19 +6,22 @@ interface SettingsState {
   appTheme: string;
   notificationEnabled: boolean;
   notificationTime: string; // HH:mm format
+  hideBalance: boolean;
   isLoading: boolean;
   fetchSettings: () => Promise<void>;
   updateGoldPrice: (price: number) => Promise<void>;
   updateTheme: (theme: string) => Promise<void>;
   updateNotificationEnabled: (enabled: boolean) => Promise<void>;
   updateNotificationTime: (time: string) => Promise<void>;
+  toggleHideBalance: () => Promise<void>;
 }
 
-export const useSettingsStore = create<SettingsState>((set) => ({
+export const useSettingsStore = create<SettingsState>((set, get) => ({
   goldPrice: 0,
   appTheme: "ocean",
   notificationEnabled: false,
   notificationTime: "20:00",
+  hideBalance: false,
   isLoading: false,
 
   fetchSettings: async () => {
@@ -56,6 +59,14 @@ export const useSettingsStore = create<SettingsState>((set) => ({
       );
       if (notifyTimeResult) {
         set({ notificationTime: notifyTimeResult.value });
+      }
+
+      const hideBalanceResult = await db.getFirstAsync<{ value: string }>(
+        "SELECT value FROM settings WHERE key = ?",
+        ["hideBalance"],
+      );
+      if (hideBalanceResult) {
+        set({ hideBalance: hideBalanceResult.value === "true" });
       }
     } catch (error) {
       console.error("Fetch settings error:", error);
@@ -116,6 +127,21 @@ export const useSettingsStore = create<SettingsState>((set) => ({
       set({ notificationTime: time });
     } catch (error) {
       console.error("Update notification time error:", error);
+      throw error;
+    }
+  },
+
+  toggleHideBalance: async () => {
+    const newValue = !get().hideBalance;
+    try {
+      const db = await getDb();
+      await db.runAsync(
+        "INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)",
+        ["hideBalance", newValue.toString()],
+      );
+      set({ hideBalance: newValue });
+    } catch (error) {
+      console.error("Toggle hide balance error:", error);
       throw error;
     }
   },

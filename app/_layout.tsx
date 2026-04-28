@@ -102,6 +102,7 @@ export default function RootLayout() {
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
           <Stack.Screen name="categories" options={{ headerShown: false }} />
           <Stack.Screen name="reports" options={{ headerShown: false }} />
+          <Stack.Screen name="goals" options={{ headerShown: false }} />
           <Stack.Screen
             name="modal"
             options={{ presentation: "modal", title: "Details" }}

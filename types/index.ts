@@ -69,3 +69,16 @@ export interface TimeReportItem {
   totalIncome: number;
   totalExpense: number;
 }
+
+export interface Goal {
+  id: string;
+  name: string;
+  targetAmount: number;
+  currentAmount: number;
+  deadline?: string;
+  color: string;
+  icon: string;
+  status: 'active' | 'completed';
+  createdAt: string;
+  updatedAt: string;
+}
