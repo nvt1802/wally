@@ -1,0 +1,23 @@
+# ☁️ Đồng bộ & Đám mây (Cloud Sync)
+
+Wally sử dụng hệ sinh thái Firebase để đảm bảo dữ liệu của người dùng luôn được an toàn và đồng bộ trên mọi thiết bị.
+
+## 1. Xác thực người dùng (Authentication)
+- **Phương thức:** Google Sign-In.
+- **Tính năng Silent Sign-In:** Ứng dụng tự động đăng nhập lại bằng tài khoản Google đã lưu trên thiết bị mỗi khi khởi động, giúp người dùng không phải thao tác lại nhiều lần.
+- **Persistence:** Phiên đăng nhập được lưu trữ bằng `AsyncStorage` để duy trì trạng thái kể cả khi không có mạng.
+
+## 2. Đồng bộ hóa dữ liệu (Sync Service)
+- **Cơ chế:** Hybrid (Kết hợp SQLite và Firestore).
+- **Quy trình:**
+    1. **Local First:** Mọi thao tác ghi chép được thực hiện tức thì trên SQLite để đảm bảo tốc độ và khả năng hoạt động offline.
+    2. **Push Changes:** Khi có mạng, các bản ghi chưa được đồng bộ (`synced_at IS NULL`) sẽ được đẩy lên Firebase Firestore.
+    3. **Pull Changes:** Ứng dụng kiểm tra và tải về các thay đổi mới từ Cloud dựa trên `last_sync_time`.
+- **Dịch vụ:** `services/SyncService.ts`.
+
+## 3. Cấu trúc Cloud Data
+- Dữ liệu được tổ chức theo cấu trúc: `users/{uid}/{collection}/{document_id}`.
+- Các collection bao gồm: `transactions`, `accounts`, `categories`, `budgets`.
+
+---
+[⬅️ Quay lại trang chủ](index.md)

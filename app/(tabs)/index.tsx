@@ -6,11 +6,9 @@ import { useSettingsStore } from "@/store/useSettingsStore";
 import { useTransactionStore } from "@/store/useTransactionStore";
 import { getIcon } from "@/utils/icons";
 import { format, isSameDay, subDays } from "date-fns";
-import * as Haptics from "expo-haptics";
 import { useRouter } from "expo-router";
 import {
   CreditCard,
-  Plus,
   TrendingDown,
   TrendingUp,
   Wallet,
@@ -59,7 +57,13 @@ export default function DashboardScreen() {
     } catch (error) {
       console.error("Error refreshing data:", error);
     }
-  }, [fetchTransactions, currentMonth, fetchCategories, fetchAccounts, fetchSettings]);
+  }, [
+    fetchTransactions,
+    currentMonth,
+    fetchCategories,
+    fetchAccounts,
+    fetchSettings,
+  ]);
 
   useEffect(() => {
     loadData();
@@ -143,32 +147,50 @@ export default function DashboardScreen() {
               </View>
             </View>
 
-            <View className={`flex-row items-center justify-between p-2.5 rounded-2xl ${isLight ? "bg-black/5" : "bg-white/5"}`}>
+            <View
+              className={`flex-row items-center justify-between p-2.5 rounded-2xl ${isLight ? "bg-black/5" : "bg-white/5"}`}
+            >
               <View className="flex-row items-center gap-3">
                 <View className="flex-row items-center gap-1.5">
                   <View className="w-5 h-5 rounded-full bg-green-500/20 items-center justify-center">
                     <TrendingUp size={10} color="#4ADE80" />
                   </View>
                   <View>
-                    <Text className="text-green-400/60 text-[7px] font-black uppercase">Thu</Text>
-                    <Text className={`${textColor} text-[12px] font-bold`}>{formatCurrency(stats.income)}</Text>
+                    <Text className="text-green-400/60 text-[7px] font-black uppercase">
+                      Thu
+                    </Text>
+                    <Text className={`${textColor} text-[12px] font-bold`}>
+                      {formatCurrency(stats.income)}
+                    </Text>
                   </View>
                 </View>
-                <View className={`w-[1px] h-6 ${isLight ? "bg-black/10" : "bg-white/10"}`} />
+                <View
+                  className={`w-[1px] h-6 ${isLight ? "bg-black/10" : "bg-white/10"}`}
+                />
                 <View className="flex-row items-center gap-1.5">
                   <View className="w-5 h-5 rounded-full bg-red-500/20 items-center justify-center">
                     <TrendingDown size={10} color="#F87171" />
                   </View>
                   <View>
-                    <Text className="text-red-400/60 text-[7px] font-black uppercase">Chi</Text>
-                    <Text className={`${textColor} text-[12px] font-bold`}>{formatCurrency(stats.expense)}</Text>
+                    <Text className="text-red-400/60 text-[7px] font-black uppercase">
+                      Chi
+                    </Text>
+                    <Text className={`${textColor} text-[12px] font-bold`}>
+                      {formatCurrency(stats.expense)}
+                    </Text>
                   </View>
                 </View>
               </View>
-              
+
               <View className="items-end">
-                <Text className={`${subTextColor} text-[7px] font-black uppercase`}>Dư trong tháng</Text>
-                <Text className={`${textColor} text-[12px] font-black ${stats.income - stats.expense >= 0 ? "text-green-400" : "text-red-400"}`}>
+                <Text
+                  className={`${subTextColor} text-[7px] font-black uppercase`}
+                >
+                  Dư trong tháng
+                </Text>
+                <Text
+                  className={`${textColor} text-[12px] font-black ${stats.income - stats.expense >= 0 ? "text-green-400" : "text-red-400"}`}
+                >
                   {formatCurrency(stats.income - stats.expense)}
                 </Text>
               </View>
@@ -194,11 +216,16 @@ export default function DashboardScreen() {
           });
 
           return (
-            <WeeklySpendingChart
-              data={weeklyData}
-              labels={weeklyLabels}
-              isLight={isLight}
-            />
+            <TouchableOpacity
+              activeOpacity={0.9}
+              onPress={() => router.push("/reports" as any)}
+            >
+              <WeeklySpendingChart
+                data={weeklyData}
+                labels={weeklyLabels}
+                isLight={isLight}
+              />
+            </TouchableOpacity>
           );
         })()}
 

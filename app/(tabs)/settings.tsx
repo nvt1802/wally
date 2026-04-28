@@ -5,13 +5,13 @@ import { GlassCard } from "@/components/ui/GlassCard";
 import { clearDb, getDb } from "@/db/client";
 import { seedData } from "@/db/seeds";
 import { auth } from "@/lib/firebase";
+import { NotificationService } from "@/services/NotificationService";
 import { SyncService } from "@/services/SyncService";
 import { useAuthStore } from "@/store/useAuthStore";
 import { useSecurityStore } from "@/store/useSecurityStore";
 import { useSettingsStore } from "@/store/useSettingsStore";
-import { NotificationService } from "@/services/NotificationService";
-import DateTimePicker from "@react-native-community/datetimepicker";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import DateTimePicker from "@react-native-community/datetimepicker";
 import { BlurView } from "expo-blur";
 import Constants, { ExecutionEnvironment } from "expo-constants";
 import * as FileSystem from "expo-file-system";
@@ -29,16 +29,16 @@ import {
   Lock,
   LogOut,
   Palette,
+  PieChart,
   RefreshCw,
   Share2,
-  Shield,
   ShieldCheck,
   Trash2,
   TrendingUp,
   UserCircle,
   X,
 } from "lucide-react-native";
-import React, { useEffect, useState, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   Animated,
   ImageBackground,
@@ -89,7 +89,6 @@ export default function SettingsScreen() {
   const [themeModalVisible, setThemeModalVisible] = useState(false);
   const [notifyModalVisible, setNotifyModalVisible] = useState(false);
 
-
   const { user, setUser, logout } = useAuthStore();
   const [isSyncing, setIsSyncing] = useState(false);
   const [lastSync, setLastSync] = useState<string | null>(null);
@@ -113,12 +112,15 @@ export default function SettingsScreen() {
       onStartShouldSetPanResponder: () => false,
       onMoveShouldSetPanResponder: (_, gestureState) => {
         // Capture movement if it's mostly vertical and downwards
-        return Math.abs(gestureState.dy) > 5 && gestureState.dy > 0 && Math.abs(gestureState.dy) > Math.abs(gestureState.dx);
+        return (
+          Math.abs(gestureState.dy) > 5 &&
+          gestureState.dy > 0 &&
+          Math.abs(gestureState.dy) > Math.abs(gestureState.dx)
+        );
       },
-      onPanResponderMove: Animated.event(
-        [null, { dy: pan.y }],
-        { useNativeDriver: false }
-      ),
+      onPanResponderMove: Animated.event([null, { dy: pan.y }], {
+        useNativeDriver: false,
+      }),
       onPanResponderRelease: (_, gestureState) => {
         if (gestureState.dy > 80 || gestureState.vy > 0.5) {
           // Swipe down threshold or high velocity
@@ -142,7 +144,7 @@ export default function SettingsScreen() {
           }).start();
         }
       },
-    })
+    }),
   ).current;
   const [dbSize, setDbSize] = useState("0 B");
   const [pinMode, setPinMode] = useState<"set" | "verify">("set");
@@ -423,7 +425,8 @@ export default function SettingsScreen() {
         <ChevronRight
           size={16}
           color={
-            titleColor || (isLight ? "rgba(0, 0, 0, 0.2)" : "rgba(255,255,255,0.2)")
+            titleColor ||
+            (isLight ? "rgba(0, 0, 0, 0.2)" : "rgba(255,255,255,0.2)")
           }
         />
       )}
@@ -469,23 +472,18 @@ export default function SettingsScreen() {
               onPress={() => setThemeModalVisible(true)}
             />
             <QuickTile
-              icon={Shield}
-              title="Mã PIN"
-              color="#EF4444"
-              onPress={() => {
-                setPinMode("set");
-                setPinModalVisible(true);
-              }}
+              icon={PieChart}
+              title="Báo cáo"
+              color="#EC4899"
+              onPress={() => router.push("/reports" as any)}
             />
-             <QuickTile
+            <QuickTile
               icon={Bell}
               title="Thông báo"
               color="#8B5CF6"
               onPress={() => setNotifyModalVisible(true)}
             />
           </View>
-
-
 
           {/* Cloud Sync Section */}
           <View className="flex-row items-center gap-2 mb-4 ml-1">
@@ -583,7 +581,6 @@ export default function SettingsScreen() {
             intensity={isLight ? 80 : 30}
             borderRadius={24}
           >
-
             <ListItem
               icon={Database}
               title="Quản lý dữ liệu"
@@ -757,7 +754,7 @@ export default function SettingsScreen() {
                   <X size={20} color={iconColor} />
                 </TouchableOpacity>
               </View>
-  
+
               <View className="mb-8 items-center">
                 <TextInput
                   className={`${textColor} text-4xl font-black py-4 border-b ${isLight ? "border-black/10" : "border-white/20"} text-center w-full`}
@@ -780,7 +777,7 @@ export default function SettingsScreen() {
                   autoFocus={true}
                 />
               </View>
-  
+
               <Button
                 title="Xác nhận cập nhật"
                 onPress={handleUpdateGoldPrice}
@@ -804,14 +801,14 @@ export default function SettingsScreen() {
             className={`rounded-t-[40px] p-8 pt-4 border-t ${borderColor} overflow-hidden`}
             style={{
               transform: [{ translateY: pan.y }],
-              backgroundColor: isLight
-                ? "rgba(255,255,255,0.95)"
-                : background
+              backgroundColor: isLight ? "rgba(255,255,255,0.95)" : background,
             }}
           >
             {/* Drawer Handle */}
             <View className="items-center mb-6">
-              <View className={`w-12 h-1.5 ${isLight ? 'bg-black/10' : 'bg-white/20'} rounded-full`} />
+              <View
+                className={`w-12 h-1.5 ${isLight ? "bg-black/10" : "bg-white/20"} rounded-full`}
+              />
             </View>
             {/* High intensity blur background */}
             <View style={StyleSheet.absoluteFill}>
@@ -889,7 +886,10 @@ export default function SettingsScreen() {
             </View>
 
             <View className="flex-row justify-between items-center mb-8">
-              <Text style={{ color: "#FFFFFF" }} className="text-2xl font-black">
+              <Text
+                style={{ color: "#FFFFFF" }}
+                className="text-2xl font-black"
+              >
                 Thông báo
               </Text>
               <TouchableOpacity
@@ -900,17 +900,15 @@ export default function SettingsScreen() {
               </TouchableOpacity>
             </View>
 
-            <GlassCard
-              className="p-1 mb-6"
-              intensity={40}
-              borderRadius={24}
-            >
+            <GlassCard className="p-1 mb-6" intensity={40} borderRadius={24}>
               <ListItem
                 icon={Bell}
                 title="Nhắc nhở hằng ngày"
                 titleColor="#FFFFFF"
                 subtitle={
-                  notificationEnabled ? `Bật lúc ${notificationTime}` : "Đang tắt"
+                  notificationEnabled
+                    ? `Bật lúc ${notificationTime}`
+                    : "Đang tắt"
                 }
                 subtitleColor="rgba(255,255,255,0.6)"
                 color="#A855F7"
@@ -933,9 +931,7 @@ export default function SettingsScreen() {
               />
               {notificationEnabled && (
                 <>
-                  <View
-                    className="h-[1px] bg-white/10 mx-4"
-                  />
+                  <View className="h-[1px] bg-white/10 mx-4" />
                   <ListItem
                     icon={RefreshCw}
                     title="Thay đổi giờ nhắc"
@@ -1012,14 +1008,16 @@ export default function SettingsScreen() {
           <Animated.View
             {...panResponder.panHandlers}
             className={`w-full p-8 pt-4 rounded-t-[40px] border-t ${borderColor} overflow-hidden`}
-            style={{ 
+            style={{
               transform: [{ translateY: pan.y }],
-              backgroundColor: background 
+              backgroundColor: background,
             }}
           >
             {/* Drawer Handle */}
             <View className="items-center mb-6">
-              <View className={`w-12 h-1.5 ${isLight ? 'bg-black/10' : 'bg-white/20'} rounded-full`} />
+              <View
+                className={`w-12 h-1.5 ${isLight ? "bg-black/10" : "bg-white/20"} rounded-full`}
+              />
             </View>
 
             <View className="flex-row justify-between items-center mb-6">
