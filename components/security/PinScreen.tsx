@@ -161,10 +161,12 @@ export const PinScreen: React.FC<PinScreenProps> = ({
 
 const styles = StyleSheet.create({
   container: {
-    flex: 1,
+    ...StyleSheet.absoluteFillObject,
     justifyContent: "center",
     alignItems: "center",
     paddingTop: 50,
+    zIndex: 9999,
+    elevation: 10,
   },
   header: {
     alignItems: "center",

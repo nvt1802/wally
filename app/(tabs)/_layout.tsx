@@ -1,6 +1,6 @@
 import { BlurView } from "expo-blur";
 import { Tabs } from "expo-router";
-import { History, Home, Menu, PieChart, Wallet } from "lucide-react-native";
+import { History, Home, Menu, Plus, Wallet } from "lucide-react-native";
 import React from "react";
 import { Platform, StyleSheet, View } from "react-native";
 
@@ -109,20 +109,39 @@ export default function TabLayout() {
         }}
       />
       <Tabs.Screen
-        name="transactions"
+        name="add"
         options={{
           title: "GHI CHÉP",
           tabBarIcon: ({ color }) => (
-            <History size={22} color={color} strokeWidth={2} />
+            <View
+              style={{
+                backgroundColor: "#5B7FFF",
+                width: 44,
+                height: 44,
+                borderRadius: 22,
+                alignItems: "center",
+                justifyContent: "center",
+                marginTop: -25,
+                shadowColor: "#5B7FFF",
+                shadowOffset: { width: 0, height: 6 },
+                shadowOpacity: 0.4,
+                shadowRadius: 10,
+                elevation: 8,
+                borderWidth: 3,
+                borderColor: isLight ? "#F8FAFC" : "#0F172A",
+              }}
+            >
+              <Plus size={24} color="white" strokeWidth={4} />
+            </View>
           ),
         }}
       />
       <Tabs.Screen
-        name="reports"
+        name="transactions"
         options={{
-          title: "BÁO CÁO",
+          title: "LỊCH SỬ",
           tabBarIcon: ({ color }) => (
-            <PieChart size={22} color={color} strokeWidth={2} />
+            <History size={22} color={color} strokeWidth={2} />
           ),
         }}
       />
@@ -136,7 +155,7 @@ export default function TabLayout() {
         }}
       />
       <Tabs.Screen
-        name="add"
+        name="reports"
         options={{
           href: null,
         }}

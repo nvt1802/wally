@@ -1,14 +1,49 @@
 import { useToastStore } from "@/store/useToastStore";
 import { BlurView } from "expo-blur";
 import { AlertCircle, CheckCircle2, Info } from "lucide-react-native";
-import React from "react";
-import { StyleSheet, Text, View } from "react-native";
-import Animated, { FadeInUp, FadeOutUp } from "react-native-reanimated";
+import React, { useEffect, useRef, useState } from "react";
+import { Animated, StyleSheet, Text, View } from "react-native";
 
 export const Toast = () => {
   const { message, type, isVisible } = useToastStore();
+  const opacity = useRef(new Animated.Value(0)).current;
+  const translateY = useRef(new Animated.Value(-20)).current;
+  const [isMounted, setIsMounted] = useState(false);
 
-  if (!isVisible) return null;
+  useEffect(() => {
+    if (isVisible) {
+      setIsMounted(true);
+      Animated.parallel([
+        Animated.timing(opacity, {
+          toValue: 1,
+          duration: 250,
+          useNativeDriver: true,
+        }),
+        Animated.timing(translateY, {
+          toValue: 0,
+          duration: 250,
+          useNativeDriver: true,
+        }),
+      ]).start();
+    } else {
+      Animated.parallel([
+        Animated.timing(opacity, {
+          toValue: 0,
+          duration: 200,
+          useNativeDriver: true,
+        }),
+        Animated.timing(translateY, {
+          toValue: -20,
+          duration: 200,
+          useNativeDriver: true,
+        }),
+      ]).start(({ finished }) => {
+        if (finished) setIsMounted(false);
+      });
+    }
+  }, [isVisible, opacity, translateY]);
+
+  if (!isMounted) return null;
 
   const getIcon = () => {
     switch (type) {
@@ -34,14 +69,15 @@ export const Toast = () => {
 
   return (
     <Animated.View
-      entering={FadeInUp.springify()}
-      exiting={FadeOutUp}
-      style={[styles.container, { borderColor: getBorderColor() }]}
+      style={[
+        styles.container,
+        { borderColor: getBorderColor(), opacity, transform: [{ translateY }] },
+      ]}
     >
       <BlurView intensity={100} tint="dark" style={StyleSheet.absoluteFill} />
-      <View className="flex-row items-center px-6 py-4 gap-4 bg-black/80">
+      <View style={styles.content}>
         {getIcon()}
-        <Text className="text-white text-sm font-bold flex-1">{message}</Text>
+        <Text style={styles.text}>{message}</Text>
       </View>
     </Animated.View>
   );
@@ -62,5 +98,19 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.3,
     shadowRadius: 8,
+  },
+  content: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: 24,
+    paddingVertical: 16,
+    gap: 16,
+    backgroundColor: "rgba(0,0,0,0.8)",
+  },
+  text: {
+    color: "#FFFFFF",
+    fontSize: 14,
+    fontWeight: "600",
+    flex: 1,
   },
 });

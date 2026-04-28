@@ -16,11 +16,12 @@ import { useColorScheme } from "@/hooks/use-color-scheme";
 import { useAccountStore } from "@/store/useAccountStore";
 import { useAuthStore } from "@/store/useAuthStore";
 import { auth } from "@/lib/firebase";
-import { onAuthStateChanged } from "firebase/auth";
+import { onAuthStateChanged, GoogleAuthProvider, signInWithCredential } from "firebase/auth";
 import { SyncService } from "@/services/SyncService";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { useSecurityStore } from "@/store/useSecurityStore";
 import { PinScreen } from "@/components/security/PinScreen";
+import Constants, { ExecutionEnvironment } from "expo-constants";
 
 export const unstable_settings = {
   anchor: "(tabs)",
@@ -30,15 +31,36 @@ export default function RootLayout() {
   const [isReady, setIsReady] = React.useState(false);
   const colorScheme = useColorScheme();
   const { checkMaturity } = useAccountStore();
-  const { setUser, setLoading } = useAuthStore();
+  const { setUser, setLoading, isLoading: isAuthLoading } = useAuthStore();
   const { checkPinStatus, isPinEnabled, isUnlocked } = useSecurityStore();
 
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (user) => {
+    const unsubscribe = onAuthStateChanged(auth, async (user) => {
+      // Nếu không có user, thử đăng nhập silent với Google
+      if (!user && Constants.executionEnvironment !== ExecutionEnvironment.StoreClient) {
+        try {
+          const { GoogleSignin } = await import("@react-native-google-signin/google-signin");
+          GoogleSignin.configure({
+            webClientId: process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID,
+          });
+          
+          const hasPreviousSignIn = await GoogleSignin.hasPlayServices();
+          if (hasPreviousSignIn) {
+            const silentUser = await GoogleSignin.signInSilently();
+            if (silentUser.data?.idToken) {
+              const credential = GoogleAuthProvider.credential(silentUser.data.idToken);
+              await signInWithCredential(auth, credential);
+              return; // onAuthStateChanged sẽ tự gọi lại khi signIn thành công
+            }
+          }
+        } catch (error) {
+          console.log("Silent sign-in failed or no user found:", error);
+        }
+      }
+
       setUser(user);
       setLoading(false);
       if (user) {
-        // Auto sync when app starts and user is logged in
         SyncService.sync().catch(console.error);
       }
     });
@@ -61,13 +83,8 @@ export default function RootLayout() {
     setup();
   }, [checkMaturity]);
 
-  if (!isReady) {
-    return null; // Or a splash screen
-  }
-
-  // Nếu đã bật PIN và chưa mở khóa, hiện màn hình PIN
-  if (isPinEnabled && !isUnlocked) {
-    return <PinScreen mode="verify" />;
+  if (!isReady || isAuthLoading) {
+    return null;
   }
 
   const customTheme = {
@@ -89,8 +106,12 @@ export default function RootLayout() {
             options={{ presentation: "modal", title: "Details" }}
           />
         </Stack>
-        <Toast />
         <StatusBar style="light" />
+        <Toast />
+        {/* PinScreen phải ở đây — bên trong ThemeProvider nhưng overlay lên Stack */}
+        {isPinEnabled && !isUnlocked && (
+          <PinScreen mode="verify" />
+        )}
       </ThemeProvider>
     </GestureHandlerRootView>
   );

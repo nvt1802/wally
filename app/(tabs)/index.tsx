@@ -111,26 +111,15 @@ export default function DashboardScreen() {
         }
       >
         {/* Standardized Header */}
-        <View className="flex-row justify-between items-center mb-8">
-          <View>
-            <Text className={`${textColor} text-3xl font-black tracking-tight`}>
-              Wally
-            </Text>
-            <Text
-              className={`${subTextColor} text-[10px] font-black uppercase tracking-[2px]`}
-            >
-              Quản lý tài chính
-            </Text>
-          </View>
-          <TouchableOpacity
-            onPress={() => {
-              Haptics.selectionAsync();
-              router.push("/add" as any);
-            }}
-            className="w-11 h-11 rounded-full bg-blue-500 items-center justify-center shadow-lg shadow-blue-500/50"
+        <View className="mb-8 px-1">
+          <Text className={`${textColor} text-4xl font-black tracking-tight`}>
+            Wally
+          </Text>
+          <Text
+            className={`${subTextColor} text-[11px] font-black uppercase tracking-[3px] mt-1`}
           >
-            <Plus size={22} color="#fff" />
-          </TouchableOpacity>
+            Quản lý tài chính
+          </Text>
         </View>
 
         {/* Compact Summary Card */}

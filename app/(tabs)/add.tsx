@@ -1,4 +1,3 @@
-import { Button } from "@/components/ui/Button";
 import { GlassCard } from "@/components/ui/GlassCard";
 import { useAccountStore } from "@/store/useAccountStore";
 import { useCategoryStore } from "@/store/useCategoryStore";
@@ -9,18 +8,20 @@ import { getAppBackground, isLightTheme } from "@/utils/theme";
 import { zodResolver } from "@hookform/resolvers/zod";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import { format } from "date-fns";
+import { vi } from "date-fns/locale";
 import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
-import { 
-  Calendar as CalendarIcon, 
-  ChevronDown, 
-  ChevronRight,
+import {
+  ArrowRightLeft,
+  Calendar as CalendarIcon,
+  CreditCard,
   Plus,
-  Wallet,
+  StickyNote,
   Tag,
-  StickyNote
+  TrendingDown,
+  TrendingUp,
 } from "lucide-react-native";
-import React, { useEffect, useState, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import {
   Alert,
@@ -33,15 +34,6 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
-import Animated, { 
-  FadeInDown, 
-  FadeInRight, 
-  Layout, 
-  SlideInDown,
-  useAnimatedStyle,
-  withSpring,
-  withTiming
-} from "react-native-reanimated";
 import * as z from "zod";
 
 const schema = z.object({
@@ -79,7 +71,7 @@ export default function AddTransactionScreen() {
     fetchCategories();
     fetchAccounts();
     fetchSettings();
-  }, []);
+  }, [fetchCategories, fetchAccounts, fetchSettings]);
 
   const filteredCategories = categories.filter(
     (c) =>
@@ -111,7 +103,7 @@ export default function AddTransactionScreen() {
         Alert.alert("Lỗi", "Vui lòng chọn danh mục");
         return;
       }
-      
+
       if (data.type === "transfer" && !data.toAccountId) {
         Alert.alert("Lỗi", "Vui lòng chọn tài khoản nhận");
         return;
@@ -128,23 +120,26 @@ export default function AddTransactionScreen() {
       });
 
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      Alert.alert("Thành công", "Đã thêm giao dịch mới");
       reset();
-      router.push("/(tabs)");
+      router.replace("/transactions");
     } catch (error) {
+      console.error(error);
       Alert.alert("Lỗi", "Không thể thêm giao dịch. Vui lòng thử lại.");
     }
   };
 
   const currentAccountId = watch("accountId");
-  const amount = watch("amount");
 
   const getTypeColor = (type: string) => {
     switch (type) {
-      case "expense": return "#EF4444";
-      case "income": return "#10B981";
-      case "transfer": return "#3B82F6";
-      default: return "#3B82F6";
+      case "expense":
+        return "#EF4444";
+      case "income":
+        return "#10B981";
+      case "transfer":
+        return "#3B82F6";
+      default:
+        return "#3B82F6";
     }
   };
 
@@ -163,134 +158,194 @@ export default function AddTransactionScreen() {
           ref={scrollViewRef}
           className="flex-1"
           contentContainerStyle={{
-            paddingBottom: 100,
+            paddingBottom: 160,
+            paddingTop: Platform.OS === "ios" ? 70 : 50,
           }}
           keyboardShouldPersistTaps="handled"
         >
-          {/* Header Section - More compact */}
-          <View className="pt-12 pb-4 px-6">
-            <Text className={`${textColor} text-2xl font-black mb-0.5`}>Ghi chép</Text>
-            <Text className={`${subTextColor} text-xs`}>Thêm giao dịch mới nhanh chóng</Text>
+          {/* Header */}
+          <View className="px-6 mb-5 flex-row justify-between items-end">
+            <View>
+              <Text
+                className={`${textColor} text-3xl font-black tracking-tight`}
+              >
+                Ghi chép
+              </Text>
+              <View className="flex-row items-center gap-2 mt-0.5">
+                <View className="w-1 h-1 rounded-full bg-blue-500" />
+                <Text
+                  className={`${subTextColor} text-[9px] font-black uppercase tracking-[1.5px]`}
+                >
+                  New Transaction
+                </Text>
+              </View>
+            </View>
           </View>
 
-          {/* Amount Section - More compact */}
-          <Animated.View 
-            entering={FadeInDown.delay(100).springify()}
-            className="px-6 mb-4"
-          >
-            <GlassCard intensity={isLight ? 90 : 30} className="p-5 items-center border-0 shadow-xl shadow-black/10">
-              <Text className={`${subTextColor} text-[9px] font-black uppercase tracking-widest mb-1`}>
-                Số tiền ({transactionType === 'expense' ? 'Chi' : transactionType === 'income' ? 'Thu' : 'Chuyển'})
-              </Text>
-              <Controller
-                control={control}
-                name="amount"
-                render={({ field: { onChange, value } }) => {
-                  const displayValue = value
-                    ? value
-                        .replace(/\D/g, "")
-                        .replace(/\B(?=(\d{3})+(?!\d))/g, ",")
-                    : "";
-                  return (
-                    <View className="flex-row items-center justify-center">
-                      <Text 
-                        style={{ color: getTypeColor(transactionType) }} 
-                        className="text-3xl font-black mr-2"
-                      >
-                        {transactionType === 'expense' ? '-' : transactionType === 'income' ? '+' : ''}
-                      </Text>
-                      <TextInput
-                        className={`${textColor} text-4xl font-black text-center min-w-[120px]`}
-                        placeholder="0"
-                        placeholderTextColor={isLight ? "rgba(0,0,0,0.05)" : "rgba(255,255,255,0.1)"}
-                        keyboardType="numeric"
-                        value={displayValue}
-                        onChangeText={(text) => onChange(text.replace(/\D/g, ""))}
-                        autoFocus
-                      />
-                      <Text className={`${subTextColor} text-sm font-bold ml-1.5 mt-2`}>VND</Text>
-                    </View>
-                  );
-                }}
-              />
-              {errors.amount && (
-                <Text className="text-red-400 text-[10px] mt-1 font-bold">{errors.amount.message}</Text>
-              )}
-            </GlassCard>
-          </Animated.View>
-
-          {/* Type Switcher - More compact */}
-          <Animated.View 
-            entering={FadeInDown.delay(200).springify()}
-            className="px-6 mb-4"
-          >
-            <View className={`flex-row ${isLight ? "bg-black/5" : "bg-white/5"} p-1 rounded-3xl`}>
+          {/* Type Switcher - Optimized */}
+          <View className="px-6 mb-5">
+            <View
+              className={`flex-row p-1 rounded-[22px] ${isLight ? "bg-black/5" : "bg-white/5"}`}
+              style={{
+                borderWidth: 1,
+                borderColor: isLight
+                  ? "rgba(0,0,0,0.02)"
+                  : "rgba(255,255,255,0.05)",
+              }}
+            >
               {(["expense", "income", "transfer"] as const).map((type) => {
                 const isActive = transactionType === type;
+                let Icon = TrendingDown;
+                if (type === "income") Icon = TrendingUp;
+                if (type === "transfer") Icon = ArrowRightLeft;
+
                 return (
                   <TouchableOpacity
                     key={type}
-                    activeOpacity={0.7}
-                    className={`flex-1 py-2.5 rounded-2xl items-center flex-row justify-center gap-1.5 ${isActive ? "bg-white shadow-sm" : ""}`}
-                    style={isActive ? { backgroundColor: isLight ? 'white' : 'rgba(255,255,255,0.1)' } : {}}
+                    activeOpacity={0.8}
+                    style={{
+                      flex: 1,
+                      flexDirection: "row",
+                      gap: 4,
+                      paddingVertical: 10,
+                      borderRadius: 18,
+                      alignItems: "center",
+                      justifyContent: "center",
+                      backgroundColor: isActive
+                        ? isLight
+                          ? "white"
+                          : "rgba(255,255,255,0.15)"
+                        : "transparent",
+                    }}
                     onPress={() => {
                       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
                       setTransactionType(type);
                       setValue("type", type);
                     }}
                   >
-                    <View 
-                      className="w-1.5 h-1.5 rounded-full" 
-                      style={{ backgroundColor: getTypeColor(type) }} 
+                    <Icon
+                      size={12}
+                      color={
+                        isActive
+                          ? getTypeColor(type)
+                          : isLight
+                            ? "rgba(0,0,0,0.3)"
+                            : "rgba(255,255,255,0.3)"
+                      }
                     />
                     <Text
-                      className={`text-[10px] font-black ${isActive ? textColor : subTextColor} uppercase tracking-tighter`}
+                      style={{
+                        fontSize: 9,
+                        fontWeight: "900",
+                        color: isActive
+                          ? isLight
+                            ? "#0F172A"
+                            : "#FFFFFF"
+                          : isLight
+                            ? "rgba(15,23,42,0.4)"
+                            : "rgba(255,255,255,0.4)",
+                        textTransform: "uppercase",
+                        letterSpacing: 1,
+                      }}
                     >
-                      {type === "expense" ? "Chi" : type === "income" ? "Thu" : "Chuyển"}
+                      {type === "expense"
+                        ? "Chi tiêu"
+                        : type === "income"
+                          ? "Thu nhập"
+                          : "Chuyển tiền"}
                     </Text>
                   </TouchableOpacity>
                 );
               })}
             </View>
-          </Animated.View>
+          </View>
 
-          {/* Main Form Content - Compact spacing */}
-          <Animated.View 
-            entering={FadeInDown.delay(300).springify()}
-            className="px-6"
-          >
-            <GlassCard intensity={isLight ? 80 : 20} className="p-5">
-              
+          {/* Amount Section - Refined Glass Row */}
+          <View className="px-6 mb-4">
+            <GlassCard
+              intensity={isLight ? 98 : 40}
+              borderRadius={20}
+              className="px-5 py-2.5 border-0 shadow-sm"
+            >
+              <View className="flex-row items-center justify-between">
+                <Text
+                  className={`${subTextColor} text-[9px] font-black uppercase tracking-[1.5px]`}
+                >
+                  Số tiền
+                </Text>
+                <Controller
+                  control={control}
+                  name="amount"
+                  render={({ field: { onChange, value } }) => {
+                    const displayValue = value
+                      ? value
+                          .replace(/\D/g, "")
+                          .replace(/\B(?=(\d{3})+(?!\d))/g, ",")
+                      : "";
+                    return (
+                      <View className="flex-row items-center">
+                        <TextInput
+                          className={`${textColor} text-2xl font-black text-right mr-2`}
+                          placeholder="0"
+                          placeholderTextColor={
+                            isLight
+                              ? "rgba(0,0,0,0.1)"
+                              : "rgba(255,255,255,0.1)"
+                          }
+                          keyboardType="numeric"
+                          value={displayValue}
+                          onChangeText={(text) =>
+                            onChange(text.replace(/\D/g, ""))
+                          }
+                          autoFocus
+                          selectionColor={getTypeColor(transactionType)}
+                          style={{ minWidth: 100 }}
+                        />
+                        <Text className="text-blue-500 text-[10px] font-black">
+                          VND
+                        </Text>
+                      </View>
+                    );
+                  }}
+                />
+              </View>
+              {errors.amount && (
+                <Text className="text-red-500 text-[7px] font-bold uppercase mt-1 text-right">
+                  {errors.amount.message}
+                </Text>
+              )}
+            </GlassCard>
+          </View>
+
+          {/* Main Form Fields - Ultra Optimized */}
+          <View className="px-6">
+            <GlassCard
+              intensity={isLight ? 85 : 25}
+              borderRadius={24}
+              className="p-4"
+            >
               {/* Account Selection */}
               <View className="mb-5">
-                <View className="flex-row items-center gap-2 mb-3">
-                  <Wallet size={14} color={iconColor} />
-                  <Text className={`${textColor} text-xs font-black`}>
-                    {transactionType === "transfer" ? "Từ tài khoản" : "Tài khoản nguồn"}
+                <View className="flex-row items-center gap-2 mb-2.5">
+                  <CreditCard size={12} color="#3B82F6" />
+                  <Text
+                    className={`${textColor} text-[10px] font-black uppercase tracking-wider`}
+                  >
+                    {transactionType === "transfer" ? "Nguồn" : "Tài khoản"}
                   </Text>
                 </View>
+
                 <Controller
                   control={control}
                   name="accountId"
                   render={({ field: { onChange, value } }) => {
                     const consumerAccounts = accounts.filter(
-                      (acc) => !["savings", "investment", "asset"].includes(acc.type)
+                      (acc) =>
+                        !["savings", "investment", "asset"].includes(acc.type),
                     );
 
-                    if (consumerAccounts.length === 0) {
-                      return (
-                        <TouchableOpacity
-                          onPress={() => router.push("/accounts" as any)}
-                          className="bg-red-500/10 border border-red-500/20 p-4 rounded-2xl items-center"
-                        >
-                          <Text className="text-red-400 text-[11px] font-bold text-center">Chưa có tài khoản thanh toán</Text>
-                          <Text className={`${subTextColor} text-[9px] mt-1 uppercase font-black`}>Nhấn để thêm</Text>
-                        </TouchableOpacity>
-                      );
-                    }
-
                     return (
-                      <View className="flex-row flex-wrap gap-2">
+                      <View className="flex-row flex-wrap gap-1.5">
                         {consumerAccounts.map((acc) => {
                           const isSelected = value === acc.id;
                           return (
@@ -300,11 +355,26 @@ export default function AddTransactionScreen() {
                                 Haptics.selectionAsync();
                                 onChange(acc.id);
                               }}
-                              className={`px-3 py-2 rounded-xl border ${isSelected ? "border-blue-500 bg-blue-500/10" : isLight ? "border-black/5 bg-black/5" : "border-white/10 bg-white/5"}`}
+                              className={`px-3 py-1.5 rounded-lg border ${isSelected ? "border-blue-500 bg-blue-500/10" : "border-transparent bg-slate-100/20"}`}
+                              style={
+                                !isSelected
+                                  ? {
+                                      backgroundColor: isLight
+                                        ? "rgba(0,0,0,0.02)"
+                                        : "rgba(255,255,255,0.03)",
+                                    }
+                                  : {}
+                              }
                             >
                               <View className="flex-row items-center gap-1.5">
-                                {getIcon(acc.icon, 14, isSelected ? "#3B82F6" : acc.color)}
-                                <Text className={`text-[11px] font-bold ${isSelected ? "text-blue-500" : textColor}`}>
+                                {getIcon(
+                                  acc.icon,
+                                  11,
+                                  isSelected ? "#3B82F6" : acc.color,
+                                )}
+                                <Text
+                                  className={`text-[10px] font-black ${isSelected ? "text-blue-600" : textColor}`}
+                                >
                                   {acc.name}
                                 </Text>
                               </View>
@@ -317,20 +387,30 @@ export default function AddTransactionScreen() {
                 />
               </View>
 
-              {/* Destination Account (Only for Transfer) */}
+              {/* Destination for Transfer */}
               {transactionType === "transfer" && (
-                <Animated.View entering={FadeInRight} className="mb-5">
-                  <View className="flex-row items-center gap-2 mb-3">
-                    <ChevronRight size={14} color={iconColor} />
-                    <Text className={`${textColor} text-xs font-black`}>Đến tài khoản</Text>
+                <View className="mb-5">
+                  <View className="flex-row items-center gap-2 mb-2.5">
+                    <ArrowRightLeft size={12} color="#F97316" />
+                    <Text
+                      className={`${textColor} text-[10px] font-black uppercase tracking-wider`}
+                    >
+                      Đến
+                    </Text>
                   </View>
                   <Controller
                     control={control}
                     name="toAccountId"
                     render={({ field: { onChange, value } }) => (
-                      <View className="flex-row flex-wrap gap-2">
+                      <View className="flex-row flex-wrap gap-1.5">
                         {accounts
-                          .filter((a) => a.id !== currentAccountId && !["savings", "investment", "asset"].includes(a.type))
+                          .filter(
+                            (a) =>
+                              a.id !== currentAccountId &&
+                              !["savings", "investment", "asset"].includes(
+                                a.type,
+                              ),
+                          )
                           .map((acc) => {
                             const isSelected = value === acc.id;
                             return (
@@ -340,11 +420,26 @@ export default function AddTransactionScreen() {
                                   Haptics.selectionAsync();
                                   onChange(acc.id);
                                 }}
-                                className={`px-3 py-2 rounded-xl border ${isSelected ? "border-blue-500 bg-blue-500/10" : isLight ? "border-black/5 bg-black/5" : "border-white/10 bg-white/5"}`}
+                                className={`px-3 py-1.5 rounded-lg border ${isSelected ? "border-orange-500 bg-orange-500/10" : "border-transparent bg-slate-100/20"}`}
+                                style={
+                                  !isSelected
+                                    ? {
+                                        backgroundColor: isLight
+                                          ? "rgba(0,0,0,0.02)"
+                                          : "rgba(255,255,255,0.03)",
+                                      }
+                                    : {}
+                                }
                               >
                                 <View className="flex-row items-center gap-1.5">
-                                  {getIcon(acc.icon, 14, isSelected ? "#3B82F6" : acc.color)}
-                                  <Text className={`text-[11px] font-bold ${isSelected ? "text-blue-500" : textColor}`}>
+                                  {getIcon(
+                                    acc.icon,
+                                    11,
+                                    isSelected ? "#F97316" : acc.color,
+                                  )}
+                                  <Text
+                                    className={`text-[10px] font-black ${isSelected ? "text-orange-600" : textColor}`}
+                                  >
                                     {acc.name}
                                   </Text>
                                 </View>
@@ -354,21 +449,25 @@ export default function AddTransactionScreen() {
                       </View>
                     )}
                   />
-                </Animated.View>
+                </View>
               )}
 
-              {/* Category Selection */}
+              {/* Category Selection - Nano Grid */}
               {transactionType !== "transfer" && (
                 <View className="mb-5">
                   <View className="flex-row items-center gap-2 mb-3">
-                    <Tag size={14} color={iconColor} />
-                    <Text className={`${textColor} text-xs font-black`}>Phân loại</Text>
+                    <Tag size={12} color="#A855F7" />
+                    <Text
+                      className={`${textColor} text-[10px] font-black uppercase tracking-wider`}
+                    >
+                      Danh mục
+                    </Text>
                   </View>
                   <Controller
                     control={control}
                     name="categoryId"
                     render={({ field: { onChange, value } }) => (
-                      <View className="flex-row flex-wrap gap-2">
+                      <View className="flex-row flex-wrap justify-start">
                         {filteredCategories.map((cat) => {
                           const isSelected = value === cat.id;
                           return (
@@ -378,17 +477,32 @@ export default function AddTransactionScreen() {
                                 Haptics.selectionAsync();
                                 onChange(cat.id);
                               }}
-                              className={`p-2.5 rounded-2xl border items-center justify-center min-w-[65px] ${isSelected ? "border-blue-500 bg-blue-500/10" : isLight ? "border-black/5 bg-black/5" : "border-white/10 bg-white/5"}`}
+                              className="items-center mb-3"
+                              style={{ width: "20%" }}
                             >
-                              <View 
-                                className="w-9 h-9 rounded-full items-center justify-center mb-1"
-                                style={{ backgroundColor: (cat.color || "#eee") + "15" }}
+                              <View
+                                className={`w-9 h-9 rounded-xl items-center justify-center mb-1 border ${isSelected ? "border-purple-500 bg-purple-500/10" : "border-transparent"}`}
+                                style={
+                                  !isSelected
+                                    ? {
+                                        backgroundColor: isLight
+                                          ? "rgba(0,0,0,0.03)"
+                                          : "rgba(255,255,255,0.04)",
+                                      }
+                                    : {}
+                                }
                               >
-                                {getIcon(cat.icon || "HelpCircle", 18, isSelected ? "#3B82F6" : cat.color || iconColor)}
+                                {getIcon(
+                                  cat.icon || "HelpCircle",
+                                  16,
+                                  isSelected
+                                    ? "#A855F7"
+                                    : cat.color || iconColor,
+                                )}
                               </View>
-                              <Text 
+                              <Text
                                 numberOfLines={1}
-                                className={`text-[8px] font-black uppercase text-center w-full ${isSelected ? "text-blue-500" : subTextColor}`}
+                                className={`text-[7px] font-black uppercase text-center w-full px-0.5 ${isSelected ? "text-purple-600" : subTextColor}`}
                               >
                                 {cat.name}
                               </Text>
@@ -401,76 +515,99 @@ export default function AddTransactionScreen() {
                 </View>
               )}
 
-              {/* Date Selection */}
-              <View className="mb-5">
-                <View className="flex-row items-center gap-2 mb-3">
-                  <CalendarIcon size={14} color={iconColor} />
-                  <Text className={`${textColor} text-xs font-black`}>Thời gian</Text>
-                </View>
-                <Controller
-                  control={control}
-                  name="date"
-                  render={({ field: { value } }) => (
-                    <TouchableOpacity
-                      activeOpacity={0.7}
-                      className={`flex-row items-center justify-between p-3.5 rounded-xl border ${isLight ? "border-black/5 bg-black/5" : "border-white/10 bg-white/5"}`}
-                      onPress={() => {
-                        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-                        setShowDatePicker(true);
-                      }}
-                    >
-                      <Text className={`${textColor} text-sm font-bold`}>
-                        {format(new Date(value), "eeee, dd MMMM yyyy", { locale: require('date-fns/locale/vi').vi })}
-                      </Text>
-                      <ChevronDown size={16} color={subTextColor} />
-                    </TouchableOpacity>
-                  )}
-                />
-              </View>
-
-              {/* Note Selection */}
-              <View className="mb-6">
-                <View className="flex-row items-center gap-2 mb-3">
-                  <StickyNote size={14} color={iconColor} />
-                  <Text className={`${textColor} text-xs font-black`}>Ghi chú</Text>
-                </View>
-                <Controller
-                  control={control}
-                  name="note"
-                  render={({ field: { onChange, value } }) => (
-                    <View className={`p-3 rounded-xl border ${isLight ? "border-black/5 bg-black/5" : "border-white/10 bg-white/5"}`}>
-                      <TextInput
-                        className={`${textColor} text-sm min-h-[60px]`}
-                        placeholder="Thêm mô tả..."
-                        placeholderTextColor={isLight ? "rgba(0,0,0,0.2)" : "rgba(255,255,255,0.2)"}
-                        value={value}
-                        onChangeText={onChange}
-                        multiline
-                        textAlignVertical="top"
-                      />
-                    </View>
-                  )}
-                />
-              </View>
-
-              {/* Submit Button */}
-              <TouchableOpacity
-                activeOpacity={0.8}
-                onPress={handleSubmit(onSubmit)}
-                className="overflow-hidden rounded-2xl"
+              {/* Advanced Options Group - Stacked Layout */}
+              <View
+                className={`p-4 rounded-[24px] ${isLight ? "bg-black/5" : "bg-white/5"} mb-6`}
               >
-                <View 
-                  className="py-4 items-center justify-center flex-row gap-2"
+                <View className="gap-4">
+                  {/* Date */}
+                  <View>
+                    <View className="flex-row items-center gap-1.5 mb-2">
+                      <CalendarIcon size={10} color="#3B82F6" />
+                      <Text
+                        className={`${textColor} text-[8px] font-black uppercase tracking-wider`}
+                      >
+                        Ngày
+                      </Text>
+                    </View>
+                    <Controller
+                      control={control}
+                      name="date"
+                      render={({ field: { value } }) => (
+                        <TouchableOpacity
+                          activeOpacity={0.7}
+                          className={`py-2.5 px-3 rounded-xl border ${isLight ? "border-black/5 bg-white" : "border-white/10 bg-black/20"}`}
+                          onPress={() => setShowDatePicker(true)}
+                        >
+                          <Text
+                            className={`${textColor} text-[11px] font-black`}
+                          >
+                            {format(new Date(value), "dd/MM/yyyy", {
+                              locale: vi,
+                            })}
+                          </Text>
+                        </TouchableOpacity>
+                      )}
+                    />
+                  </View>
+
+                  {/* Note */}
+                  <View>
+                    <View className="flex-row items-center gap-1.5 mb-2">
+                      <StickyNote size={10} color="#10B981" />
+                      <Text
+                        className={`${textColor} text-[8px] font-black uppercase tracking-wider`}
+                      >
+                        Ghi chú
+                      </Text>
+                    </View>
+                    <Controller
+                      control={control}
+                      name="note"
+                      render={({ field: { onChange, value } }) => (
+                        <View
+                          className={`px-3 rounded-xl border ${isLight ? "border-black/5 bg-white" : "border-white/10 bg-black/20"}`}
+                        >
+                          <TextInput
+                            className={`${textColor} text-[11px] font-bold h-10`}
+                            placeholder="Mô tả chi tiết..."
+                            placeholderTextColor={
+                              isLight
+                                ? "rgba(0,0,0,0.3)"
+                                : "rgba(255,255,255,0.3)"
+                            }
+                            value={value}
+                            onChangeText={onChange}
+                            multiline={false}
+                            textAlignVertical="center"
+                          />
+                        </View>
+                      )}
+                    />
+                  </View>
+                </View>
+              </View>
+
+              {/* Submit Button - Slimmed */}
+              <TouchableOpacity
+                activeOpacity={0.9}
+                onPress={handleSubmit(onSubmit)}
+                className="shadow-xl shadow-blue-500/30"
+              >
+                <View
+                  className="py-4 rounded-[22px] items-center justify-center flex-row gap-2"
                   style={{ backgroundColor: getTypeColor(transactionType) }}
                 >
-                  <Text className="text-white text-base font-black uppercase tracking-widest">
+                  <Text className="text-white text-base font-black uppercase tracking-[2px]">
                     Lưu giao dịch
                   </Text>
-                  <ChevronRight size={18} color="white" />
+                  <View className="w-6 h-6 rounded-full bg-white/20 items-center justify-center">
+                    <Plus size={14} color="white" strokeWidth={4} />
+                  </View>
                 </View>
               </TouchableOpacity>
             </GlassCard>
-          </Animated.View>
+          </View>
         </ScrollView>
       </KeyboardAvoidingView>
 
@@ -490,4 +627,3 @@ export default function AddTransactionScreen() {
     </ImageBackground>
   );
 }
-
