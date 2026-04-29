@@ -8,6 +8,8 @@ import {
   PieChart,
   Target,
   ShieldCheck,
+  RefreshCw,
+  Zap,
 } from "lucide-react-native";
 
 interface AppFeaturesProps {
@@ -57,6 +59,18 @@ const features = [
     title: "Bảo mật mã PIN",
     desc: "Bảo vệ dữ liệu cá nhân của bạn tuyệt đối an toàn.",
     color: "#8B5CF6",
+  },
+  {
+    icon: RefreshCw,
+    title: "Giao dịch định kỳ",
+    desc: "Tự động hóa các hóa đơn và gói đăng ký (Subscriptions).",
+    color: "#3B82F6",
+  },
+  {
+    icon: Zap,
+    title: "Phân loại AI",
+    desc: "Gợi ý danh mục thông minh dựa trên nội dung ghi chú.",
+    color: "#F59E0B",
   },
 ];
 

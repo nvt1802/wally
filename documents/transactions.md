@@ -21,6 +21,16 @@ Module này là trái tim của Wally, nơi người dùng tương tác nhiều 
     - Phân loại theo danh mục (Categories).
     - Gắn thẻ tài khoản nguồn/đích.
     - Ghi chú chi tiết cho từng khoản.
+    - **Phân loại thông minh (Smart Categorization):** Tự động gợi ý danh mục dựa trên từ khóa trong ghi chú hoặc lịch sử giao dịch trước đó.
+    - **Giao dịch định kỳ (Recurring):** Cho phép thiết lập các khoản thu/chi lặp lại tự động (Hàng ngày, Tuần, Tháng, Năm).
+
+## 3. Giao dịch định kỳ (Recurring Transactions)
+- **Vị trí:** `app/recurring.tsx` (Truy cập từ Cài đặt)
+- **Chức năng:**
+    - Liệt kê toàn bộ các khoản Subscriptions và hóa đơn lặp lại.
+    - Cho phép tạm dừng (Pause) hoặc kích hoạt lại (Play) các lịch trình lặp lại.
+    - Tự động tạo giao dịch và cập nhật số dư tài khoản khi đến kỳ hạn mỗi khi mở ứng dụng.
+    - Dự báo tổng chi tiêu định kỳ dự kiến trong tháng.
 
 ## 3. Lịch sử giao dịch (History)
 - **Vị trí:** `app/(tabs)/transactions.tsx`

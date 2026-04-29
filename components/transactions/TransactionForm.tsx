@@ -16,9 +16,11 @@ import { TypeSwitcher } from "./TypeSwitcher";
 
 import { useAccountStore } from "@/store/useAccountStore";
 import { useCategoryStore } from "@/store/useCategoryStore";
+import { useRecurringStore } from "@/store/useRecurringStore";
 import { useSettingsStore } from "@/store/useSettingsStore";
 import { useToastStore } from "@/store/useToastStore";
 import { useTransactionStore } from "@/store/useTransactionStore";
+import { SmartCategorization } from "@/utils/SmartCategorization";
 import { isLightTheme } from "@/utils/theme";
 
 const schema = z.object({
@@ -31,6 +33,8 @@ const schema = z.object({
   categoryId: z.string().optional(),
   note: z.string().optional(),
   date: z.string().min(1),
+  isRecurring: z.boolean(),
+  frequency: z.enum(["daily", "weekly", "monthly", "yearly"]),
 });
 
 type FormData = z.infer<typeof schema>;
@@ -49,6 +53,7 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
   const isEditing = !!transactionId;
   const { addTransaction, updateTransaction, fetchTransactionById } =
     useTransactionStore();
+  const { addRecurring } = useRecurringStore();
   const { categories, fetchCategories } = useCategoryStore();
   const { fetchAccounts, accounts } = useAccountStore();
   const { fetchSettings, appTheme } = useSettingsStore();
@@ -80,6 +85,8 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
       categoryId: "",
       note: "",
       date: new Date().toISOString(),
+      isRecurring: false,
+      frequency: "monthly",
     },
   });
 
@@ -113,6 +120,16 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
     fetchTransactionById,
     reset,
   ]);
+
+  const handleNoteBlur = async (note: string) => {
+    if (!watch("categoryId") || watch("categoryId") === "") {
+      const suggestedId = await SmartCategorization.suggestCategory(note);
+      if (suggestedId) {
+        setValue("categoryId", suggestedId);
+        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      }
+    }
+  };
 
   const onSubmit = async (data: FormData) => {
     try {
@@ -148,6 +165,20 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
           date: data.date,
         });
         showToast("Đã thêm giao dịch mới");
+
+        // Nếu là giao dịch định kỳ, tạo thêm bản ghi định kỳ
+        if (data.isRecurring) {
+          await addRecurring({
+            type: data.type,
+            amount: Number(data.amount),
+            accountId: data.accountId,
+            toAccountId: data.toAccountId,
+            categoryId: data.categoryId,
+            note: data.note || "",
+            frequency: data.frequency,
+            startDate: data.date,
+          });
+        }
       }
 
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
@@ -211,6 +242,7 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
               isLight={isLight}
               textColor={textColor}
               onShowDatePicker={() => setShowDatePicker(true)}
+              onNoteBlur={handleNoteBlur}
             />
 
             <SubmitButton

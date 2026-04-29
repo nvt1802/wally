@@ -95,3 +95,25 @@ CREATE TABLE IF NOT EXISTS goals (
   synced_at TEXT
 );
 `;
+export const CREATE_RECURRING_TRANSACTIONS_TABLE = `
+CREATE TABLE IF NOT EXISTS recurring_transactions (
+  id TEXT PRIMARY KEY,
+  type TEXT NOT NULL,
+  amount REAL NOT NULL,
+  account_id TEXT NOT NULL,
+  to_account_id TEXT,
+  category_id TEXT,
+  note TEXT,
+  frequency TEXT NOT NULL, -- daily, weekly, monthly, yearly
+  start_date TEXT NOT NULL,
+  next_date TEXT NOT NULL,
+  is_active INTEGER DEFAULT 1,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  is_deleted INTEGER DEFAULT 0,
+  synced_at TEXT,
+  FOREIGN KEY (account_id) REFERENCES accounts(id),
+  FOREIGN KEY (to_account_id) REFERENCES accounts(id),
+  FOREIGN KEY (category_id) REFERENCES categories(id)
+);
+`;

@@ -6,6 +6,7 @@ import {
   CREATE_GOALS_TABLE,
   CREATE_SETTINGS_TABLE,
   CREATE_TRANSACTIONS_TABLE,
+  CREATE_RECURRING_TRANSACTIONS_TABLE,
 } from "./schema";
 
 const DATABASE_NAME = "wally.db";
@@ -27,6 +28,7 @@ export const initDb = async () => {
   await db.execAsync(CREATE_BUDGETS_TABLE);
   await db.execAsync(CREATE_SETTINGS_TABLE);
   await db.execAsync(CREATE_GOALS_TABLE);
+  await db.execAsync(CREATE_RECURRING_TRANSACTIONS_TABLE);
 
   // Cập nhật schema cho các bản nâng cấp
   const migrations = [
@@ -94,7 +96,7 @@ export const initDb = async () => {
 
 export const clearDb = async () => {
   const db = await getDb();
-  const tables = ["transactions", "accounts", "categories", "budgets", "goals"];
+  const tables = ["transactions", "accounts", "categories", "budgets", "goals", "recurring_transactions"];
   for (const table of tables) {
     await db.execAsync(`DELETE FROM ${table}`);
   }

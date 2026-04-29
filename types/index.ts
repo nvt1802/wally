@@ -25,6 +25,24 @@ export interface Account {
   updatedAt: string;
 }
 
+export type RecurringFrequency = 'daily' | 'weekly' | 'monthly' | 'yearly';
+
+export interface RecurringTransaction {
+  id: string;
+  type: TransactionType;
+  amount: number;
+  accountId: string;
+  toAccountId?: string;
+  categoryId?: string;
+  note: string;
+  frequency: RecurringFrequency;
+  startDate: string;
+  nextDate: string;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface Category {
   id: string;
   name: string;

@@ -2,7 +2,7 @@ import React from "react";
 import { View, Text, ScrollView } from "react-native";
 import { Dialog } from "@/components/ui/Dialog";
 import { AppFeatures } from "../AppFeatures";
-import { FileText, Database, PieChart, Sparkles, Info } from "lucide-react-native";
+import { RefreshCw, Zap, Layout, Sparkles, Info } from "lucide-react-native";
 
 interface InfoDialogsProps {
   aboutVisible: boolean;
@@ -47,45 +47,45 @@ export const InfoDialogs: React.FC<InfoDialogsProps> = ({
 
             <View className="flex-row gap-4 items-start">
               <View className="w-10 h-10 rounded-2xl bg-blue-500/20 items-center justify-center">
-                <FileText size={18} color="#3B82F6" />
+                <RefreshCw size={18} color="#3B82F6" />
               </View>
               <View className="flex-1">
                 <Text className={`${textColor} text-sm font-black`}>
-                  Xuất file CSV/Excel
+                  Giao dịch định kỳ
                 </Text>
                 <Text className={`${subTextColor} text-[11px] leading-4`}>
-                  Xuất toàn bộ giao dịch ra tệp tin để quản lý bằng Excel hoặc
-                  Google Sheets.
+                  Tự động hóa các hóa đơn, subscriptions hàng tháng một cách
+                  chính xác và tiện lợi.
                 </Text>
               </View>
             </View>
 
             <View className="flex-row gap-4 items-start">
-              <View className="w-10 h-10 rounded-2xl bg-green-500/20 items-center justify-center">
-                <Database size={18} color="#10B981" />
+              <View className="w-10 h-10 rounded-2xl bg-amber-500/20 items-center justify-center">
+                <Zap size={18} color="#F59E0B" />
               </View>
               <View className="flex-1">
                 <Text className={`${textColor} text-sm font-black`}>
-                  Sao lưu & Khôi phục
+                  Phân loại thông minh
                 </Text>
                 <Text className={`${subTextColor} text-[11px] leading-4`}>
-                  Hỗ trợ sao lưu ra tệp .db và khôi phục dữ liệu linh hoạt mà
-                  không cần Internet.
+                  Tự động gợi ý danh mục dựa trên thói quen và từ khóa, giúp nhập
+                  liệu nhanh hơn 3 lần.
                 </Text>
               </View>
             </View>
 
             <View className="flex-row gap-4 items-start">
               <View className="w-10 h-10 rounded-2xl bg-purple-500/20 items-center justify-center">
-                <PieChart size={18} color="#8B5CF6" />
+                <Layout size={18} color="#8B5CF6" />
               </View>
               <View className="flex-1">
                 <Text className={`${textColor} text-sm font-black`}>
-                  Báo cáo & Mục tiêu
+                  Giao diện Glassmorphism
                 </Text>
                 <Text className={`${subTextColor} text-[11px] leading-4`}>
-                  Cải thiện độ chính xác của dự báo tài chính và theo dõi tiết
-                  kiệm.
+                  Trải nghiệm thiết kế cao cấp, mượt mà và trực quan hơn bao giờ
+                  hết trên mọi nền tảng.
                 </Text>
               </View>
             </View>

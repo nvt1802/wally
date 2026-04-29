@@ -25,6 +25,7 @@ import {
   Share2,
   ShieldCheck,
   TrendingUp,
+  RefreshCw,
 } from "lucide-react-native";
 
 import { CloudSync } from "@/components/settings/CloudSync";
@@ -488,6 +489,19 @@ export default function SettingsScreen() {
               subtitle="Chỉnh sửa phân loại thu chi"
               color="#F59E0B"
               onPress={() => router.push("/categories")}
+              isLight={isLight}
+              text={text}
+              subText={subText}
+            />
+            <View
+              className={`h-[1px] ${isLight ? "bg-black/5" : "bg-white/5"} mx-4`}
+            />
+            <SettingsListItem
+              icon={RefreshCw}
+              title="Giao dịch định kỳ"
+              subtitle="Quản lý Subscriptions & Hóa đơn"
+              color="#3B82F6"
+              onPress={() => router.push("/recurring")}
               isLight={isLight}
               text={text}
               subText={subText}

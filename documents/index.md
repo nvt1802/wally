@@ -5,7 +5,7 @@ Wally là ứng dụng quản lý tài chính cá nhân cao cấp, được thi�
 ## 📌 Các module chức năng chính
 Hệ thống được chia thành các module chính sau:
 
-1. **[🏠 Giao dịch & Dashboard](transactions.md)**: Trung tâm điều hành, ghi chép thu chi và xem tổng quan dòng tiền.
+1. **[🏠 Giao dịch & Dashboard](transactions.md)**: Trung tâm điều hành, ghi chép thu chi (Phân loại thông minh) và quản lý hóa đơn lặp lại (Giao dịch định kỳ).
 2. **[💳 Tài khoản & Tài sản](accounts.md)**: Quản lý các loại tài khoản (Tiền mặt, Ngân hàng), theo dõi biến động giá vàng và tính toán lãi suất tiết kiệm.
 3. **[📊 Báo cáo & Phân tích](reports.md)**: Phân tích biểu đồ chi tiêu theo hạng mục và xu hướng thời gian.
 4. **[🎯 Mục tiêu tiết kiệm](goals.md)**: Thiết lập lộ trình tài chính và theo dõi tiến độ tích lũy.

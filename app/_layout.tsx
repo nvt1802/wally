@@ -15,6 +15,7 @@ import { initDb } from "@/db/client";
 import { seedData } from "@/db/seeds";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import { auth } from "@/lib/firebase";
+import { RecurringService } from "@/services/RecurringService";
 import { SyncService } from "@/services/SyncService";
 import { useAccountStore } from "@/store/useAccountStore";
 import { useAuthStore } from "@/store/useAuthStore";
@@ -85,6 +86,7 @@ export default function RootLayout() {
         await initDb();
         await seedData();
         await checkMaturity();
+        await RecurringService.checkAndProcess();
         setIsReady(true);
       } catch (error) {
         console.error("Failed to initialize app:", error);
