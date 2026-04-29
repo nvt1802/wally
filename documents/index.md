@@ -8,9 +8,10 @@ Hệ thống được chia thành các module chính sau:
 1. **[🏠 Giao dịch & Dashboard](transactions.md)**: Trung tâm điều hành, ghi chép thu chi và xem tổng quan dòng tiền.
 2. **[💳 Tài khoản & Tài sản](accounts.md)**: Quản lý các loại tài khoản (Tiền mặt, Ngân hàng), theo dõi biến động giá vàng và tính toán lãi suất tiết kiệm.
 3. **[📊 Báo cáo & Phân tích](reports.md)**: Phân tích biểu đồ chi tiêu theo hạng mục và xu hướng thời gian.
-4. **[☁️ Cloud Sync & Auth](sync_cloud.md)**: Cơ chế đăng nhập Google và đồng bộ hóa dữ liệu đa thiết bị qua Firebase.
-5. **[🔐 Bảo mật](security.md)**: Hệ thống bảo vệ bằng mã PIN và ẩn thông tin nhạy cảm.
-6. **[⚙️ Cài đặt & Tùy biến](settings.md)**: Quản lý danh mục, tùy chỉnh giao diện (Sáng/Tối/Glass) và thông báo nhắc nhở.
+4. **[🎯 Mục tiêu tiết kiệm](goals.md)**: Thiết lập lộ trình tài chính và theo dõi tiến độ tích lũy.
+5. **[☁️ Cloud Sync & Auth](sync_cloud.md)**: Cơ chế đăng nhập Google và đồng bộ hóa dữ liệu đa thiết bị qua Firebase.
+6. **[🔐 Bảo mật](security.md)**: Hệ thống bảo vệ bằng mã PIN và ẩn thông tin nhạy cảm.
+7. **[⚙️ Cài đặt & Tùy biến](settings.md)**: Quản lý danh mục, tùy chỉnh giao diện (Sáng/Tối/Glass) và thông báo nhắc nhở.
 
 ## 🛠 Kiến trúc công nghệ (Tech Stack)
 - **Framework:** React Native với Expo SDK 52.
