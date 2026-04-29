@@ -16,12 +16,11 @@ import {
   ArrowLeftRight,
   ChevronLeft,
   ChevronRight,
-  Plus,
   Trash2,
   TrendingDown,
   TrendingUp,
 } from "lucide-react-native";
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   ImageBackground,
   RefreshControl,

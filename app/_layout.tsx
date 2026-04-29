@@ -9,19 +9,23 @@ import React, { useEffect } from "react";
 import "react-native-reanimated";
 import "../global.css";
 
+import { PinScreen } from "@/components/security/PinScreen";
 import { Toast } from "@/components/ui/Toast";
 import { initDb } from "@/db/client";
 import { seedData } from "@/db/seeds";
 import { useColorScheme } from "@/hooks/use-color-scheme";
+import { auth } from "@/lib/firebase";
+import { SyncService } from "@/services/SyncService";
 import { useAccountStore } from "@/store/useAccountStore";
 import { useAuthStore } from "@/store/useAuthStore";
-import { auth } from "@/lib/firebase";
-import { onAuthStateChanged, GoogleAuthProvider, signInWithCredential } from "firebase/auth";
-import { SyncService } from "@/services/SyncService";
-import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { useSecurityStore } from "@/store/useSecurityStore";
-import { PinScreen } from "@/components/security/PinScreen";
 import Constants, { ExecutionEnvironment } from "expo-constants";
+import {
+  GoogleAuthProvider,
+  onAuthStateChanged,
+  signInWithCredential,
+} from "firebase/auth";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
 
 export const unstable_settings = {
   anchor: "(tabs)",
@@ -37,18 +41,24 @@ export default function RootLayout() {
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (user) => {
       // Nếu không có user, thử đăng nhập silent với Google
-      if (!user && Constants.executionEnvironment !== ExecutionEnvironment.StoreClient) {
+      if (
+        !user &&
+        Constants.executionEnvironment !== ExecutionEnvironment.StoreClient
+      ) {
         try {
-          const { GoogleSignin } = await import("@react-native-google-signin/google-signin");
+          const { GoogleSignin } =
+            await import("@react-native-google-signin/google-signin");
           GoogleSignin.configure({
             webClientId: process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID,
           });
-          
+
           const hasPreviousSignIn = await GoogleSignin.hasPlayServices();
           if (hasPreviousSignIn) {
             const silentUser = await GoogleSignin.signInSilently();
             if (silentUser.data?.idToken) {
-              const credential = GoogleAuthProvider.credential(silentUser.data.idToken);
+              const credential = GoogleAuthProvider.credential(
+                silentUser.data.idToken,
+              );
               await signInWithCredential(auth, credential);
               return; // onAuthStateChanged sẽ tự gọi lại khi signIn thành công
             }
@@ -111,9 +121,7 @@ export default function RootLayout() {
         <StatusBar style="light" />
         <Toast />
         {/* PinScreen phải ở đây — bên trong ThemeProvider nhưng overlay lên Stack */}
-        {isPinEnabled && !isUnlocked && (
-          <PinScreen mode="verify" />
-        )}
+        {isPinEnabled && !isUnlocked && <PinScreen mode="verify" />}
       </ThemeProvider>
     </GestureHandlerRootView>
   );

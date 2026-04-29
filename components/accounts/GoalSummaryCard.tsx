@@ -1,0 +1,77 @@
+import React from 'react';
+import { View, Text, TouchableOpacity } from 'react-native';
+import { Target } from 'lucide-react-native';
+import { GlassCard } from '@/components/ui/GlassCard';
+import { formatCurrency } from '@/utils/format';
+import { useThemeColors } from '@/utils/theme';
+import { useSettingsStore } from '@/store/useSettingsStore';
+
+interface GoalSummaryCardProps {
+  totalTarget: number;
+  totalCurrent: number;
+  progress: number;
+  count: number;
+  onPress: () => void;
+}
+
+export const GoalSummaryCard: React.FC<GoalSummaryCardProps> = ({
+  totalTarget,
+  totalCurrent,
+  progress,
+  count,
+  onPress,
+}) => {
+  const { textColor, subTextColor } = useThemeColors();
+  const { hideBalance } = useSettingsStore();
+
+  return (
+    <TouchableOpacity
+      activeOpacity={0.9}
+      onPress={onPress}
+    >
+      <GlassCard className="mb-8 p-6 overflow-hidden border-blue-500/10">
+        <View className="flex-row justify-between items-start mb-6">
+          <View>
+            <Text className={`${subTextColor} text-[10px] font-black uppercase tracking-widest mb-1`}>
+              Mục tiêu tài chính
+            </Text>
+            <Text className={`${textColor} text-2xl font-black`}>
+              {count} <Text className="text-sm font-bold opacity-60">mục tiêu</Text>
+            </Text>
+          </View>
+          <View className="w-10 h-10 rounded-full bg-blue-500/10 items-center justify-center">
+            <Target size={20} color="#5B7FFF" />
+          </View>
+        </View>
+
+        <View className="mb-2 flex-row justify-between items-end">
+          <Text className={`${subTextColor} text-[10px] font-bold`}>Tiến độ tổng quát</Text>
+          <Text className={`${textColor} text-sm font-black`}>
+            {(progress * 100).toFixed(0)}%
+          </Text>
+        </View>
+        <View className="h-2 w-full bg-black/5 rounded-full overflow-hidden">
+          <View
+            className="h-full bg-blue-500"
+            style={{ width: `${progress * 100}%` }}
+          />
+        </View>
+
+        <View className="flex-row justify-between mt-4 pt-4 border-t border-black/5">
+          <View>
+            <Text className={`${subTextColor} text-[8px] uppercase font-bold`}>Đã tích lũy</Text>
+            <Text className={`${textColor} text-xs font-black`}>
+              {formatCurrency(totalCurrent, hideBalance)}
+            </Text>
+          </View>
+          <View className="items-end">
+            <Text className={`${subTextColor} text-[8px] uppercase font-bold`}>Tổng mục tiêu</Text>
+            <Text className={`${textColor} text-xs font-black`}>
+              {formatCurrency(totalTarget, hideBalance)}
+            </Text>
+          </View>
+        </View>
+      </GlassCard>
+    </TouchableOpacity>
+  );
+};

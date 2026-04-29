@@ -1,0 +1,575 @@
+import { Button } from "@/components/ui/Button";
+import { Account } from "@/types";
+import { formatCurrency } from "@/utils/format";
+import { useThemeColors } from "@/utils/theme";
+import DateTimePicker from "@react-native-community/datetimepicker";
+import { Calendar as CalendarIcon, Check, Trash2 } from "lucide-react-native";
+import React, { useState } from "react";
+import { Controller, UseFormReturn } from "react-hook-form";
+import {
+  Platform,
+  ScrollView,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from "react-native";
+
+interface AccountFormProps {
+  form: UseFormReturn<any>;
+  editingAccount: Account | null;
+  onDelete: () => void;
+  onSubmit: (data: any) => void;
+  onFormError: (errors: any) => void;
+  accounts: Account[];
+  modalScrollViewRef: React.RefObject<ScrollView | null>;
+  onSettle?: () => void;
+}
+
+export const AccountForm: React.FC<AccountFormProps> = ({
+  form,
+  editingAccount,
+  onDelete,
+  onSubmit,
+  onFormError,
+  accounts,
+  modalScrollViewRef,
+  onSettle,
+}) => {
+  const {
+    control,
+    handleSubmit,
+    setValue,
+    watch,
+    formState: { errors },
+  } = form;
+  const { textColor, subTextColor, isLight } = useThemeColors();
+  const [showDatePicker, setShowDatePicker] = useState(false);
+
+  const selectedType = watch("type");
+  const assetUnit = watch("assetUnit") || "đơn vị";
+  const assetQuantity = watch("assetQuantity");
+  const assetPurchasePrice = watch("assetPurchasePrice");
+
+  return (
+    <ScrollView
+      ref={modalScrollViewRef}
+      showsVerticalScrollIndicator={false}
+      keyboardShouldPersistTaps="handled"
+    >
+      <View className="mb-6">
+        <Text className={`${subTextColor} text-xs mb-2`}>
+          {selectedType === "savings" ? "Tên sổ tiết kiệm" : "Tên tài khoản"}
+        </Text>
+        <Controller
+          control={control}
+          name="name"
+          render={({ field: { onChange, value } }) => (
+            <TextInput
+              className={`${textColor} text-lg font-bold py-3 border-b border-black/10`}
+              placeholder={
+                selectedType === "savings"
+                  ? "VD: Sổ tiết kiệm BIDV 01..."
+                  : "VD: Vietcombank, Tiền ví..."
+              }
+              placeholderTextColor={
+                isLight ? "rgba(0,0,0,0.2)" : "rgba(255,255,255,0.2)"
+              }
+              value={value}
+              onChangeText={onChange}
+            />
+          )}
+        />
+        {errors.name && (
+          <Text className="text-red-400 text-[10px] mt-1">
+            {String(errors.name.message)}
+          </Text>
+        )}
+      </View>
+
+      {selectedType !== "savings" && (
+        <View className="mb-6">
+          <Text className={`${subTextColor} text-xs mb-3`}>Loại tài khoản</Text>
+          <Controller
+            control={control}
+            name="type"
+            render={({ field: { onChange, value } }) => (
+              <View className="flex-row flex-wrap gap-2">
+                {[
+                  { id: "cash", label: "Tiền mặt", icon: "Wallet" },
+                  { id: "bank", label: "Ngân hàng", icon: "Landmark" },
+                  { id: "e-wallet", label: "Ví điện tử", icon: "Coins" },
+                  { id: "investment", label: "Tích lũy", icon: "TrendingUp" },
+                ].map((type) => (
+                  <TouchableOpacity
+                    key={type.id}
+                    className={`flex-row items-center px-3 py-2 rounded-xl border ${value === type.id ? "border-blue-400 bg-blue-400/10" : "border-black/10 bg-black/5"}`}
+                    onPress={() => {
+                      onChange(type.id);
+                      setValue("icon", type.icon);
+                    }}
+                  >
+                    <Text
+                      className={`text-xs ${value === type.id ? "text-blue-400 font-bold" : textColor}`}
+                    >
+                      {type.label}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+            )}
+          />
+        </View>
+      )}
+
+      {selectedType === "investment" && (
+        <View className="mb-6">
+          <Text
+            className={`${subTextColor} text-[10px] mb-4 uppercase tracking-widest font-black`}
+          >
+            Chi tiết tài sản tích lũy
+          </Text>
+
+          <View className="flex-row gap-4 mb-4">
+            <View className="flex-1">
+              <Text className={`${subTextColor} text-[10px] mb-1`}>
+                Loại tài sản
+              </Text>
+              <Controller
+                control={control}
+                name="assetType"
+                render={({ field: { onChange, value } }) => (
+                  <View className="flex-row gap-2">
+                    {[
+                      { id: "gold", label: "Vàng" },
+                      { id: "stock", label: "Cổ phiếu" },
+                      { id: "other", label: "Khác" },
+                    ].map((t) => (
+                      <TouchableOpacity
+                        key={t.id}
+                        onPress={() => onChange(t.id)}
+                        className={`px-3 py-2 rounded-lg border ${value === t.id ? "border-yellow-400 bg-yellow-400/10" : "border-black/10"}`}
+                      >
+                        <Text
+                          className={`text-[10px] font-bold ${value === t.id ? "text-yellow-400" : subTextColor}`}
+                        >
+                          {t.label}
+                        </Text>
+                      </TouchableOpacity>
+                    ))}
+                  </View>
+                )}
+              />
+            </View>
+          </View>
+
+          <View className="flex-row gap-4 mb-4">
+            <View className="flex-[2]">
+              <Text className={`${subTextColor} text-[10px] mb-1`}>
+                Số lượng
+              </Text>
+              <Controller
+                control={control}
+                name="assetQuantity"
+                render={({ field: { onChange, value } }) => (
+                  <TextInput
+                    className={`${textColor} text-lg font-bold py-2 border-b border-black/10`}
+                    placeholder="0.0"
+                    placeholderTextColor={
+                      isLight ? "rgba(0,0,0,0.2)" : "rgba(255,255,255,0.2)"
+                    }
+                    keyboardType="numeric"
+                    value={value}
+                    onChangeText={onChange}
+                  />
+                )}
+              />
+            </View>
+            <View className="flex-1">
+              <Text className={`${subTextColor} text-[10px] mb-1`}>Đơn vị</Text>
+              <Controller
+                control={control}
+                name="assetUnit"
+                render={({ field: { onChange, value } }) => (
+                  <TextInput
+                    className={`${textColor} text-lg font-bold py-2 border-b border-black/10`}
+                    placeholder="Chỉ"
+                    placeholderTextColor={
+                      isLight ? "rgba(0,0,0,0.2)" : "rgba(255,255,255,0.2)"
+                    }
+                    value={value}
+                    onChangeText={onChange}
+                  />
+                )}
+              />
+            </View>
+          </View>
+
+          <View className="mb-4">
+            <Text className={`${subTextColor} text-[10px] mb-1`}>
+              {" "}
+              Giá mua (VND/{assetUnit}){" "}
+            </Text>
+            <Controller
+              control={control}
+              name="assetPurchasePrice"
+              render={({ field: { onChange, value } }) => {
+                const displayValue = value
+                  ? value
+                      .toString()
+                      .replace(/\D/g, "")
+                      .replace(/\B(?=(\d{3})+(?!\d))/g, ",")
+                  : "";
+                const handleTextChange = (text: string) => {
+                  const numericValue = text.replace(/\D/g, "");
+                  onChange(numericValue ? parseInt(numericValue, 10) : 0);
+                };
+                return (
+                  <TextInput
+                    className={`${textColor} text-lg font-bold py-2 border-b border-black/10`}
+                    placeholder="0"
+                    placeholderTextColor={
+                      isLight ? "rgba(0,0,0,0.2)" : "rgba(255,255,255,0.2)"
+                    }
+                    keyboardType="numeric"
+                    value={displayValue}
+                    onChangeText={handleTextChange}
+                  />
+                );
+              }}
+            />
+          </View>
+
+          <View className="mb-4">
+            <Text className={`${subTextColor} text-[10px] mb-1`}>Ngày mua</Text>
+            <Controller
+              control={control}
+              name="assetPurchaseDate"
+              render={({ field: { value, onChange } }) => (
+                <View>
+                  <TouchableOpacity
+                    onPress={() => setShowDatePicker(true)}
+                    className="py-2 border-b border-black/5"
+                    activeOpacity={0.7}
+                  >
+                    <View className="flex-row items-center gap-2">
+                      <CalendarIcon
+                        size={16}
+                        color={
+                          isLight
+                            ? "rgba(15, 23, 42, 0.2)"
+                            : "rgba(255,255,255,0.2)"
+                        }
+                      />
+                      <Text className={`${textColor} text-sm`}>
+                        {value
+                          ? new Date(value).toLocaleDateString("vi-VN")
+                          : "Chọn ngày"}
+                      </Text>
+                    </View>
+                  </TouchableOpacity>
+                  {showDatePicker && (
+                    <DateTimePicker
+                      value={value ? new Date(value) : new Date()}
+                      mode="date"
+                      display={Platform.OS === "ios" ? "spinner" : "default"}
+                      onChange={(event, selectedDate) => {
+                        if (Platform.OS === "android") setShowDatePicker(false);
+                        if (selectedDate) {
+                          onChange(selectedDate.toISOString().split("T")[0]);
+                        } else if (Platform.OS === "ios") {
+                          setShowDatePicker(false);
+                        }
+                      }}
+                    />
+                  )}
+                </View>
+              )}
+            />
+          </View>
+
+          <View className="p-3 rounded-xl bg-black/5 border border-black/10">
+            <Text className={`${subTextColor} text-[10px] mb-1`}>
+              Tổng giá trị đầu tư ban đầu
+            </Text>
+            <Text className={`${textColor} text-xl font-black`}>
+              {formatCurrency(
+                parseFloat(
+                  assetQuantity?.toString().replace(/[^0-9.]/g, "") || "0",
+                ) *
+                  parseFloat(
+                    assetPurchasePrice?.toString().replace(/[^0-9.]/g, "") ||
+                      "0",
+                  ) || 0,
+              )}
+            </Text>
+          </View>
+        </View>
+      )}
+
+      {selectedType !== "investment" && (
+        <View className="mb-6">
+          <Text className={`${subTextColor} text-xs mb-2`}>
+            {selectedType === "savings"
+              ? "Số tiền gửi (VND)"
+              : "Số dư ban đầu (VND)"}
+          </Text>
+          <Controller
+            control={control}
+            name="initialBalance"
+            render={({ field: { onChange, value } }) => {
+              const displayValue = value
+                ? value
+                    .toString()
+                    .replace(/\D/g, "")
+                    .replace(/\B(?=(\d{3})+(?!\d))/g, ",")
+                : "";
+              return (
+                <TextInput
+                  className={`${textColor} text-xl font-bold py-3 border-b border-black/10`}
+                  placeholder="0"
+                  placeholderTextColor={
+                    isLight ? "rgba(0,0,0,0.2)" : "rgba(255,255,255,0.2)"
+                  }
+                  keyboardType="numeric"
+                  value={displayValue}
+                  onChangeText={(text) => {
+                    const numericValue = text.replace(/\D/g, "");
+                    onChange(numericValue ? parseInt(numericValue, 10) : 0);
+                  }}
+                  onFocus={() => {
+                    setTimeout(() => {
+                      modalScrollViewRef.current?.scrollToEnd({
+                        animated: true,
+                      });
+                    }, 300);
+                  }}
+                />
+              );
+            }}
+          />
+          {errors.initialBalance && (
+            <Text className="text-red-400 text-[10px] mt-1">
+              {String(errors.initialBalance.message)}
+            </Text>
+          )}
+        </View>
+      )}
+
+      {selectedType === "savings" && (
+        <View className="mb-6">
+          <Text
+            className={`${subTextColor} text-[10px] mb-4 uppercase tracking-widest font-black`}
+          >
+            Chi tiết tiết kiệm
+          </Text>
+
+          <View className="mb-4">
+            <Text className={`${subTextColor} text-[10px] mb-1`}>
+              Ngân hàng
+            </Text>
+            <Controller
+              control={control}
+              name="bankName"
+              render={({ field: { onChange, value } }) => (
+                <TextInput
+                  className={`${textColor} text-base font-bold py-2 border-b border-black/5`}
+                  placeholder="VD: Vietcombank, Techcombank..."
+                  placeholderTextColor={
+                    isLight ? "rgba(0,0,0,0.1)" : "rgba(255,255,255,0.1)"
+                  }
+                  value={value}
+                  onChangeText={onChange}
+                />
+              )}
+            />
+          </View>
+
+          <View className="flex-row gap-4 mb-4">
+            <View className="flex-1">
+              <Text className={`${subTextColor} text-[10px] mb-1`}>
+                Lãi suất (%/năm)
+              </Text>
+              <Controller
+                control={control}
+                name="interestRate"
+                render={({ field: { onChange, value } }) => (
+                  <TextInput
+                    className={`${textColor} text-base font-bold py-2 border-b border-black/5`}
+                    placeholder="0.0"
+                    placeholderTextColor={
+                      isLight ? "rgba(0,0,0,0.1)" : "rgba(255,255,255,0.1)"
+                    }
+                    keyboardType="numeric"
+                    value={value}
+                    onChangeText={onChange}
+                  />
+                )}
+              />
+            </View>
+            <View className="flex-1">
+              <Text className={`${subTextColor} text-[10px] mb-1`}>
+                Kỳ hạn (tháng)
+              </Text>
+              <Controller
+                control={control}
+                name="term"
+                render={({ field: { onChange, value } }) => (
+                  <TextInput
+                    className={`${textColor} text-base font-bold py-2 border-b border-black/5`}
+                    placeholder="12"
+                    placeholderTextColor={
+                      isLight ? "rgba(0,0,0,0.1)" : "rgba(255,255,255,0.1)"
+                    }
+                    keyboardType="numeric"
+                    value={value}
+                    onChangeText={onChange}
+                  />
+                )}
+              />
+            </View>
+          </View>
+
+          <View className="mb-4">
+            <Text className={`${subTextColor} text-[10px] mb-1`}>
+              Ngày bắt đầu
+            </Text>
+            <Controller
+              control={control}
+              name="startDate"
+              render={({ field: { value, onChange } }) => (
+                <View>
+                  <TouchableOpacity
+                    onPress={() => setShowDatePicker(true)}
+                    className="py-2 border-b border-black/5"
+                    activeOpacity={0.7}
+                  >
+                    <View className="flex-row items-center gap-2">
+                      <CalendarIcon
+                        size={16}
+                        color={
+                          isLight
+                            ? "rgba(15, 23, 42, 0.2)"
+                            : "rgba(255,255,255,0.2)"
+                        }
+                      />
+                      <Text className={`${textColor} text-sm`}>
+                        {value
+                          ? new Date(value).toLocaleDateString("vi-VN")
+                          : "Chọn ngày"}
+                      </Text>
+                    </View>
+                  </TouchableOpacity>
+                  {showDatePicker && (
+                    <DateTimePicker
+                      value={value ? new Date(value) : new Date()}
+                      mode="date"
+                      display={Platform.OS === "ios" ? "spinner" : "default"}
+                      onChange={(event, selectedDate) => {
+                        if (Platform.OS === "android") setShowDatePicker(false);
+                        if (selectedDate) {
+                          onChange(selectedDate.toISOString().split("T")[0]);
+                        } else if (Platform.OS === "ios") {
+                          setShowDatePicker(false);
+                        }
+                      }}
+                    />
+                  )}
+                </View>
+              )}
+            />
+          </View>
+
+          <View className="mb-4">
+            <Text className={`${subTextColor} text-[10px] mb-1`}>
+              Tài khoản nguồn
+            </Text>
+            <Controller
+              control={control}
+              name="sourceAccountId"
+              render={({ field: { onChange, value } }) => (
+                <View className="flex-row flex-wrap gap-2 pt-2">
+                  {accounts
+                    .filter((a) =>
+                      ["cash", "bank", "e-wallet"].includes(a.type),
+                    )
+                    .map((acc) => (
+                      <TouchableOpacity
+                        key={acc.id}
+                        onPress={() => onChange(acc.id)}
+                        className={`px-3 py-2 rounded-xl border ${value === acc.id ? "border-green-400 bg-green-400/10" : "border-black/5 bg-black/5"}`}
+                      >
+                        <Text
+                          className={`text-[10px] ${value === acc.id ? "text-green-400 font-bold" : subTextColor}`}
+                        >
+                          {acc.name}
+                        </Text>
+                      </TouchableOpacity>
+                    ))}
+                </View>
+              )}
+            />
+          </View>
+
+          <View className="mb-4">
+            <Text className={`${subTextColor} text-[10px] mb-1`}>
+              Tài khoản nhận lãi & gốc
+            </Text>
+            <Controller
+              control={control}
+              name="receivingAccountId"
+              render={({ field: { onChange, value } }) => (
+                <View className="flex-row flex-wrap gap-2 pt-2">
+                  {accounts
+                    .filter((a) =>
+                      ["cash", "bank", "e-wallet"].includes(a.type),
+                    )
+                    .map((acc) => (
+                      <TouchableOpacity
+                        key={acc.id}
+                        onPress={() => onChange(acc.id)}
+                        className={`px-3 py-2 rounded-xl border ${value === acc.id ? "border-blue-400 bg-blue-400/10" : "border-black/5 bg-black/5"}`}
+                      >
+                        <Text
+                          className={`text-[10px] ${value === acc.id ? "text-blue-400 font-bold" : subTextColor}`}
+                        >
+                          {acc.name}
+                        </Text>
+                      </TouchableOpacity>
+                    ))}
+                </View>
+              )}
+            />
+          </View>
+        </View>
+      )}
+
+      {/* Action Buttons */}
+      <View className="flex-row gap-4 mb-6">
+        {editingAccount && (
+          <TouchableOpacity
+            onPress={onDelete}
+            className="w-14 h-14 rounded-2xl bg-red-500/10 border border-red-500/20 items-center justify-center"
+          >
+            <Trash2 size={20} color="#EF4444" />
+          </TouchableOpacity>
+        )}
+
+        {editingAccount && editingAccount.type === "savings" && onSettle && (
+          <TouchableOpacity
+            onPress={onSettle}
+            className="flex-1 bg-green-500/20 border border-green-500/50 rounded-2xl py-4 items-center justify-center"
+          >
+            <Check size={20} color="#10B981" />
+          </TouchableOpacity>
+        )}
+
+        <Button
+          title={editingAccount ? "Cập nhật" : "Tạo tài khoản"}
+          onPress={handleSubmit(onSubmit, onFormError)}
+          className={`rounded-2xl py-4 ${editingAccount && editingAccount.type === "savings" ? "flex-[2]" : "flex-[3]"} bg-blue-500`}
+        />
+      </View>
+    </ScrollView>
+  );
+};

@@ -16,7 +16,7 @@ import {
   TrendingUp,
   Wallet,
 } from "lucide-react-native";
-import React, { useCallback, useEffect, useMemo } from "react";
+import { useCallback, useEffect, useMemo } from "react";
 import {
   ImageBackground,
   RefreshControl,
@@ -42,7 +42,8 @@ export default function DashboardScreen() {
     fetchAccounts,
     isLoading: loadingAccounts,
   } = useAccountStore();
-  const { goldPrice, appTheme, fetchSettings, hideBalance, toggleHideBalance } = useSettingsStore();
+  const { goldPrice, appTheme, fetchSettings, hideBalance, toggleHideBalance } =
+    useSettingsStore();
 
   const isLight = isLightTheme(appTheme);
   const textColor = isLight ? "text-slate-900" : "text-white";
@@ -141,7 +142,7 @@ export default function DashboardScreen() {
                   >
                     Tổng tài sản
                   </Text>
-                  <TouchableOpacity 
+                  <TouchableOpacity
                     onPress={toggleHideBalance}
                     hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
                   >

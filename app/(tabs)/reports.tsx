@@ -6,7 +6,7 @@ import { getAppBackground, isLightTheme } from "@/utils/theme";
 import { format } from "date-fns";
 import * as Haptics from "expo-haptics";
 import { ChevronLeft, ChevronRight } from "lucide-react-native";
-import React, { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   Dimensions,
   ImageBackground,

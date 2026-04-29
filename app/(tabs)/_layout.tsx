@@ -1,7 +1,6 @@
 import { BlurView } from "expo-blur";
 import { Tabs } from "expo-router";
 import { History, Home, Menu, Plus, Wallet } from "lucide-react-native";
-import React from "react";
 import { Platform, StyleSheet, View } from "react-native";
 
 import { useSettingsStore } from "@/store/useSettingsStore";
