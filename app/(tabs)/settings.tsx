@@ -49,6 +49,8 @@ import {
 import { getAppBackground, useThemeColors } from "@/utils/theme";
 import * as Haptics from "expo-haptics";
 
+import { useTranslation } from "react-i18next";
+
 export default function SettingsScreen() {
   const router = useRouter();
   const {
@@ -91,7 +93,15 @@ export default function SettingsScreen() {
     type: "info" as "info" | "success" | "warning",
   });
 
-  const { isPinEnabled, setPinEnabled, savePin } = useSecurityStore();
+  const {
+    isPinEnabled,
+    setPinEnabled,
+    savePin,
+    isBiometricSupported,
+    isBiometricEnabled,
+    setBiometricEnabled,
+    authenticateBiometric,
+  } = useSecurityStore();
   const [pinModalVisible, setPinModalVisible] = useState(false);
 
   // Swipe to close logic for drawers
@@ -134,6 +144,8 @@ export default function SettingsScreen() {
       },
     }),
   ).current;
+  const { t, i18n } = useTranslation();
+
   const [dbSize, setDbSize] = useState("0 B");
   const [pinMode, setPinMode] = useState<"set" | "verify">("set");
   const [showTimePicker, setShowTimePicker] = useState(false);
@@ -164,7 +176,9 @@ export default function SettingsScreen() {
     const time = await AsyncStorage.getItem("@last_sync_time");
     if (time) {
       const date = new Date(time);
-      setLastSync(date.toLocaleString("vi-VN"));
+      setLastSync(
+        date.toLocaleString(i18n.language === "vi" ? "vi-VN" : "en-US"),
+      );
     }
   };
 
@@ -215,8 +229,8 @@ export default function SettingsScreen() {
     // Kiểm tra kép: cả từ Store và trực tiếp từ Firebase Auth
     if (!user && !auth.currentUser) {
       showInfo(
-        "Yêu cầu đăng nhập",
-        "Vui lòng đăng nhập để sử dụng tính năng đồng bộ",
+        t("settings.login_required_title"),
+        t("settings.login_required_desc"),
         "warning",
       );
       return;
@@ -235,8 +249,8 @@ export default function SettingsScreen() {
   const handleGoogleLogin = async () => {
     if (Constants.executionEnvironment === ExecutionEnvironment.StoreClient) {
       showInfo(
-        "Không hỗ trợ",
-        "Tính năng Đăng nhập Google không khả dụng trên Expo Go. Vui lòng sử dụng bản Development Build.",
+        t("common.error"),
+        t("settings.error_expo_go_google"),
         "warning",
       );
       return;
@@ -252,7 +266,7 @@ export default function SettingsScreen() {
       const idToken = userInfo.data?.idToken;
 
       if (!idToken) {
-        throw new Error("Không lấy được ID Token từ Google");
+        throw new Error(t("settings.error_google_token"));
       }
 
       // 3. Đăng nhập vào Firebase bằng ID Token
@@ -264,8 +278,8 @@ export default function SettingsScreen() {
       }
 
       showInfo(
-        "Đăng nhập thành công",
-        "Tài khoản của bạn đã được kết nối với Cloud.",
+        t("settings.login_success_title"),
+        t("settings.login_success_desc"),
         "success",
       );
 
@@ -275,14 +289,14 @@ export default function SettingsScreen() {
       console.error("Google Sign-In Error:", error);
       if (error.code === "DEVELOPER_ERROR") {
         showInfo(
-          "Lỗi Cấu Hình",
-          "Web Client ID không hợp lệ hoặc bị thiếu. Vui lòng kiểm tra lại cấu hình GoogleSignin trong mã nguồn.",
+          t("settings.config_error_title"),
+          t("settings.config_error_desc"),
           "warning",
         );
       } else {
         showInfo(
-          "Lỗi Đăng Nhập",
-          "Không thể đăng nhập bằng Google lúc này. Vui lòng thử lại sau.",
+          t("settings.login_error_title"),
+          t("settings.login_error_desc"),
           "warning",
         );
       }
@@ -296,17 +310,25 @@ export default function SettingsScreen() {
   const handleUpdateGoldPrice = async () => {
     const price = parseFloat(goldPriceInput.replace(/[^0-9.]/g, ""));
     if (isNaN(price) || price < 0) {
-      showInfo("Lỗi", "Vui lòng nhập giá vàng hợp lệ", "warning");
+      showInfo(
+        t("common.error"),
+        t("settings.error_invalid_gold_price"),
+        "warning",
+      );
       return;
     }
 
     try {
       await updateGoldPrice(price);
       setGoldModalVisible(false);
-      showInfo("Thành công", "Đã cập nhật giá vàng mới nhất", "success");
+      showInfo(
+        t("common.success"),
+        t("settings.success_gold_price"),
+        "success",
+      );
     } catch (error) {
       console.error("Error updating gold price:", error);
-      showInfo("Lỗi", "Không thể kết nối với cơ sở dữ liệu", "warning");
+      showInfo(t("common.error"), t("settings.error_db_connection"), "warning");
     }
   };
 
@@ -322,12 +344,12 @@ export default function SettingsScreen() {
       >
         <View className="px-6 pt-[60px] mb-8">
           <Text className={`${textColor} text-3xl font-black tracking-tight`}>
-            Trung tâm
+            {t("settings.title")}
           </Text>
           <Text
             className={`${subTextColor} text-xs font-bold uppercase tracking-[4px]`}
           >
-            Hệ thống & Tùy chỉnh
+            {t("settings.system_section")}
           </Text>
         </View>
 
@@ -340,6 +362,7 @@ export default function SettingsScreen() {
               if (action === "gold") setGoldModalVisible(true);
               else if (action === "export" || action === "backup")
                 router.push("/data-management");
+              else if (action === "language") router.push("/language-settings");
               else if (action === "theme") setThemeModalVisible(true);
               else if (action === "reports") router.push("/reports" as any);
               else if (action === "notify") setNotifyModalVisible(true);
@@ -382,7 +405,7 @@ export default function SettingsScreen() {
             <Text
               className={`${subTextColor} text-[10px] font-black tracking-widest uppercase`}
             >
-              Nâng cao
+              {t("settings.advanced_section")}
             </Text>
           </View>
 
@@ -393,8 +416,8 @@ export default function SettingsScreen() {
           >
             <SettingsListItem
               icon={Database}
-              title="Quản lý dữ liệu"
-              subtitle={`Dung lượng hiện tại: ${dbSize}`}
+              title={t("settings.data_mgmt")}
+              subtitle={t("settings.current_size", { size: dbSize })}
               color="#10B981"
               onPress={() => router.push("/data-management")}
               isLight={isLight}
@@ -406,8 +429,8 @@ export default function SettingsScreen() {
             />
             <SettingsListItem
               icon={TrendingUp}
-              title="Quản lý danh mục"
-              subtitle="Chỉnh sửa phân loại thu chi"
+              title={t("settings.cat_mgmt")}
+              subtitle={t("settings.cat_mgmt_desc")}
               color="#F59E0B"
               onPress={() => router.push("/categories")}
               isLight={isLight}
@@ -419,8 +442,8 @@ export default function SettingsScreen() {
             />
             <SettingsListItem
               icon={RefreshCw}
-              title="Giao dịch định kỳ"
-              subtitle="Quản lý Subscriptions & Hóa đơn"
+              title={t("settings.recurring_mgmt")}
+              subtitle={t("settings.recurring_mgmt_desc")}
               color="#3B82F6"
               onPress={() => router.push("/recurring")}
               isLight={isLight}
@@ -432,8 +455,8 @@ export default function SettingsScreen() {
             />
             <SettingsListItem
               icon={Users}
-              title="Ví dùng chung"
-              subtitle="Cộng tác quản lý tài chính"
+              title={t("settings.shared_wallets")}
+              subtitle={t("settings.shared_wallets_desc")}
               color="#A855F7"
               onPress={() => router.push("/wallets")}
               isLight={isLight}
@@ -449,7 +472,7 @@ export default function SettingsScreen() {
             <Text
               className={`${subTextColor} text-[10px] font-black tracking-widest uppercase`}
             >
-              Bảo mật
+              {t("settings.security_section")}
             </Text>
           </View>
           <GlassCard
@@ -459,8 +482,12 @@ export default function SettingsScreen() {
           >
             <SettingsListItem
               icon={Lock}
-              title="Mã PIN bảo mật"
-              subtitle={isPinEnabled ? "Đang bật" : "Đang tắt"}
+              title={t("settings.pin_code")}
+              subtitle={
+                isPinEnabled
+                  ? t("settings.pin_enabled")
+                  : t("settings.pin_disabled")
+              }
               color="#10B981"
               isLight={isLight}
               text={text}
@@ -474,6 +501,10 @@ export default function SettingsScreen() {
                       setPinModalVisible(true);
                     } else {
                       await setPinEnabled(false);
+                      // Nếu tắt PIN thì tắt luôn sinh trắc học
+                      if (isBiometricEnabled) {
+                        await setBiometricEnabled(false);
+                      }
                     }
                   }}
                   trackColor={{ false: "#334155", true: "#10B981" }}
@@ -488,7 +519,7 @@ export default function SettingsScreen() {
                 />
                 <SettingsListItem
                   icon={ShieldCheck}
-                  title="Thay đổi mã PIN"
+                  title={t("settings.change_pin")}
                   color="#6366F1"
                   onPress={() => {
                     setPinMode("set");
@@ -498,6 +529,45 @@ export default function SettingsScreen() {
                   text={text}
                   subText={subText}
                 />
+                {isBiometricSupported && (
+                  <>
+                    <View
+                      className={`h-[1px] ${isLight ? "bg-black/5" : "bg-white/5"} mx-4`}
+                    />
+                    <SettingsListItem
+                      icon={ShieldCheck}
+                      title={t("settings.use_biometric")}
+                      subtitle={t("settings.biometric_types")}
+                      color="#8B5CF6"
+                      isLight={isLight}
+                      text={text}
+                      subText={subText}
+                      rightElement={
+                        <Switch
+                          value={isBiometricEnabled}
+                          onValueChange={async (value) => {
+                            if (value) {
+                              // Yêu cầu xác thực trước khi bật
+                              const success = await authenticateBiometric();
+                              if (success) {
+                                await setBiometricEnabled(true);
+                                showInfo(
+                                  t("common.success"),
+                                  t("settings.success_biometric"),
+                                  "success",
+                                );
+                              }
+                            } else {
+                              await setBiometricEnabled(false);
+                            }
+                          }}
+                          trackColor={{ false: "#334155", true: "#8B5CF6" }}
+                          thumbColor="#FFFFFF"
+                        />
+                      }
+                    />
+                  </>
+                )}
               </>
             )}
           </GlassCard>
@@ -510,7 +580,7 @@ export default function SettingsScreen() {
             <Text
               className={`${subTextColor} text-[10px] font-black tracking-widest uppercase`}
             >
-              Hệ thống
+              {t("settings.system_section")}
             </Text>
           </View>
 
@@ -521,13 +591,13 @@ export default function SettingsScreen() {
           >
             <SettingsListItem
               icon={Share2}
-              title="Chia sẻ ứng dụng"
-              subtitle="Mời bạn bè sử dụng Wally"
+              title={t("settings.share_app")}
+              subtitle={t("settings.share_app_desc")}
               color="#EC4899"
               onPress={() =>
                 showInfo(
-                  "Chia sẻ",
-                  "Cảm ơn bạn đã tin tưởng và chia sẻ Wally với mọi người!",
+                  t("settings.share_title"),
+                  t("settings.share_message"),
                   "success",
                 )
               }
@@ -540,8 +610,8 @@ export default function SettingsScreen() {
             />
             <SettingsListItem
               icon={Info}
-              title="Thông tin về ứng dụng"
-              subtitle="Khám phá tất cả tính năng của ứng dụng"
+              title={t("settings.about")}
+              subtitle={t("settings.about_desc")}
               color="#5B7FFF"
               onPress={() => {
                 Haptics.selectionAsync();
@@ -624,7 +694,7 @@ export default function SettingsScreen() {
         onConfirm={() => setInfoDialog({ ...infoDialog, visible: false })}
         title={infoDialog.title}
         description={infoDialog.description}
-        confirmLabel="Đã hiểu"
+        confirmLabel={t("settings.understood")}
         hideCancel={true}
         isDanger={infoDialog.type === "warning"}
         icon={
@@ -647,7 +717,11 @@ export default function SettingsScreen() {
             if (pinMode === "set" && pin) {
               await savePin(pin);
               await setPinEnabled(true);
-              showInfo("Thành công", "Đã thiết lập mã PIN bảo mật", "success");
+              showInfo(
+                t("common.success"),
+                t("settings.success_pin_set"),
+                "success",
+              );
             }
             setPinModalVisible(false);
           }}

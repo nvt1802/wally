@@ -10,6 +10,7 @@ import {
 } from "react-native";
 import { BlurView } from "expo-blur";
 import { X, CheckCircle2 } from "lucide-react-native";
+import { useTranslation } from "react-i18next";
 import { APP_THEMES, getAppBackground } from "@/utils/theme";
 import * as Haptics from "expo-haptics";
 
@@ -39,6 +40,7 @@ export const ThemeModal: React.FC<ThemeModalProps> = ({
   pan,
   themeProps,
 }) => {
+  const { t } = useTranslation();
   const { textColor, iconColor, isLight, borderColor, overlayClass, background } =
     themeProps;
 
@@ -74,7 +76,7 @@ export const ThemeModal: React.FC<ThemeModalProps> = ({
           </View>
           <View className="flex-row justify-between items-center mb-8">
             <Text className={`${textColor} text-2xl font-black`}>
-              Chọn chủ đề
+              {t("settings.choose_theme")}
             </Text>
             <TouchableOpacity
               onPress={onClose}
@@ -100,7 +102,7 @@ export const ThemeModal: React.FC<ThemeModalProps> = ({
                 >
                   <View className="bg-black/40 px-2 py-1 rounded-lg self-start">
                     <Text className="text-white text-[10px] font-black uppercase tracking-widest">
-                      {themeKey}
+                      {t(`settings.theme_${themeKey}`)}
                     </Text>
                   </View>
                   {appTheme === themeKey && (

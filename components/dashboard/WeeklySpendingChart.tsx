@@ -1,4 +1,4 @@
-import React from 'react';
+import { useTranslation } from 'react-i18next';
 import { View, Text, Dimensions } from 'react-native';
 import { BarChart } from 'react-native-chart-kit';
 import { GlassCard } from '../ui/GlassCard';
@@ -10,6 +10,7 @@ interface WeeklySpendingChartProps {
 }
 
 export function WeeklySpendingChart({ data, labels, isLight = false }: WeeklySpendingChartProps) {
+  const { t } = useTranslation();
   const screenWidth = Dimensions.get('window').width - 40;
 
   const chartData = {
@@ -44,7 +45,7 @@ export function WeeklySpendingChart({ data, labels, isLight = false }: WeeklySpe
 
   return (
     <GlassCard className="mb-6 p-4" intensity={isLight ? 70 : 40}>
-      <Text className={`${isLight ? 'text-slate-500' : 'text-white/40'} text-[10px] font-black uppercase tracking-widest mb-4`}>Chi tiêu hàng tuần</Text>
+      <Text className={`${isLight ? 'text-slate-500' : 'text-white/40'} text-[10px] font-black uppercase tracking-widest mb-4`}>{t('dashboard.weekly_spending')}</Text>
       <View className="items-center -ml-4">
         <BarChart
           data={chartData}

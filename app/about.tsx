@@ -14,6 +14,7 @@ import {
   ShieldCheck,
   Users,
 } from "lucide-react-native";
+import { useTranslation } from "react-i18next";
 import {
   Image,
   ImageBackground,
@@ -25,6 +26,7 @@ import {
 } from "react-native";
 
 export default function AboutScreen() {
+  const { t } = useTranslation();
   const router = useRouter();
   const { appTheme } = useSettingsStore();
   const { textColor, subTextColor, isLight } = useThemeColors();
@@ -52,12 +54,12 @@ export default function AboutScreen() {
               <Text
                 className={`${textColor} text-3xl font-black tracking-tight`}
               >
-                Thông tin
+                {t("about.title")}
               </Text>
               <Text
                 className={`${subTextColor} text-[9px] font-black uppercase tracking-[2px]`}
               >
-                Về ứng dụng
+                {t("about.subtitle")}
               </Text>
             </View>
           </View>
@@ -97,68 +99,6 @@ export default function AboutScreen() {
             </View>
           </View>
 
-          {/* What's New Section */}
-          <View className="mb-4 flex-row items-center gap-2 ml-1">
-            <View className="w-1.5 h-1.5 rounded-full bg-amber-500" />
-            <Text
-              className={`${subTextColor} text-[10px] font-black uppercase tracking-widest`}
-            >
-              Có gì mới trong v{appVersion}
-            </Text>
-          </View>
-
-          <GlassCard
-            intensity={isLight ? 60 : 25}
-            className="p-6 mb-8 border border-amber-500/20"
-            borderRadius={32}
-          >
-            <View className="gap-6">
-              <View className="flex-row gap-4 items-start">
-                <View className="w-10 h-10 rounded-2xl bg-indigo-500/20 items-center justify-center">
-                  <Scan size={18} color="#6366F1" />
-                </View>
-                <View className="flex-1">
-                  <Text className={`${textColor} text-sm font-black`}>
-                    Quét hóa đơn AI
-                  </Text>
-                  <Text className={`${subTextColor} text-[11px] leading-4`}>
-                    Trích xuất thông tin tự động từ ảnh chụp hóa đơn cực nhanh
-                    và chính xác với Gemini AI.
-                  </Text>
-                </View>
-              </View>
-
-              <View className="flex-row gap-4 items-start">
-                <View className="w-10 h-10 rounded-2xl bg-purple-500/20 items-center justify-center">
-                  <Users size={18} color="#A855F7" />
-                </View>
-                <View className="flex-1">
-                  <Text className={`${textColor} text-sm font-black`}>
-                    Ví dùng chung
-                  </Text>
-                  <Text className={`${subTextColor} text-[11px] leading-4`}>
-                    Cùng gia đình và người thân quản lý tài chính chung với tính
-                    năng đồng bộ thời gian thực.
-                  </Text>
-                </View>
-              </View>
-
-              <View className="flex-row gap-4 items-start">
-                <View className="w-10 h-10 rounded-2xl bg-blue-500/20 items-center justify-center">
-                  <RefreshCw size={18} color="#3B82F6" />
-                </View>
-                <View className="flex-1">
-                  <Text className={`${textColor} text-sm font-black`}>
-                    Giao dịch định kỳ
-                  </Text>
-                  <Text className={`${subTextColor} text-[11px] leading-4`}>
-                    Tự động hóa các hóa đơn, subscriptions hàng tháng một cách
-                    chính xác và tiện lợi.
-                  </Text>
-                </View>
-              </View>
-            </View>
-          </GlassCard>
 
           {/* Description */}
           <GlassCard
@@ -166,15 +106,12 @@ export default function AboutScreen() {
             className="p-6 mb-8"
             borderRadius={32}
           >
-            <Text className={`${textColor} text-base font-bold mb-3`}>
-              Về dự án
-            </Text>
-            <Text className={`${subTextColor} text-sm leading-6`}>
-              Wally là một trợ lý tài chính cá nhân hiện đại, được thiết kế để
-              giúp bạn làm chủ dòng tiền một cách thông minh và hiệu quả nhất.
-              Với sự kết hợp giữa thiết kế Glassmorphism sang trọng và sức mạnh
-              của trí tuệ nhân tạo (AI).
-            </Text>
+              <Text className={`${textColor} text-base font-bold mb-3`}>
+                {t("about.about_project_title")}
+              </Text>
+              <Text className={`${subTextColor} text-sm leading-6`}>
+                {t("about.about_project_desc")}
+              </Text>
           </GlassCard>
 
           {/* Core Features */}
@@ -183,7 +120,7 @@ export default function AboutScreen() {
             <Text
               className={`${subTextColor} text-[10px] font-black uppercase tracking-widest`}
             >
-              Tính năng nổi bật
+              {t("about.top_features")}
             </Text>
           </View>
 
@@ -201,7 +138,7 @@ export default function AboutScreen() {
             <Text
               className={`${subTextColor} text-[10px] font-black uppercase tracking-widest`}
             >
-              Bảo mật & Quyền riêng tư
+              {t("about.security_title")}
             </Text>
           </View>
 
@@ -215,11 +152,10 @@ export default function AboutScreen() {
             </View>
             <View className="flex-1">
               <Text className={`${textColor} text-sm font-black`}>
-                Dữ liệu là của bạn
+                {t("about.data_ownership_title")}
               </Text>
               <Text className={`${subTextColor} text-[11px] mt-1`}>
-                Wally ưu tiên lưu trữ dữ liệu offline và hỗ trợ sao lưu cloud cá
-                nhân. Chúng tôi không bao giờ bán dữ liệu của bạn.
+                {t("about.data_ownership_desc")}
               </Text>
             </View>
           </GlassCard>
@@ -230,7 +166,7 @@ export default function AboutScreen() {
             <Text
               className={`${subTextColor} text-[10px] font-black uppercase tracking-widest`}
             >
-              Kết nối với chúng tôi
+              {t("about.connect_with_us")}
             </Text>
           </View>
 
@@ -256,11 +192,11 @@ export default function AboutScreen() {
           <View className="items-center pb-12">
             <View className="flex-row items-center gap-1">
               <Text className={`${subTextColor} text-[10px] font-bold`}>
-                Made with
+                {t("about.footer_made_with")}
               </Text>
               <Heart size={10} color="#EF4444" fill="#EF4444" />
               <Text className={`${subTextColor} text-[10px] font-bold`}>
-                for everyone
+                {t("about.footer_for_everyone")}
               </Text>
             </View>
             <Text className={`${subTextColor} text-[9px] mt-1 opacity-50`}>

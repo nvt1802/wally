@@ -2,6 +2,7 @@ import { GlassCard } from "@/components/ui/GlassCard";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import { Bell, RefreshCw, X } from "lucide-react-native";
 import React from "react";
+import { useTranslation } from "react-i18next";
 import {
   Animated,
   Modal,
@@ -52,6 +53,7 @@ export const NotifyModal: React.FC<NotifyModalProps> = ({
   pan,
   themeProps,
 }) => {
+  const { t } = useTranslation();
   const { isLight, borderColor, overlayClass, background, text, subText } =
     themeProps;
 
@@ -78,7 +80,7 @@ export const NotifyModal: React.FC<NotifyModalProps> = ({
 
           <View className="flex-row justify-between items-center mb-8">
             <Text style={{ color: "#FFFFFF" }} className="text-2xl font-black">
-              Thông báo
+              {t("settings.notify")}
             </Text>
             <TouchableOpacity
               onPress={onClose}
@@ -91,10 +93,12 @@ export const NotifyModal: React.FC<NotifyModalProps> = ({
           <GlassCard className="p-1 mb-6" intensity={40} borderRadius={24}>
             <SettingsListItem
               icon={Bell}
-              title="Nhắc nhở hằng ngày"
+              title={t("settings.daily_reminder")}
               titleColor="#FFFFFF"
               subtitle={
-                notificationEnabled ? `Bật lúc ${notificationTime}` : "Đang tắt"
+                notificationEnabled 
+                  ? t("settings.reminder_on", { time: notificationTime }) 
+                  : t("settings.reminder_off")
               }
               subtitleColor="rgba(255,255,255,0.6)"
               color="#A855F7"
@@ -123,9 +127,9 @@ export const NotifyModal: React.FC<NotifyModalProps> = ({
                 <View className="h-[1px] bg-white/10 mx-4" />
                 <SettingsListItem
                   icon={RefreshCw}
-                  title="Thay đổi giờ nhắc"
+                  title={t("settings.change_reminder_time")}
                   titleColor="#FFFFFF"
-                  subtitle={`Hiện tại: ${notificationTime}`}
+                  subtitle={t("settings.current_time", { time: notificationTime })}
                   subtitleColor="rgba(255,255,255,0.6)"
                   color="#A855F7"
                   onPress={() => onShowTimePicker(true)}

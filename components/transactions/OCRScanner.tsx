@@ -6,6 +6,7 @@ import * as ImageManipulator from "expo-image-manipulator";
 import { Camera, Image as ImageIcon, X, Zap, AlertCircle } from "lucide-react-native";
 import React, { useRef, useState } from "react";
 import { Dialog } from "../ui/Dialog";
+import { useTranslation } from "react-i18next";
 import {
   ActivityIndicator,
   Dimensions,
@@ -57,6 +58,8 @@ export const OCRScanner: React.FC<OCRScannerProps> = ({
     opacity: isScanning ? 1 : 0,
   }));
 
+  const { t } = useTranslation();
+
   if (!permission) return <View />;
   if (!permission.granted) {
     return (
@@ -65,13 +68,13 @@ export const OCRScanner: React.FC<OCRScannerProps> = ({
         className="bg-slate-900 items-center justify-center p-10"
       >
         <Text className="text-white text-center mb-6 font-bold">
-          Wally cần quyền truy cập camera để quét hóa đơn
+          {t("ocr.camera_permission_title")}
         </Text>
         <TouchableOpacity
           onPress={requestPermission}
           className="bg-blue-500 px-6 py-3 rounded-full"
         >
-          <Text className="text-white font-black">CẤP QUYỀN CAMERA</Text>
+          <Text className="text-white font-black">{t("ocr.camera_permission_btn")}</Text>
         </TouchableOpacity>
       </View>
     );
@@ -109,8 +112,8 @@ export const OCRScanner: React.FC<OCRScannerProps> = ({
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
       
       const msg = error.message?.includes("Cloud Vision API") 
-        ? "Dịch vụ Cloud Vision API chưa được kích hoạt. Vui lòng kiểm tra lại cấu hình Google Cloud của bạn."
-        : "Không thể nhận diện hóa đơn. Vui lòng đảm bảo hình ảnh rõ nét và thử lại!";
+        ? t("ocr.error_config")
+        : t("ocr.error_unrecognized");
         
       setErrorMsg(msg);
       setShowError(true);
@@ -135,7 +138,7 @@ export const OCRScanner: React.FC<OCRScannerProps> = ({
           </TouchableOpacity>
           <View className="bg-black/40 px-4 py-2 rounded-full border border-white/10">
             <Text className="text-white font-black text-xs uppercase tracking-widest">
-              Quét Hóa Đơn AI
+              {t("ocr.scan_title")}
             </Text>
           </View>
           <View className="w-10" />
@@ -147,7 +150,7 @@ export const OCRScanner: React.FC<OCRScannerProps> = ({
             <Animated.View style={[styles.scanLine, animatedLineStyle]} />
           </View>
           <Text className="text-white/60 text-center mt-6 font-bold text-xs">
-            Chụp ảnh hóa đơn trong khung để quét
+            {t("ocr.scan_hint")}
           </Text>
         </View>
 
@@ -184,8 +187,8 @@ export const OCRScanner: React.FC<OCRScannerProps> = ({
           <View style={[StyleSheet.absoluteFill, styles.processingOverlay]} className="items-center justify-center">
             <BlurView intensity={80} tint="dark" style={StyleSheet.absoluteFill} />
             <ActivityIndicator size="large" color="#3B82F6" />
-            <Text className="text-white mt-4 font-black text-lg">ĐANG PHÂN TÍCH...</Text>
-            <Text className="text-white/60 mt-2 text-sm">Wally đang trích xuất dữ liệu từ hóa đơn</Text>
+            <Text className="text-white mt-4 font-black text-lg">{t("ocr.analyzing")}</Text>
+            <Text className="text-white/60 mt-2 text-sm">{t("ocr.analyzing_desc")}</Text>
           </View>
         )}
 
@@ -194,9 +197,9 @@ export const OCRScanner: React.FC<OCRScannerProps> = ({
           visible={showError}
           onClose={() => setShowError(false)}
           onConfirm={() => setShowError(false)}
-          title="Thông báo lỗi"
+          title={t("ocr.error_title")}
           description={errorMsg}
-          confirmLabel="Đã hiểu"
+          confirmLabel={t("ocr.understood")}
           isDanger={true}
           icon={AlertCircle}
           hideCancel={true}

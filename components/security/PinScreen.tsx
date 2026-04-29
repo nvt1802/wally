@@ -18,6 +18,7 @@ interface PinScreenProps {
   onSuccess?: (pin?: string) => void;
   onCancel?: () => void;
   title?: string;
+  disableAutoBiometric?: boolean;
 }
 
 export const PinScreen: React.FC<PinScreenProps> = ({
@@ -25,16 +26,35 @@ export const PinScreen: React.FC<PinScreenProps> = ({
   onSuccess,
   onCancel,
   title: customTitle,
+  disableAutoBiometric = false,
 }) => {
   const [pin, setPin] = useState("");
   const [confirmPin, setConfirmPin] = useState("");
   const [step, setStep] = useState<"enter" | "confirm">("enter");
   const [error, setError] = useState(false);
-  const { verifyPin, setUnlocked } = useSecurityStore();
+  const { 
+    verifyPin, 
+    setUnlocked, 
+    isBiometricEnabled, 
+    isBiometricSupported,
+    authenticateBiometric 
+  } = useSecurityStore();
+
+  const handleBiometric = React.useCallback(async () => {
+    const success = await authenticateBiometric();
+    if (success) {
+      onSuccess?.();
+    }
+  }, [authenticateBiometric, onSuccess]);
 
   useEffect(() => {
     if (mode === "set") setStep("enter");
-  }, [mode]);
+    
+    // Tự động gọi sinh trắc học nếu đang ở chế độ verify và đã bật, và không bị disable
+    if (mode === "verify" && isBiometricEnabled && isBiometricSupported && !disableAutoBiometric) {
+      handleBiometric();
+    }
+  }, [mode, isBiometricEnabled, isBiometricSupported, disableAutoBiometric, handleBiometric]);
 
   const handlePress = async (num: string) => {
     if (pin.length >= 4) return;
@@ -118,10 +138,26 @@ export const PinScreen: React.FC<PinScreenProps> = ({
       </View>
 
       <View style={styles.keypad}>
-        {[1, 2, 3, 4, 5, 6, 7, 8, 9, "empty", 0, "delete"].map(
+        {[1, 2, 3, 4, 5, 6, 7, 8, 9, "biometric", 0, "delete"].map(
           (item, index) => {
-            if (item === "empty")
+            if (item === "biometric") {
+              if (mode === "verify" && isBiometricSupported && isBiometricEnabled) {
+                return (
+                  <TouchableOpacity
+                    key={index}
+                    style={styles.key}
+                    onPress={handleBiometric}
+                  >
+                    <Ionicons
+                      name="finger-print"
+                      size={32}
+                      color="#10B981"
+                    />
+                  </TouchableOpacity>
+                );
+              }
               return <View key={index} style={styles.key} />;
+            }
             if (item === "delete") {
               return (
                 <TouchableOpacity

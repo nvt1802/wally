@@ -23,6 +23,7 @@ import {
   Plus,
   Wallet,
 } from "lucide-react-native";
+import { useTranslation } from "react-i18next";
 import React, { useEffect, useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import {
@@ -35,8 +36,8 @@ import {
 } from "react-native";
 import * as z from "zod";
 
-const accountSchema = z.object({
-  name: z.string().min(1, "Vui lòng nhập tên tài khoản"),
+const getAccountSchema = (t: any) => z.object({
+  name: z.string().min(1, t("accounts.error_name_required")),
   type: z.enum(["cash", "bank", "e-wallet", "savings", "investment"]),
   initialBalance: z.union([z.string(), z.number()]).optional(),
   color: z.string().min(1),
@@ -69,7 +70,7 @@ export default function AccountsScreen() {
   const { goals, fetchGoals } = useGoalStore();
   const { showToast } = useToastStore();
   const { goldPrice, appTheme, fetchSettings } = useSettingsStore();
-
+  const { t } = useTranslation();
   const { textColor, subTextColor, isLight } = useThemeColors();
   const [modalVisible, setModalVisible] = useState(false);
   const [deleteModalVisible, setDeleteModalVisible] = useState(false);
@@ -99,7 +100,7 @@ export default function AccountsScreen() {
     watch,
     formState: { errors },
   } = useForm<AccountFormData>({
-    resolver: zodResolver(accountSchema),
+    resolver: zodResolver(getAccountSchema(t)),
     defaultValues: {
       name: "",
       type: "bank",
@@ -113,7 +114,7 @@ export default function AccountsScreen() {
       sourceAccountId: "",
       assetQuantity: "",
       assetPurchasePrice: "",
-      assetUnit: "Chỉ",
+      assetUnit: t("accounts.asset_unit_gold"),
       assetType: "gold",
       assetPurchaseDate: new Date().toISOString().split("T")[0],
       receivingAccountId: "",
@@ -136,7 +137,7 @@ export default function AccountsScreen() {
       sourceAccountId: "",
       assetQuantity: "",
       assetPurchasePrice: "",
-      assetUnit: "Chỉ",
+      assetUnit: t("accounts.asset_unit_gold"),
       assetType: "gold",
       assetPurchaseDate: new Date().toISOString().split("T")[0],
       receivingAccountId: "",
@@ -160,7 +161,7 @@ export default function AccountsScreen() {
       sourceAccountId: "",
       assetQuantity: "",
       assetPurchasePrice: "",
-      assetUnit: "Chỉ",
+      assetUnit: t("accounts.asset_unit_gold"),
       assetType: "gold",
       assetPurchaseDate: new Date().toISOString().split("T")[0],
       receivingAccountId: "",
@@ -186,11 +187,12 @@ export default function AccountsScreen() {
       sourceAccountId: account.sourceAccountId || "",
       assetQuantity: account.assetQuantity?.toString() || "",
       assetPurchasePrice: account.assetPurchasePrice?.toString() || "",
-      assetUnit: account.assetUnit || "Chỉ",
+      assetUnit: account.assetUnit || t("accounts.asset_unit_gold"),
       assetType: account.assetType || "gold",
       assetPurchaseDate:
         account.assetPurchaseDate || new Date().toISOString().split("T")[0],
       receivingAccountId: account.receivingAccountId || "",
+      assetUnit: account.assetUnit || t("accounts.asset_unit_gold"),
     });
     setModalVisible(true);
   };
@@ -248,21 +250,21 @@ export default function AccountsScreen() {
 
       if (editingAccount) {
         await updateAccount(editingAccount.id, accountData);
-        showToast("Đã cập nhật tài khoản thành công");
+        showToast(t("accounts.success_update"));
       } else {
         await addAccount(accountData);
-        showToast("Đã thêm tài khoản mới");
+        showToast(t("accounts.success_add"));
       }
       setModalVisible(false);
     } catch (error: any) {
       console.error("Submit error:", error);
-      showToast(`Lỗi: ${error.message || "Không thể lưu tài khoản"}`, "error");
+      showToast(`${t("accounts.error_save")}: ${error.message || ""}`, "error");
     }
   };
 
   const onFormError = (errors: any) => {
     console.log("Form validation errors:", errors);
-    showToast("Vui lòng kiểm tra lại các trường thông tin", "error");
+    showToast(t("accounts.validation_error"), "error");
   };
 
   const [isDeleting, setIsDeleting] = useState(false);
@@ -275,10 +277,10 @@ export default function AccountsScreen() {
       await deleteAccount(editingAccount.id);
       setDeleteModalVisible(false);
       setModalVisible(false);
-      showToast("Đã xóa tài khoản thành công", "info");
+      showToast(t("accounts.success_delete"), "info");
     } catch (error) {
       console.error("Delete error:", error);
-      showToast("Lỗi: Không thể xóa tài khoản", "error");
+      showToast(t("accounts.error_delete"), "error");
     } finally {
       setIsDeleting(false);
     }
@@ -286,7 +288,7 @@ export default function AccountsScreen() {
 
   const handleSettle = async () => {
     if (!editingAccount || !settleAmount) {
-      showToast("Vui lòng nhập số tiền nhận về", "error");
+      showToast(t("accounts.settle_input_error"), "error");
       return;
     }
     try {
@@ -294,10 +296,10 @@ export default function AccountsScreen() {
       setSettleModalVisible(false);
       setModalVisible(false);
       setSettleAmount("");
-      showToast("Đã tất toán sổ tiết kiệm thành công", "info");
+      showToast(t("accounts.success_settle"), "info");
     } catch (error) {
       console.error("Settle error:", error);
-      showToast("Lỗi khi tất toán sổ", "error");
+      showToast(t("accounts.error_settle"), "error");
     }
   };
 
@@ -378,12 +380,12 @@ export default function AccountsScreen() {
         <View className="flex-row justify-between items-center mb-8">
           <View>
             <Text className={`${textColor} text-3xl font-black tracking-tight`}>
-              Tài khoản
+              {t("accounts.title")}
             </Text>
             <Text
               className={`${subTextColor} text-[10px] font-black uppercase tracking-[2px]`}
             >
-              Danh sách tài sản
+              {t("accounts.subtitle")}
             </Text>
           </View>
         </View>
@@ -414,7 +416,7 @@ export default function AccountsScreen() {
               <Text
                 className={`${subTextColor} text-[10px] font-black tracking-widest uppercase`}
               >
-                Tài khoản tiêu dùng
+                {t("accounts.consumer_section")}
               </Text>
               {expandedGroups["consumer"] ? (
                 <ChevronUp
@@ -449,10 +451,10 @@ export default function AccountsScreen() {
                     </View>
                     <View>
                       <Text className={`${textColor} text-base font-bold`}>
-                        Ví, Ngân hàng...
+                        {t("accounts.placeholder_consumer")}
                       </Text>
                       <Text className={`${subTextColor} text-xs`}>
-                        Bấm để thêm tài khoản
+                        {t("accounts.placeholder_consumer_desc")}
                       </Text>
                     </View>
                   </View>
@@ -484,7 +486,7 @@ export default function AccountsScreen() {
               <Text
                 className={`${subTextColor} text-[10px] font-black tracking-widest uppercase`}
               >
-                Tài khoản tiết kiệm
+                {t("accounts.savings_section")}
               </Text>
               {expandedGroups["savings"] ? (
                 <ChevronUp
@@ -519,10 +521,10 @@ export default function AccountsScreen() {
                     </View>
                     <View>
                       <Text className={`${textColor} text-base font-bold`}>
-                        Sổ tiết kiệm
+                        {t("accounts.placeholder_savings")}
                       </Text>
                       <Text className={`${subTextColor} text-xs`}>
-                        Bấm để thêm sổ tiết kiệm
+                        {t("accounts.placeholder_savings_desc")}
                       </Text>
                     </View>
                   </View>
@@ -547,7 +549,7 @@ export default function AccountsScreen() {
               <Text
                 className={`${subTextColor} text-[10px] font-black tracking-widest uppercase`}
               >
-                Tài sản tích lũy
+                {t("accounts.investment_section")}
               </Text>
             </View>
             <TouchableOpacity
@@ -569,10 +571,10 @@ export default function AccountsScreen() {
                   </View>
                   <View>
                     <Text className={`${textColor} text-base font-bold`}>
-                      Vàng, Chứng khoán...
+                      {t("accounts.placeholder_investment")}
                     </Text>
                     <Text className={`${subTextColor} text-xs`}>
-                      Bấm để thêm tài sản
+                      {t("accounts.placeholder_investment_desc")}
                     </Text>
                   </View>
                 </View>
@@ -601,7 +603,7 @@ export default function AccountsScreen() {
           setModalVisible(false);
           setDeleteModalVisible(false);
         }}
-        title={editingAccount ? "Chỉnh sửa tài khoản" : "Thêm tài khoản mới"}
+        title={editingAccount ? t("accounts.edit_account") : t("accounts.add_account")}
       >
         <AccountForm
           form={
@@ -639,17 +641,13 @@ export default function AccountsScreen() {
         visible={deleteModalVisible}
         onClose={() => setDeleteModalVisible(false)}
         onConfirm={handleDelete}
-        title="Xác nhận xóa?"
+        title={t("accounts.delete_confirm_title")}
         description={
           <Text className={`${subTextColor} text-sm text-center leading-5`}>
-            Tất cả dữ liệu giao dịch liên quan đến tài khoản{" "}
-            <Text className={`${textColor} font-bold`}>
-              {editingAccount?.name}
-            </Text>{" "}
-            sẽ bị xóa vĩnh viễn. Hành động này không thể hoàn tác.
+            {t("accounts.delete_confirm_desc", { name: editingAccount?.name })}
           </Text>
         }
-        confirmLabel={isDeleting ? "Đang xóa..." : "Xác nhận xóa"}
+        confirmLabel={isDeleting ? t("accounts.deleting") : t("accounts.confirm_delete")}
         isLoading={isDeleting}
       />
     </ImageBackground>

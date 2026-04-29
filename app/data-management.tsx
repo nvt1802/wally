@@ -19,6 +19,7 @@ import {
   Trash2,
   Upload,
 } from "lucide-react-native";
+import { useTranslation } from "react-i18next";
 import { useEffect, useState } from "react";
 import {
   Alert,
@@ -31,6 +32,7 @@ import {
 } from "react-native";
 
 export default function DataManagementScreen() {
+  const { t } = useTranslation();
   const router = useRouter();
   const { appTheme, fetchSettings } = useSettingsStore();
   const { textColor, subTextColor, isLight } = useThemeColors();
@@ -69,9 +71,9 @@ export default function DataManagementScreen() {
       setIsExporting(true);
       await DataService.exportTransactionsToCSV();
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      Alert.alert("Thành công", "Đã xuất báo cáo CSV thành công.");
+      Alert.alert(t("common.success"), t("data.success_export"));
     } catch (error: any) {
-      Alert.alert("Lỗi", error.message || "Không thể xuất file");
+      Alert.alert(t("common.error"), error.message || t("data.error_export"));
     } finally {
       setIsExporting(false);
     }
@@ -82,9 +84,9 @@ export default function DataManagementScreen() {
       setIsBackingUp(true);
       await DataService.backupDatabase();
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      Alert.alert("Thành công", "Đã sao lưu cơ sở dữ liệu thành công.");
+      Alert.alert(t("common.success"), t("data.success_backup"));
     } catch (error: any) {
-      Alert.alert("Lỗi", error.message || "Không thể sao lưu");
+      Alert.alert(t("common.error"), error.message || t("data.error_backup"));
     } finally {
       setIsBackingUp(false);
     }
@@ -97,14 +99,14 @@ export default function DataManagementScreen() {
       if (success) {
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
         Alert.alert(
-          "Thành công",
-          "Đã khôi phục dữ liệu. Ứng dụng sẽ tự động cập nhật.",
+          t("common.success"),
+          t("data.success_restore"),
           [{ text: "OK", onPress: () => fetchSettings() }],
         );
         getDbSize();
       }
     } catch (error: any) {
-      Alert.alert("Lỗi", error.message || "Không thể khôi phục");
+      Alert.alert(t("common.error"), error.message || t("data.error_restore"));
     } finally {
       setIsRestoring(false);
     }
@@ -119,12 +121,12 @@ export default function DataManagementScreen() {
       await seedData();
       setResetModalVisible(false);
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      Alert.alert("Thành công", "Toàn bộ dữ liệu đã được làm mới.");
+      Alert.alert(t("common.success"), t("data.success_clear"));
       getDbSize();
       fetchSettings();
     } catch (error) {
       console.error("Error resetting data:", error);
-      Alert.alert("Lỗi", "Không thể xóa dữ liệu vào lúc này");
+      Alert.alert(t("common.error"), t("data.error_clear"));
     }
   };
 
@@ -149,12 +151,12 @@ export default function DataManagementScreen() {
               <Text
                 className={`${textColor} text-3xl font-black tracking-tight`}
               >
-                Dữ liệu
+                {t("data.title")}
               </Text>
               <Text
                 className={`${subTextColor} text-[9px] font-black uppercase tracking-[2px]`}
               >
-                Quản lý hệ thống
+                {t("data.subtitle")}
               </Text>
             </View>
           </View>
@@ -171,7 +173,7 @@ export default function DataManagementScreen() {
               <Text
                 className={`${subTextColor} text-[10px] font-black uppercase tracking-widest`}
               >
-                Lưu trữ hiện tại
+                {t("data.current_storage")}
               </Text>
             </View>
 
@@ -186,10 +188,10 @@ export default function DataManagementScreen() {
                 </View>
                 <View className="flex-1">
                   <Text className={`${textColor} font-black text-base`}>
-                    Cơ sở dữ liệu SQLite
+                    {t("data.db_title")}
                   </Text>
                   <Text className={`${subTextColor} text-xs mt-0.5`}>
-                    Giao dịch, danh mục & tài khoản
+                    {t("data.db_desc")}
                   </Text>
                 </View>
                 <View className="items-end">
@@ -211,7 +213,7 @@ export default function DataManagementScreen() {
               <Text
                 className={`${subTextColor} text-[10px] font-black uppercase tracking-widest`}
               >
-                Xuất & Sao lưu
+                {t("data.export_backup")}
               </Text>
             </View>
 
@@ -231,10 +233,10 @@ export default function DataManagementScreen() {
                   </View>
                   <View className="flex-1">
                     <Text className={`${textColor} font-bold text-base`}>
-                      Xuất báo cáo CSV
+                      {t("data.export_csv")}
                     </Text>
                     <Text className={`${subTextColor} text-xs mt-1`}>
-                      Dùng cho Excel, Google Sheets...
+                      {t("data.export_csv_desc")}
                     </Text>
                   </View>
                   {isExporting ? (
@@ -268,10 +270,10 @@ export default function DataManagementScreen() {
                       <Download size={24} color="#10B981" />
                     </View>
                     <Text className={`${textColor} font-bold text-sm`}>
-                      Sao lưu
+                      {t("data.backup")}
                     </Text>
                     <Text className={`${subTextColor} text-[10px] mt-0.5`}>
-                      Lưu file .db
+                      {t("data.backup_desc")}
                     </Text>
                   </GlassCard>
                 </TouchableOpacity>
@@ -291,10 +293,10 @@ export default function DataManagementScreen() {
                       <Upload size={24} color="#F59E0B" />
                     </View>
                     <Text className={`${textColor} font-bold text-sm`}>
-                      Khôi phục
+                      {t("data.restore")}
                     </Text>
                     <Text className={`${subTextColor} text-[10px] mt-0.5`}>
-                      Từ file .db
+                      {t("data.restore_desc")}
                     </Text>
                   </GlassCard>
                 </TouchableOpacity>
@@ -309,7 +311,7 @@ export default function DataManagementScreen() {
               <Text
                 className={`${subTextColor} text-[10px] font-black uppercase tracking-widest`}
               >
-                Khu vực nguy hiểm
+                {t("data.danger_zone")}
               </Text>
             </View>
 
@@ -327,10 +329,10 @@ export default function DataManagementScreen() {
                 </View>
                 <View className="flex-1">
                   <Text className="text-red-500 font-black text-base">
-                    Xóa toàn bộ dữ liệu
+                    {t("data.clear_all")}
                   </Text>
                   <Text className="text-red-500/60 text-xs mt-1">
-                    Xóa vĩnh viễn tất cả thông tin trên máy
+                    {t("data.clear_all_desc")}
                   </Text>
                 </View>
                 <ChevronRight size={20} color="#EF444430" />
@@ -346,9 +348,9 @@ export default function DataManagementScreen() {
           visible={resetModalVisible}
           onClose={() => setResetModalVisible(false)}
           onConfirm={handleResetData}
-          title="Xóa toàn bộ dữ liệu?"
-          description="Hành động này sẽ xóa vĩnh viễn tất cả giao dịch, danh mục và tài khoản của bạn. Bạn không thể hoàn tác thao tác này!"
-          confirmLabel="Xóa ngay"
+          title={t("data.clear_confirm_title")}
+          description={t("data.clear_confirm_desc")}
+          confirmLabel={t("data.clear_confirm_btn")}
           isDanger={true}
           icon={ShieldAlert}
         />

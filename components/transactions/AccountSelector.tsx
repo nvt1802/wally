@@ -1,4 +1,5 @@
 import React from "react";
+import { useTranslation } from "react-i18next";
 import { View, Text, TouchableOpacity } from "react-native";
 import { Controller, Control, FieldValues, Path } from "react-hook-form";
 import * as Haptics from "expo-haptics";
@@ -23,6 +24,7 @@ export const AccountSelector = <T extends FieldValues>({
   textColor,
   isLight,
 }: AccountSelectorProps<T>) => {
+  const { t } = useTranslation();
   return (
     <>
       {/* Source Account */}
@@ -32,7 +34,7 @@ export const AccountSelector = <T extends FieldValues>({
           <Text
             className={`${textColor} text-[10px] font-black uppercase tracking-wider`}
           >
-            {transactionType === "transfer" ? "Nguồn" : "Tài khoản"}
+            {transactionType === "transfer" ? t("transactions.source") : t("transactions.account")}
           </Text>
         </View>
 
@@ -95,7 +97,7 @@ export const AccountSelector = <T extends FieldValues>({
             <Text
               className={`${textColor} text-[10px] font-black uppercase tracking-wider`}
             >
-              Đến
+              {t("transactions.destination")}
             </Text>
           </View>
           <Controller

@@ -4,6 +4,7 @@ import * as Haptics from "expo-haptics";
 import { Trash2 } from "lucide-react-native";
 import React, { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
+import { useTranslation } from "react-i18next";
 import { Alert, Platform, TouchableOpacity, View } from "react-native";
 import * as z from "zod";
 
@@ -21,19 +22,20 @@ import { useToastStore } from "@/store/useToastStore";
 import { useTransactionStore } from "@/store/useTransactionStore";
 import { isLightTheme } from "@/utils/theme";
 
-const schema = z.object({
-  type: z.enum(["income", "expense", "transfer"]),
-  amount: z.string().refine((val) => !isNaN(Number(val)) && Number(val) > 0, {
-    message: "Số tiền phải lớn hơn 0",
-  }),
-  accountId: z.string().min(1, "Vui lòng chọn tài khoản"),
-  toAccountId: z.string().optional(),
-  categoryId: z.string().optional(),
-  note: z.string().optional(),
-  date: z.string().min(1),
-});
+const getEditSchema = (t: any) =>
+  z.object({
+    type: z.enum(["income", "expense", "transfer"]),
+    amount: z.string().refine((val) => !isNaN(Number(val)) && Number(val) > 0, {
+      message: t("transactions.error_amount_zero"),
+    }),
+    accountId: z.string().min(1, t("transactions.error_no_account")),
+    toAccountId: z.string().optional(),
+    categoryId: z.string().optional(),
+    note: z.string().optional(),
+    date: z.string().min(1),
+  });
 
-type FormData = z.infer<typeof schema>;
+type FormData = z.infer<ReturnType<typeof getEditSchema>>;
 
 interface TransactionEditFormProps {
   transactionId: string;
@@ -48,6 +50,7 @@ export const TransactionEditForm: React.FC<TransactionEditFormProps> = ({
   onCancel,
   onDelete,
 }) => {
+  const { t } = useTranslation();
   const { updateTransaction, fetchTransactionById } = useTransactionStore();
   const { categories, fetchCategories } = useCategoryStore();
   const { fetchAccounts, accounts } = useAccountStore();
@@ -72,7 +75,7 @@ export const TransactionEditForm: React.FC<TransactionEditFormProps> = ({
     formState: { errors },
     watch,
   } = useForm<FormData>({
-    resolver: zodResolver(schema),
+    resolver: zodResolver(getEditSchema(t)),
     defaultValues: {
       type: "expense",
       amount: "",
@@ -116,12 +119,12 @@ export const TransactionEditForm: React.FC<TransactionEditFormProps> = ({
   const onSubmit = async (data: FormData) => {
     try {
       if (data.type !== "transfer" && !data.categoryId) {
-        Alert.alert("Lỗi", "Vui lòng chọn danh mục");
+        Alert.alert(t("common.error"), t("transactions.error_no_category"));
         return;
       }
 
       if (data.type === "transfer" && !data.toAccountId) {
-        Alert.alert("Lỗi", "Vui lòng chọn tài khoản nhận");
+        Alert.alert(t("common.error"), t("transactions.error_no_to_account"));
         return;
       }
 
@@ -135,12 +138,12 @@ export const TransactionEditForm: React.FC<TransactionEditFormProps> = ({
         date: data.date,
       });
 
-      showToast("Đã cập nhật giao dịch thành công");
+      showToast(t("transactions.success_update"));
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       if (onSuccess) onSuccess();
     } catch (error) {
       console.error(error);
-      Alert.alert("Lỗi", "Không thể lưu giao dịch. Vui lòng thử lại.");
+      Alert.alert(t("common.error"), t("transactions.error_save_transaction"));
     }
   };
 

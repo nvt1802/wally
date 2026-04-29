@@ -5,6 +5,7 @@ import { Users, UserPlus, Mail, Share2, Shield, X, Check } from 'lucide-react-na
 import { WalletService, WalletShare } from '@/services/WalletService';
 import * as Haptics from 'expo-haptics';
 import { useToastStore } from '@/store/useToastStore';
+import { useTranslation } from 'react-i18next';
 
 interface SharedWalletManagerProps {
   onClose: () => void;
@@ -12,6 +13,7 @@ interface SharedWalletManagerProps {
 }
 
 export const SharedWalletManager: React.FC<SharedWalletManagerProps> = ({ onClose, isLight }) => {
+  const { t } = useTranslation();
   const [email, setEmail] = useState('');
   const [loading, setLoading] = useState(false);
   const [shares, setShares] = useState<WalletShare[]>([]);
@@ -22,7 +24,7 @@ export const SharedWalletManager: React.FC<SharedWalletManagerProps> = ({ onClos
 
   const handleInvite = async () => {
     if (!email || !email.includes('@')) {
-      showToast('Vui lòng nhập email hợp lệ');
+      showToast(t('shared_wallet.error_invalid_email'));
       return;
     }
 
@@ -30,10 +32,10 @@ export const SharedWalletManager: React.FC<SharedWalletManagerProps> = ({ onClos
       setLoading(true);
       await WalletService.inviteMember(email);
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      showToast(`Đã gửi lời mời tới ${email}`);
+      showToast(t('shared_wallet.success_invite', { email }));
       setEmail('');
     } catch (error) {
-      showToast('Không thể gửi lời mời');
+      showToast(t('shared_wallet.error_invite'));
     } finally {
       setLoading(false);
     }
@@ -46,7 +48,7 @@ export const SharedWalletManager: React.FC<SharedWalletManagerProps> = ({ onClos
           <View className="w-10 h-10 rounded-2xl bg-purple-500 items-center justify-center">
             <Users size={20} color="white" />
           </View>
-          <Text className="text-white text-xl font-black">Ví Dùng Chung</Text>
+          <Text className="text-white text-xl font-black">{t('shared_wallet.title')}</Text>
         </View>
         <TouchableOpacity onPress={onClose} className="w-10 h-10 items-center justify-center rounded-full bg-white/10">
           <X size={20} color="white" />
@@ -56,14 +58,14 @@ export const SharedWalletManager: React.FC<SharedWalletManagerProps> = ({ onClos
       <ScrollView showsVerticalScrollIndicator={false}>
         {/* Invite Section */}
         <GlassCard intensity={20} className="p-6 mb-8" borderRadius={32}>
-          <Text className="text-white text-sm font-black mb-4 uppercase tracking-widest">Mời thành viên mới</Text>
+          <Text className="text-white text-sm font-black mb-4 uppercase tracking-widest">{t('shared_wallet.invite_member')}</Text>
           <View className="flex-row gap-3">
             <View className="flex-1 h-12 bg-white/5 rounded-2xl px-4 flex-row items-center border border-white/10">
               <Mail size={16} color="rgba(255,255,255,0.4)" />
               <TextInput
                 value={email}
                 onChangeText={setEmail}
-                placeholder="Nhập email thành viên..."
+                placeholder={t('shared_wallet.email_placeholder')}
                 placeholderTextColor="rgba(255,255,255,0.3)"
                 className="flex-1 ml-3 text-white text-sm"
                 keyboardType="email-address"
@@ -79,15 +81,15 @@ export const SharedWalletManager: React.FC<SharedWalletManagerProps> = ({ onClos
             </TouchableOpacity>
           </View>
           <Text className="text-white/40 text-[10px] mt-4 leading-4">
-            Thành viên được mời sẽ có quyền xem và thêm giao dịch vào tài khoản của bạn.
+            {t('shared_wallet.invite_desc')}
           </Text>
         </GlassCard>
 
         {/* QR Sharing */}
         <GlassCard intensity={15} className="p-6 mb-8 flex-row items-center justify-between" borderRadius={32}>
           <View className="flex-1">
-            <Text className="text-white text-sm font-black mb-1">Chia sẻ nhanh qua QR</Text>
-            <Text className="text-white/40 text-xs">Quét mã để kết nối ví ngay lập tức</Text>
+            <Text className="text-white text-sm font-black mb-1">{t('shared_wallet.qr_share')}</Text>
+            <Text className="text-white/40 text-xs">{t('shared_wallet.qr_desc')}</Text>
           </View>
           <TouchableOpacity className="w-12 h-12 bg-white/5 rounded-2xl items-center justify-center border border-white/10">
             <Share2 size={20} color="#60A5FA" />
@@ -95,11 +97,11 @@ export const SharedWalletManager: React.FC<SharedWalletManagerProps> = ({ onClos
         </GlassCard>
 
         {/* Active Connections */}
-        <Text className="text-white/60 text-xs font-black uppercase tracking-widest mb-4 ml-2">Đang kết nối</Text>
+        <Text className="text-white/60 text-xs font-black uppercase tracking-widest mb-4 ml-2">{t('shared_wallet.active_connections')}</Text>
         
         {shares.length === 0 ? (
           <View className="items-center py-10">
-            <Text className="text-white/20 text-sm font-bold">Chưa có kết nối nào</Text>
+            <Text className="text-white/20 text-sm font-bold">{t('shared_wallet.no_connections')}</Text>
           </View>
         ) : (
           shares.map((share, idx) => (

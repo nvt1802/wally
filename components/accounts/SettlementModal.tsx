@@ -1,5 +1,6 @@
 import React from 'react';
 import { View, Text, Modal, TextInput, TouchableOpacity } from 'react-native';
+import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/Button';
 import { useThemeColors } from '@/utils/theme';
 
@@ -18,6 +19,7 @@ export const SettlementModal: React.FC<SettlementModalProps> = ({
   amount,
   onAmountChange,
 }) => {
+  const { t } = useTranslation();
   const { textColor, subTextColor, isLight, borderColor, bgColor } = useThemeColors();
 
   return (
@@ -36,10 +38,10 @@ export const SettlementModal: React.FC<SettlementModalProps> = ({
           <Text
             className={`${textColor} text-xl font-black mb-2 text-center`}
           >
-            Tất toán sổ tiết kiệm
+            {t("accounts.settle_title")}
           </Text>
           <Text className="text-red-400 text-xs font-bold text-center">
-            Nhập tổng số tiền nhận về (gốc + lãi)
+            {t("accounts.settle_desc")}
           </Text>
 
           <View className="mb-8">
@@ -70,10 +72,10 @@ export const SettlementModal: React.FC<SettlementModalProps> = ({
               onPress={onClose}
               className="flex-1 py-4 items-center justify-center"
             >
-              <Text className={`${subTextColor} font-bold`}>Hủy bỏ</Text>
+              <Text className={`${subTextColor} font-bold`}>{t("common.cancel")}</Text>
             </TouchableOpacity>
             <Button
-              title="Xác nhận tất toán"
+              title={t("accounts.settle_confirm_btn")}
               onPress={onConfirm}
               className="flex-[2] bg-green-500 rounded-2xl py-4"
             />

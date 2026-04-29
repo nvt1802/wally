@@ -8,90 +8,107 @@ import {
   PieChart,
   Target,
   ShieldCheck,
-  RefreshCw,
   Zap,
   Scan,
   Users,
+  Languages,
+  Fingerprint,
+  RefreshCw,
 } from "lucide-react-native";
+import { useTranslation } from "react-i18next";
 
 interface AppFeaturesProps {
   textColor: string;
   subTextColor: string;
 }
 
-const features = [
-  {
-    icon: Wallet,
-    title: "Quản lý thu chi",
-    desc: "Ghi chép giao dịch nhanh chóng, phân loại thông minh.",
-    color: "#3B82F6",
-  },
-  {
-    icon: FileText,
-    title: "Xuất dữ liệu",
-    desc: "Xuất báo cáo CSV/Excel chuyên nghiệp để quản lý.",
-    color: "#10B981",
-  },
-  {
-    icon: Database,
-    title: "Sao lưu & Khôi phục",
-    desc: "Bảo vệ dữ liệu với tính năng sao lưu tệp tin .db.",
-    color: "#F59E0B",
-  },
-  {
-    icon: Cloud,
-    title: "Đồng bộ Cloud",
-    desc: "Sao lưu và đồng bộ dữ liệu an toàn trên mọi thiết bị.",
-    color: "#10B981",
-  },
-  {
-    icon: PieChart,
-    title: "Báo cáo chuyên sâu",
-    desc: "Phân tích biểu đồ và dự báo tài chính thông minh.",
-    color: "#EC4899",
-  },
-  {
-    icon: Target,
-    title: "Mục tiêu tiết kiệm",
-    desc: "Lập kế hoạch và theo dõi tiến độ cho các dự định lớn.",
-    color: "#F59E0B",
-  },
-  {
-    icon: ShieldCheck,
-    title: "Bảo mật mã PIN",
-    desc: "Bảo vệ dữ liệu cá nhân của bạn tuyệt đối an toàn.",
-    color: "#8B5CF6",
-  },
-  {
-    icon: RefreshCw,
-    title: "Giao dịch định kỳ",
-    desc: "Tự động hóa các hóa đơn và gói đăng ký (Subscriptions).",
-    color: "#3B82F6",
-  },
-  {
-    icon: Scan,
-    title: "Quét hóa đơn AI",
-    desc: "Tự động trích xuất thông tin từ ảnh chụp hóa đơn bằng Gemini AI.",
-    color: "#6366F1",
-  },
-  {
-    icon: Users,
-    title: "Ví dùng chung",
-    desc: "Cùng người thân quản lý tài chính với tính năng đồng bộ nhóm.",
-    color: "#A855F7",
-  },
-  {
-    icon: Zap,
-    title: "Phân loại AI",
-    desc: "Gợi ý danh mục thông minh dựa trên nội dung ghi chú.",
-    color: "#F59E0B",
-  },
-];
-
 export const AppFeatures: React.FC<AppFeaturesProps> = ({
   textColor,
   subTextColor,
 }) => {
+  const { t } = useTranslation();
+
+  const features = [
+    {
+      icon: Wallet,
+      title: t("about.features.transactions_title"),
+      desc: t("about.features.transactions_desc"),
+      color: "#3B82F6",
+    },
+    {
+      icon: FileText,
+      title: t("about.features.export_title"),
+      desc: t("about.features.export_desc"),
+      color: "#10B981",
+    },
+    {
+      icon: Database,
+      title: t("about.features.backup_title"),
+      desc: t("about.features.backup_desc"),
+      color: "#F59E0B",
+    },
+    {
+      icon: Cloud,
+      title: t("about.features.cloud_title"),
+      desc: t("about.features.cloud_desc"),
+      color: "#10B981",
+    },
+    {
+      icon: PieChart,
+      title: t("about.features.reports_title"),
+      desc: t("about.features.reports_desc"),
+      color: "#EC4899",
+    },
+    {
+      icon: Target,
+      title: t("about.features.goals_title"),
+      desc: t("about.features.goals_desc"),
+      color: "#F59E0B",
+    },
+    {
+      icon: ShieldCheck,
+      title: t("about.features.security_title"),
+      desc: t("about.features.security_desc"),
+      color: "#8B5CF6",
+    },
+    {
+      icon: RefreshCw,
+      title: t("about.features.recurring_title"),
+      desc: t("about.features.recurring_desc"),
+      color: "#3B82F6",
+    },
+    {
+      icon: Scan,
+      title: t("about.features.ocr_title"),
+      desc: t("about.features.ocr_desc"),
+      color: "#6366F1",
+    },
+    {
+      icon: Users,
+      title: t("about.features.shared_title"),
+      desc: t("about.features.shared_desc"),
+      color: "#A855F7",
+    },
+    {
+      icon: Zap,
+      title: t("about.features.ai_category_title"),
+      desc: t("about.features.ai_category_desc"),
+      color: "#F59E0B",
+    },
+    {
+      icon: Fingerprint,
+      title: t("about.features.biometric_title"),
+      desc: t("about.features.biometric_desc"),
+      color: "#6366F1",
+    },
+    {
+      icon: Languages,
+      title: t("about.features.i18n_title"),
+      desc: t("about.features.i18n_desc"),
+      color: "#10B981",
+    },
+  ];
+
   return (
     <View className="gap-4">
       {features.map((item, index) => (

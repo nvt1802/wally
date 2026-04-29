@@ -1,9 +1,10 @@
 import React from "react";
 import { View, Text, TouchableOpacity } from "react-native";
+import { useTranslation } from "react-i18next";
 import { GlassCard } from "@/components/ui/GlassCard";
 import {
   TrendingUp,
-  FileText,
+  Languages,
   Cloud,
   Palette,
   PieChart,
@@ -34,7 +35,7 @@ const QuickTile: React.FC<QuickTileProps> = ({
   >
     <GlassCard
       intensity={isLight ? 80 : 30}
-      className="items-center py-4 px-2"
+      className="items-center py-4 px-1"
       borderRadius={20}
     >
       <View
@@ -44,8 +45,9 @@ const QuickTile: React.FC<QuickTileProps> = ({
         <Icon size={20} color={color} />
       </View>
       <Text
-        className={`${textColor} text-[10px] font-bold text-center opacity-80`}
-        numberOfLines={1}
+        className={`${textColor} text-[9px] font-bold text-center opacity-80`}
+        numberOfLines={2}
+        style={{ height: 24, textAlignVertical: 'center' }}
       >
         {title}
       </Text>
@@ -64,27 +66,28 @@ export const QuickActions: React.FC<QuickActionsProps> = ({
   textColor,
   onAction,
 }) => {
+  const { t } = useTranslation();
   return (
     <View className="flex-row flex-wrap justify-between mb-8">
       <QuickTile
         icon={TrendingUp}
-        title="Tỷ giá"
+        title={t("settings.quick_gold")}
         color="#EAB308"
         onPress={() => onAction("gold")}
         isLight={isLight}
         textColor={textColor}
       />
       <QuickTile
-        icon={FileText}
-        title="Xuất File"
+        icon={Languages}
+        title={t("settings.language")}
         color="#5B7FFF"
-        onPress={() => onAction("export")}
+        onPress={() => onAction("language")}
         isLight={isLight}
         textColor={textColor}
       />
       <QuickTile
         icon={Cloud}
-        title="Sao lưu"
+        title={t("settings.quick_backup")}
         color="#10B981"
         onPress={() => onAction("backup")}
         isLight={isLight}
@@ -92,7 +95,7 @@ export const QuickActions: React.FC<QuickActionsProps> = ({
       />
       <QuickTile
         icon={Palette}
-        title="Giao diện"
+        title={t("settings.quick_appearance")}
         color="#F59E0B"
         onPress={() => onAction("theme")}
         isLight={isLight}
@@ -100,7 +103,7 @@ export const QuickActions: React.FC<QuickActionsProps> = ({
       />
       <QuickTile
         icon={PieChart}
-        title="Báo cáo"
+        title={t("settings.quick_reports")}
         color="#EC4899"
         onPress={() => onAction("reports")}
         isLight={isLight}
@@ -108,7 +111,7 @@ export const QuickActions: React.FC<QuickActionsProps> = ({
       />
       <QuickTile
         icon={Bell}
-        title="Thông báo"
+        title={t("settings.quick_notify")}
         color="#8B5CF6"
         onPress={() => onAction("notify")}
         isLight={isLight}

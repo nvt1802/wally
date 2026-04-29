@@ -1,6 +1,7 @@
 import { BlurView } from "expo-blur";
 import { CheckCircle2, LucideIcon, Trash2 } from "lucide-react-native";
 import React from "react";
+import { useTranslation } from "react-i18next";
 import { Modal, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { useThemeColors } from "../../utils/theme";
 
@@ -24,8 +25,8 @@ export function Dialog({
   onConfirm,
   title,
   description,
-  confirmLabel = "Xác nhận",
-  cancelLabel = "Hủy bỏ",
+  confirmLabel,
+  cancelLabel,
   isDanger = true,
   isLoading = false,
   icon: Icon,
@@ -33,6 +34,7 @@ export function Dialog({
 }: DialogProps) {
   const { textColor, subTextColor, borderColor, isLight, overlayClass } =
     useThemeColors();
+  const { t } = useTranslation();
   const overlayColor = overlayClass;
 
   const DefaultIcon = isDanger ? Trash2 : CheckCircle2;
@@ -93,7 +95,7 @@ export function Dialog({
                 <Text
                   className={`${isLight ? "text-slate-600" : "text-white/60"} font-bold`}
                 >
-                  {cancelLabel}
+                  {cancelLabel || t("common.cancel")}
                 </Text>
               </TouchableOpacity>
             )}
@@ -103,7 +105,9 @@ export function Dialog({
               className={`rounded-2xl py-4 items-center justify-center ${hideCancel ? "w-full bg-blue-500" : "flex-[2] " + (isDanger ? "bg-red-500" : "bg-blue-500")}`}
             >
               <Text className="text-white font-black">
-                {isLoading ? "Đang xử lý..." : confirmLabel}
+                {isLoading
+                  ? "Đang xử lý..."
+                  : confirmLabel || t("common.confirm")}
               </Text>
             </TouchableOpacity>
           </View>

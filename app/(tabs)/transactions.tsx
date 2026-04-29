@@ -10,8 +10,11 @@ import { useTransactionStore } from "@/store/useTransactionStore";
 import { Transaction } from "@/types";
 import { getIcon } from "@/utils/icons";
 import { getAppBackground, isLightTheme } from "@/utils/theme";
+import { formatCurrency } from "@/utils/format";
 
 import { format } from "date-fns";
+import { vi as viLocale, enUS as enLocale } from "date-fns/locale";
+import { useTranslation } from "react-i18next";
 import * as Haptics from "expo-haptics";
 import {
   ArrowLeftRight,
@@ -39,10 +42,13 @@ export default function TransactionsScreen() {
   const { showToast } = useToastStore();
   const { appTheme, fetchSettings, hideBalance } = useSettingsStore();
 
+  const { t, i18n } = useTranslation();
   const isLight = isLightTheme(appTheme);
   const textColor = isLight ? "text-slate-900" : "text-white";
   const subTextColor = isLight ? "text-slate-500" : "text-white/40";
   const iconColor = isLight ? "#0F172A" : "#FFFFFF";
+
+  const dateLocale = i18n.language === "vi" ? viLocale : enLocale;
 
   const [currentDate, setCurrentDate] = useState(new Date());
   const [deleteModalVisible, setDeleteModalVisible] = useState(false);
@@ -55,7 +61,7 @@ export default function TransactionsScreen() {
   >(null);
 
   const monthString = format(currentDate, "yyyy-MM");
-  const monthDisplay = format(currentDate, "MM/yyyy");
+  const monthDisplay = format(currentDate, t("transactions.month_format"));
 
   const loadData = useCallback(() => {
     fetchTransactions(monthString);
@@ -93,21 +99,13 @@ export default function TransactionsScreen() {
     if (!transactionToDelete) return;
     try {
       await deleteTransaction(transactionToDelete);
-      showToast("Đã xóa giao dịch");
+      showToast(t("transactions.success_delete"));
       setDeleteModalVisible(false);
       setTransactionToDelete(null);
     } catch (error) {
       console.error("Error deleting transaction:", error);
-      showToast("Lỗi khi xóa giao dịch", "error");
+      showToast(t("transactions.error_delete"), "error");
     }
-  };
-
-  const formatCurrency = (amount: number) => {
-    if (hideBalance) return "********";
-    return new Intl.NumberFormat("vi-VN", {
-      style: "currency",
-      currency: "VND",
-    }).format(amount);
   };
 
   const renderItem = ({
@@ -129,7 +127,6 @@ export default function TransactionsScreen() {
       <TouchableOpacity
         key={item.id}
         onPress={() => {
-          // Có thể hiển thị chi tiết ở đây nếu muốn
           Haptics.selectionAsync();
         }}
         onLongPress={() => {
@@ -161,7 +158,7 @@ export default function TransactionsScreen() {
             numberOfLines={1}
           >
             {item.note ||
-              (item.type === "transfer" ? "Chuyển tiền" : category?.name)}
+              (item.type === "transfer" ? t("transactions.transfer") : category?.name)}
           </Text>
           <Text className={`${subTextColor} text-[9px] font-medium`}>
             {item.type === "transfer"
@@ -203,7 +200,6 @@ export default function TransactionsScreen() {
     );
   };
 
-  // Grouping transactions by date for better organization
   const groupedTransactions = useMemo(() => {
     const groups: Record<string, Transaction[]> = {};
     transactions.forEach((t) => {
@@ -224,12 +220,12 @@ export default function TransactionsScreen() {
         {/* Header Section */}
         <View className="mb-5 px-1">
           <Text className={`${textColor} text-3xl font-black tracking-tight`}>
-            Lịch sử
+            {t("transactions.title")}
           </Text>
           <Text
             className={`${subTextColor} text-[10px] font-black uppercase tracking-[2px] mt-0.5`}
           >
-            Giao dịch trong tháng
+            {t("transactions.subtitle")}
           </Text>
         </View>
 
@@ -270,7 +266,7 @@ export default function TransactionsScreen() {
                 <TrendingUp size={12} color="#4ADE80" />
                 <View>
                   <Text className="text-green-400/60 text-[7px] font-black uppercase">
-                    Thu
+                    {t("transactions.income")}
                   </Text>
                   <Text className={`${textColor} text-[13px] font-black`}>
                     {formatCurrency(stats.income)}
@@ -281,7 +277,7 @@ export default function TransactionsScreen() {
                 <TrendingDown size={12} color="#F87171" />
                 <View>
                   <Text className="text-red-400/60 text-[7px] font-black uppercase">
-                    Chi
+                    {t("transactions.expense")}
                   </Text>
                   <Text className={`${textColor} text-[13px] font-black`}>
                     {formatCurrency(stats.expense)}
@@ -293,7 +289,7 @@ export default function TransactionsScreen() {
               <Text
                 className={`${subTextColor} text-[7px] font-black uppercase`}
               >
-                Dư
+                {t("transactions.balance")}
               </Text>
               <Text
                 className={`${textColor} text-[13px] font-black ${stats.income - stats.expense >= 0 ? "text-green-400" : "text-red-400"}`}
@@ -320,7 +316,7 @@ export default function TransactionsScreen() {
               <Text
                 className={`${subTextColor} text-sm font-black uppercase tracking-widest`}
               >
-                Trống
+                {t("transactions.empty")}
               </Text>
             </View>
           ) : (
@@ -333,7 +329,7 @@ export default function TransactionsScreen() {
                   <Text
                     className={`${subTextColor} text-[10px] font-black uppercase tracking-[2px]`}
                   >
-                    {format(new Date(date), "'Ngày' dd 'tháng' MM, yyyy")}
+                    {format(new Date(date), t("transactions.date_format"), { locale: dateLocale })}
                   </Text>
                 </View>
                 <GlassCard intensity={25} borderRadius={24} className="p-1">
@@ -357,7 +353,7 @@ export default function TransactionsScreen() {
           setEditModalVisible(false);
           setEditingTransactionId(null);
         }}
-        title="Chỉnh sửa giao dịch"
+        title={t("transactions.edit_title")}
       >
         {editingTransactionId && (
           <TransactionEditForm
@@ -384,9 +380,9 @@ export default function TransactionsScreen() {
         visible={deleteModalVisible}
         onClose={() => setDeleteModalVisible(false)}
         onConfirm={confirmDelete}
-        title="Xóa giao dịch?"
-        description="Bạn có chắc chắn muốn xóa giao dịch này không? Hành động này không thể hoàn tác."
-        confirmLabel="Xác nhận xóa"
+        title={t("transactions.delete_title")}
+        description={t("transactions.delete_desc")}
+        confirmLabel={t("transactions.delete_confirm")}
       />
     </ImageBackground>
   );

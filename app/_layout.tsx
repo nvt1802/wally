@@ -8,8 +8,10 @@ import { StatusBar } from "expo-status-bar";
 import React, { useEffect } from "react";
 import "react-native-reanimated";
 import "../global.css";
+import "./../lib/i18n";
 
 import { PinScreen } from "@/components/security/PinScreen";
+import { BiometricAuth } from "@/components/security/BiometricAuth";
 import { Toast } from "@/components/ui/Toast";
 import { initDb } from "@/db/client";
 import { seedData } from "@/db/seeds";
@@ -37,7 +39,25 @@ export default function RootLayout() {
   const colorScheme = useColorScheme();
   const { checkMaturity } = useAccountStore();
   const { setUser, setLoading, isLoading: isAuthLoading } = useAuthStore();
-  const { checkPinStatus, isPinEnabled, isUnlocked } = useSecurityStore();
+  const { 
+    checkPinStatus, 
+    isPinEnabled, 
+    isUnlocked, 
+    isBiometricEnabled, 
+    isBiometricSupported,
+    setUnlocked 
+  } = useSecurityStore();
+  
+  const [authMode, setAuthMode] = React.useState<"biometric" | "pin">("biometric");
+
+  useEffect(() => {
+    // Reset authMode khi pinEnabled được check
+    if (isPinEnabled && isBiometricEnabled && isBiometricSupported) {
+        setAuthMode("biometric");
+    } else {
+        setAuthMode("pin");
+    }
+  }, [isPinEnabled, isBiometricEnabled, isBiometricSupported]);
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (user) => {
@@ -122,8 +142,17 @@ export default function RootLayout() {
         </Stack>
         <StatusBar style="light" />
         <Toast />
-        {/* PinScreen phải ở đây — bên trong ThemeProvider nhưng overlay lên Stack */}
-        {isPinEnabled && !isUnlocked && <PinScreen mode="verify" />}
+        {/* Security Overlays */}
+        {isPinEnabled && !isUnlocked && (
+          authMode === "biometric" && isBiometricEnabled && isBiometricSupported ? (
+            <BiometricAuth 
+              onSuccess={() => setUnlocked(true)} 
+              onUsePin={() => setAuthMode("pin")} 
+            />
+          ) : (
+            <PinScreen mode="verify" disableAutoBiometric={true} />
+          )
+        )}
       </ThemeProvider>
     </GestureHandlerRootView>
   );

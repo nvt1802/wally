@@ -16,6 +16,7 @@ import {
   Plus,
   TrendingUp,
 } from "lucide-react-native";
+import { useTranslation } from "react-i18next";
 import { useEffect, useState } from "react";
 import {
   ImageBackground,
@@ -27,6 +28,7 @@ import {
 } from "react-native";
 import Animated, { FadeInDown } from "react-native-reanimated";
 
+
 export default function GoalsScreen() {
   const router = useRouter();
   const {
@@ -37,6 +39,7 @@ export default function GoalsScreen() {
     deleteGoal,
     completeGoal,
   } = useGoalStore();
+  const { t, i18n } = useTranslation();
   const { appTheme } = useSettingsStore();
   const { showToast } = useToastStore();
 
@@ -63,15 +66,16 @@ export default function GoalsScreen() {
   }, [fetchGoals]);
 
   const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat("vi-VN", {
+    return new Intl.NumberFormat(i18n.language === "vi" ? "vi-VN" : "en-US", {
       style: "currency",
       currency: "VND",
+      maximumFractionDigits: 0,
     }).format(amount);
   };
 
   const handleAddGoal = async () => {
     if (!newGoal.name || !newGoal.targetAmount) {
-      showToast("Vui lòng nhập đầy đủ thông tin", "error");
+      showToast(t("goals.error_fill_info"), "error");
       return;
     }
     try {
@@ -90,10 +94,10 @@ export default function GoalsScreen() {
         color: "#5B7FFF",
         icon: "Target",
       });
-      showToast("Đã thêm mục tiêu mới");
+      showToast(t("goals.success_add"));
     } catch (error) {
       console.error(error);
-      showToast("Lỗi khi thêm mục tiêu", "error");
+      showToast(t("goals.error_add"), "error");
     }
   };
 
@@ -103,7 +107,7 @@ export default function GoalsScreen() {
       await updateGoalAmount(selectedGoal.id, parseFloat(depositAmount));
       setDepositModalVisible(false);
       setDepositAmount("");
-      showToast("Đã nạp tiền vào mục tiêu");
+      showToast(t("goals.success_deposit"));
 
       // Check if goal is completed
       const updatedGoal = useGoalStore
@@ -115,11 +119,11 @@ export default function GoalsScreen() {
         updatedGoal.status !== "completed"
       ) {
         await completeGoal(selectedGoal.id);
-        showToast("Chúc mừng! Bạn đã hoàn thành mục tiêu 🎊", "success");
+        showToast(t("goals.success_complete"), "success");
       }
     } catch (error) {
       console.error(error);
-      showToast("Lỗi khi cập nhật mục tiêu", "error");
+      showToast(t("goals.error_update"), "error");
     }
   };
 
@@ -148,7 +152,7 @@ export default function GoalsScreen() {
             <ArrowLeft size={20} color={iconColor} />
           </TouchableOpacity>
           <Text className={`${textColor} text-xl font-black`}>
-            Mục tiêu tiết kiệm
+            {t("goals.title")}
           </Text>
           <TouchableOpacity
             onPress={() => {
@@ -171,13 +175,13 @@ export default function GoalsScreen() {
                 <Flag size={40} color="#5B7FFF" opacity={0.5} />
               </View>
               <Text className={`${textColor} text-lg font-bold mb-2`}>
-                Chưa có mục tiêu nào
+                {t("goals.empty_title")}
               </Text>
               <Text className={`${subTextColor} text-center px-10`}>
-                Hãy tạo mục tiêu đầu tiên để có thêm động lực tiết kiệm nhé!
+                {t("goals.empty_desc")}
               </Text>
               <Button
-                title="Tạo mục tiêu ngay"
+                title={t("goals.create_now")}
                 onPress={() => setModalVisible(true)}
                 className="mt-6 px-8"
               />
@@ -218,8 +222,8 @@ export default function GoalsScreen() {
                           </Text>
                           <Text className={`${subTextColor} text-xs`}>
                             {goal.status === "completed"
-                              ? "Đã hoàn thành"
-                              : `Còn ${formatCurrency(Math.max(0, goal.targetAmount - goal.currentAmount))}`}
+                              ? t("goals.completed")
+                              : t("goals.remaining", { amount: formatCurrency(Math.max(0, goal.targetAmount - goal.currentAmount)) })}
                           </Text>
                         </View>
                         {goal.status === "completed" && (
@@ -253,7 +257,7 @@ export default function GoalsScreen() {
                         <Text
                           className={`${subTextColor} text-[9px] mt-1 text-right font-bold uppercase tracking-widest`}
                         >
-                          Mục tiêu: {formatCurrency(goal.targetAmount)}
+                          {t("goals.target", { amount: formatCurrency(goal.targetAmount) })}
                         </Text>
                       </View>
                     </TouchableOpacity>
@@ -267,7 +271,7 @@ export default function GoalsScreen() {
                         }}
                       >
                         <Text className="text-blue-400 text-xs font-bold uppercase tracking-widest">
-                          Nạp thêm
+                          {t("goals.add_amount")}
                         </Text>
                       </TouchableOpacity>
                       <View className="w-[1px] bg-white/5" />
@@ -281,7 +285,7 @@ export default function GoalsScreen() {
                         }}
                       >
                         <Text className="text-red-400/50 text-xs font-bold uppercase tracking-widest">
-                          Xóa
+                          {t("goals.delete")}
                         </Text>
                       </TouchableOpacity>
                     </View>
@@ -297,18 +301,18 @@ export default function GoalsScreen() {
       <BottomSheet
         visible={modalVisible}
         onClose={() => setModalVisible(false)}
-        title="Mục tiêu mới"
+        title={t("goals.new_goal")}
       >
         <View className="p-4">
           <View className="mb-6">
             <Text
               className={`${subTextColor} text-xs font-bold uppercase tracking-widest mb-2`}
             >
-              Tên mục tiêu
+              {t("goals.goal_name")}
             </Text>
             <TextInput
               className={`${textColor} text-lg font-bold py-3 border-b border-black/10`}
-              placeholder="VD: Mua iPhone 16 Pro Max, Du lịch Nhật Bản..."
+              placeholder={t("goals.goal_name_placeholder")}
               placeholderTextColor={
                 isLight ? "rgba(0,0,0,0.2)" : "rgba(255,255,255,0.2)"
               }
@@ -321,7 +325,7 @@ export default function GoalsScreen() {
             <Text
               className={`${subTextColor} text-xs font-bold uppercase tracking-widest mb-2`}
             >
-              Số tiền cần tiết kiệm
+              {t("goals.target_amount")}
             </Text>
             <TextInput
               className={`${textColor} text-2xl font-black py-3 border-b border-black/10`}
@@ -344,7 +348,7 @@ export default function GoalsScreen() {
             <Text
               className={`${subTextColor} text-xs font-bold uppercase tracking-widest mb-3`}
             >
-              Màu sắc đại diện
+              {t("goals.color")}
             </Text>
             <View className="flex-row gap-3">
               {colors.map((c) => (
@@ -363,7 +367,7 @@ export default function GoalsScreen() {
           </View>
 
           <Button
-            title="Tạo mục tiêu"
+            title={t("goals.create_btn")}
             onPress={handleAddGoal}
             className="mb-10"
           />
@@ -374,12 +378,12 @@ export default function GoalsScreen() {
       <BottomSheet
         visible={depositModalVisible}
         onClose={() => setDepositModalVisible(false)}
-        title={`Nạp tiền: ${selectedGoal?.name}`}
+        title={t("goals.deposit_title", { name: selectedGoal?.name })}
       >
         <View className="p-4">
           <View className="items-center mb-8">
             <Text className={`${subTextColor} text-sm mb-2`}>
-              Số tiền nạp vào
+              {t("goals.deposit_amount")}
             </Text>
             <TextInput
               autoFocus
@@ -409,7 +413,7 @@ export default function GoalsScreen() {
           </View>
 
           <Button
-            title="Xác nhận nạp"
+            title={t("goals.confirm_deposit")}
             onPress={handleDeposit}
             className="mb-10"
           />

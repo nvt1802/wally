@@ -9,6 +9,7 @@ import { getAppBackground, useThemeColors } from "@/utils/theme";
 import * as Haptics from "expo-haptics";
 import { useRouter } from "expo-router";
 import { Check, ChevronLeft, Edit2, Plus, Trash2 } from "lucide-react-native";
+import { useTranslation } from "react-i18next";
 import { useEffect, useState } from "react";
 import {
   Alert,
@@ -55,6 +56,7 @@ const CATEGORY_COLORS = [
 ];
 
 export default function CategoriesScreen() {
+  const { t } = useTranslation();
   const router = useRouter();
   const {
     categories,
@@ -103,7 +105,7 @@ export default function CategoriesScreen() {
 
   const handleSave = async () => {
     if (!name.trim()) {
-      Alert.alert("Lỗi", "Vui lòng nhập tên danh mục");
+      Alert.alert(t("common.error"), t("categories.error_empty_name"));
       return;
     }
 
@@ -116,13 +118,13 @@ export default function CategoriesScreen() {
       setModalVisible(false);
     } catch (error) {
       console.error(error);
-      Alert.alert("Lỗi", "Không thể lưu danh mục");
+      Alert.alert(t("common.error"), t("categories.error_save"));
     }
   };
 
   const handleDelete = (id: string, isDefault: boolean) => {
     if (isDefault) {
-      Alert.alert("Thông báo", "Không thể xóa danh mục mặc định");
+      Alert.alert(t("common.success"), t("categories.error_delete_default"));
       return;
     }
     setCategoryToDelete(id);
@@ -138,7 +140,7 @@ export default function CategoriesScreen() {
       setCategoryToDelete(null);
     } catch (error) {
       console.error(error);
-      Alert.alert("Lỗi", "Không thể xóa danh mục");
+      Alert.alert(t("common.error"), t("categories.error_save"));
     } finally {
       setIsDeleting(false);
     }
@@ -166,12 +168,12 @@ export default function CategoriesScreen() {
               <Text
                 className={`${textColor} text-3xl font-black tracking-tight`}
               >
-                Danh mục
+                {t("categories.title")}
               </Text>
               <Text
                 className={`${subTextColor} text-[9px] font-black uppercase tracking-[2px]`}
               >
-                Tùy chỉnh
+                {t("categories.subtitle")}
               </Text>
             </View>
           </View>
@@ -197,7 +199,7 @@ export default function CategoriesScreen() {
             <Text
               className={`font-bold ${activeTab === "expense" ? "text-white" : subTextColor}`}
             >
-              Chi tiêu
+              {t("categories.expense")}
             </Text>
           </TouchableOpacity>
           <TouchableOpacity
@@ -210,7 +212,7 @@ export default function CategoriesScreen() {
             <Text
               className={`font-bold ${activeTab === "income" ? "text-white" : subTextColor}`}
             >
-              Thu nhập
+              {t("categories.income")}
             </Text>
           </TouchableOpacity>
         </View>
@@ -241,7 +243,7 @@ export default function CategoriesScreen() {
                       <Text
                         className={`${subTextColor} text-[8px] font-black uppercase tracking-widest mt-0.5`}
                       >
-                        Mặc định
+                        {t("categories.default_tag")}
                       </Text>
                     )}
                   </View>
@@ -277,7 +279,7 @@ export default function CategoriesScreen() {
               <Text
                 className={`${subTextColor} font-bold uppercase tracking-widest`}
               >
-                Trống
+                {t("categories.empty")}
               </Text>
             </View>
           )}
@@ -288,7 +290,7 @@ export default function CategoriesScreen() {
       <BottomSheet
         visible={modalVisible}
         onClose={() => setModalVisible(false)}
-        title={editingCategory ? "Sửa danh mục" : "Thêm danh mục mới"}
+        title={editingCategory ? t("categories.edit_title") : t("categories.add_title")}
       >
         <ScrollView
           showsVerticalScrollIndicator={false}
@@ -299,11 +301,11 @@ export default function CategoriesScreen() {
             <Text
               className={`${subTextColor} text-[10px] font-black uppercase tracking-widest mb-3`}
             >
-              Tên danh mục
+              {t("categories.category_name")}
             </Text>
             <TextInput
               className={`${textColor} text-xl font-bold py-3 border-b ${isLight ? "border-black/10" : "border-white/10"}`}
-              placeholder="VD: Ăn uống, Di chuyển..."
+              placeholder={t("categories.name_placeholder")}
               placeholderTextColor={
                 isLight ? "rgba(0,0,0,0.1)" : "rgba(255,255,255,0.2)"
               }
@@ -317,7 +319,7 @@ export default function CategoriesScreen() {
             <Text
               className={`${subTextColor} text-[10px] font-black uppercase tracking-widest mb-4`}
             >
-              Biểu tượng
+              {t("categories.icon")}
             </Text>
             <View className="flex-row flex-wrap gap-4">
               {CATEGORY_ICONS.map((iconName) => (
@@ -344,7 +346,7 @@ export default function CategoriesScreen() {
             <Text
               className={`${subTextColor} text-[10px] font-black uppercase tracking-widest mb-4`}
             >
-              Màu sắc
+              {t("categories.color")}
             </Text>
             <View className="flex-row flex-wrap gap-4">
               {CATEGORY_COLORS.map((c) => (
@@ -361,7 +363,7 @@ export default function CategoriesScreen() {
           </View>
 
           <Button
-            title={editingCategory ? "Cập nhật" : "Tạo danh mục"}
+            title={editingCategory ? t("categories.update") : t("categories.create")}
             onPress={handleSave}
             className="bg-blue-500 rounded-2xl py-4 mb-6"
           />
@@ -372,9 +374,9 @@ export default function CategoriesScreen() {
         visible={deleteModalVisible}
         onClose={() => setDeleteModalVisible(false)}
         onConfirm={confirmDelete}
-        title="Xác nhận xóa"
-        description="Bạn có chắc chắn muốn xóa danh mục này? Hành động này không ảnh hưởng đến các giao dịch cũ nhưng danh mục sẽ không còn xuất hiện khi tạo giao dịch mới."
-        confirmLabel="Xóa danh mục"
+        title={t("categories.delete_title")}
+        description={t("categories.delete_desc")}
+        confirmLabel={t("categories.delete_confirm")}
         isDanger={true}
         isLoading={isDeleting}
       />

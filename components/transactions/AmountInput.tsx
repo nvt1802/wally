@@ -1,4 +1,5 @@
 import { GlassCard } from "@/components/ui/GlassCard";
+import { useTranslation } from "react-i18next";
 import {
   Control,
   Controller,
@@ -27,6 +28,7 @@ export const AmountInput = <T extends FieldValues>({
   transactionType,
   noPadding,
 }: AmountInputProps<T>) => {
+  const { t } = useTranslation();
   const getTypeColor = (type: string) => {
     switch (type) {
       case "expense":
@@ -51,7 +53,7 @@ export const AmountInput = <T extends FieldValues>({
           <Text
             className={`${subTextColor} text-[9px] font-black uppercase tracking-[1.5px]`}
           >
-            Số tiền
+            {t("transactions.amount")}
           </Text>
           <Controller
             control={control}

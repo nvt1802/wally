@@ -1,19 +1,28 @@
 import { create } from 'zustand';
 import * as SecureStore from 'expo-secure-store';
 
+import * as LocalAuthentication from 'expo-local-authentication';
+
 interface SecurityState {
   isPinEnabled: boolean;
   isUnlocked: boolean;
+  isBiometricSupported: boolean;
+  isBiometricEnabled: boolean;
   setPinEnabled: (enabled: boolean) => Promise<void>;
   setUnlocked: (unlocked: boolean) => void;
   savePin: (pin: string) => Promise<void>;
   verifyPin: (pin: string) => Promise<boolean>;
   checkPinStatus: () => Promise<void>;
+  setBiometricEnabled: (enabled: boolean) => Promise<void>;
+  checkBiometricSupport: () => Promise<void>;
+  authenticateBiometric: () => Promise<boolean>;
 }
 
-export const useSecurityStore = create<SecurityState>((set) => ({
+export const useSecurityStore = create<SecurityState>((set, get) => ({
   isPinEnabled: false,
   isUnlocked: false,
+  isBiometricSupported: false,
+  isBiometricEnabled: false,
   
   setPinEnabled: async (enabled) => {
     await SecureStore.setItemAsync('pin_enabled', enabled ? 'true' : 'false');
@@ -35,10 +44,43 @@ export const useSecurityStore = create<SecurityState>((set) => ({
     try {
       const enabled = await SecureStore.getItemAsync('pin_enabled');
       const hasPin = await SecureStore.getItemAsync('user_pin');
-      set({ isPinEnabled: enabled === 'true' && hasPin !== null });
+      const bioEnabled = await SecureStore.getItemAsync('biometric_enabled');
+      
+      set({ 
+        isPinEnabled: enabled === 'true' && hasPin !== null,
+        isBiometricEnabled: bioEnabled === 'true'
+      });
+      
+      // Kiểm tra hỗ trợ phần cứng ngay khi khởi tạo
+      await get().checkBiometricSupport();
     } catch (error) {
-      console.error("Failed to check PIN status:", error);
-      set({ isPinEnabled: false });
+      console.error("Failed to check security status:", error);
+      set({ isPinEnabled: false, isBiometricEnabled: false });
     }
+  },
+
+  setBiometricEnabled: async (enabled) => {
+    await SecureStore.setItemAsync('biometric_enabled', enabled ? 'true' : 'false');
+    set({ isBiometricEnabled: enabled });
+  },
+
+  checkBiometricSupport: async () => {
+    const compatible = await LocalAuthentication.hasHardwareAsync();
+    const enrolled = await LocalAuthentication.isEnrolledAsync();
+    set({ isBiometricSupported: compatible && enrolled });
+  },
+
+  authenticateBiometric: async () => {
+    const result = await LocalAuthentication.authenticateAsync({
+      promptMessage: 'Xác thực để mở khóa Wally',
+      fallbackLabel: 'Nhập mã PIN',
+      disableDeviceFallback: false,
+    });
+    
+    if (result.success) {
+      set({ isUnlocked: true });
+      return true;
+    }
+    return false;
   },
 }));

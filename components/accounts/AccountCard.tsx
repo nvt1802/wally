@@ -5,6 +5,7 @@ import { formatCurrency, getAccountTypeLabel } from "@/utils/format";
 import { getIcon } from "@/utils/icons";
 import { useThemeColors } from "@/utils/theme";
 import { format } from "date-fns";
+import { useTranslation } from "react-i18next";
 import React from "react";
 import { Text, TouchableOpacity, View } from "react-native";
 
@@ -21,6 +22,7 @@ export const AccountCard: React.FC<AccountCardProps> = ({
   isSmall,
   noCard,
 }) => {
+  const { t } = useTranslation();
   const { textColor, subTextColor } = useThemeColors();
   const { hideBalance } = useSettingsStore();
 
@@ -40,7 +42,7 @@ export const AccountCard: React.FC<AccountCardProps> = ({
                 )}
               </Text>
               <Text className={`${subTextColor} text-[10px] font-bold`}>
-                Mua: {formatCurrency(account.assetPurchasePrice || 0)} /{" "}
+                {t("accounts.asset_buy_price")}: {formatCurrency(account.assetPurchasePrice || 0)} /{" "}
                 {account.assetUnit}
               </Text>
             </View>
@@ -82,7 +84,7 @@ export const AccountCard: React.FC<AccountCardProps> = ({
               >
                 {account.type === "savings" && account.bankName
                   ? account.bankName
-                  : getAccountTypeLabel(account.type)}
+                  : t(`accounts.type_${account.type}`)}
                 {account.type === "savings" && account.interestRate
                   ? ` • ${account.interestRate}%`
                   : ""}
@@ -144,7 +146,7 @@ export const AccountCard: React.FC<AccountCardProps> = ({
                 )}
               </Text>
               <Text className={`${subTextColor} text-[10px] font-bold`}>
-                Mua: {formatCurrency(account.assetPurchasePrice || 0)} /{" "}
+                {t("accounts.asset_buy_price")}: {formatCurrency(account.assetPurchasePrice || 0)} /{" "}
                 {account.assetUnit}
               </Text>
             </View>
@@ -186,7 +188,7 @@ export const AccountCard: React.FC<AccountCardProps> = ({
               >
                 {account.type === "savings" && account.bankName
                   ? account.bankName
-                  : getAccountTypeLabel(account.type)}
+                  : t(`accounts.type_${account.type}`)}
                 {account.type === "savings" && account.interestRate
                   ? ` • ${account.interestRate}%`
                   : ""}

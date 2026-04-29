@@ -5,6 +5,7 @@ import { useThemeColors } from "@/utils/theme";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import { Calendar as CalendarIcon, Check, Trash2 } from "lucide-react-native";
 import React, { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Controller, UseFormReturn } from "react-hook-form";
 import {
   Platform,
@@ -43,6 +44,7 @@ export const AccountForm: React.FC<AccountFormProps> = ({
     watch,
     formState: { errors },
   } = form;
+  const { t, i18n } = useTranslation();
   const { textColor, subTextColor, isLight } = useThemeColors();
   const [showDatePicker, setShowDatePicker] = useState(false);
 
@@ -55,7 +57,7 @@ export const AccountForm: React.FC<AccountFormProps> = ({
     <View>
       <View className="mb-6">
         <Text className={`${subTextColor} text-xs mb-2`}>
-          {selectedType === "savings" ? "Tên sổ tiết kiệm" : "Tên tài khoản"}
+          {selectedType === "savings" ? t("accounts.savings_name") : t("accounts.account_name")}
         </Text>
         <Controller
           control={control}
@@ -65,8 +67,8 @@ export const AccountForm: React.FC<AccountFormProps> = ({
               className={`${textColor} text-lg font-bold py-3 border-b border-black/10`}
               placeholder={
                 selectedType === "savings"
-                  ? "VD: Sổ tiết kiệm BIDV 01..."
-                  : "VD: Vietcombank, Tiền ví..."
+                  ? t("accounts.placeholder_savings_name")
+                  : t("accounts.placeholder_account_name")
               }
               placeholderTextColor={
                 isLight ? "rgba(0,0,0,0.2)" : "rgba(255,255,255,0.2)"
@@ -85,17 +87,17 @@ export const AccountForm: React.FC<AccountFormProps> = ({
 
       {selectedType !== "savings" && (
         <View className="mb-6">
-          <Text className={`${subTextColor} text-xs mb-3`}>Loại tài khoản</Text>
+        <Text className={`${subTextColor} text-xs mb-3`}>{t("accounts.account_type")}</Text>
           <Controller
             control={control}
             name="type"
             render={({ field: { onChange, value } }) => (
               <View className="flex-row flex-wrap gap-2">
                 {[
-                  { id: "cash", label: "Tiền mặt", icon: "Wallet" },
-                  { id: "bank", label: "Ngân hàng", icon: "Landmark" },
-                  { id: "e-wallet", label: "Ví điện tử", icon: "Coins" },
-                  { id: "investment", label: "Tích lũy", icon: "TrendingUp" },
+                  { id: "cash", label: t("accounts.type_cash"), icon: "Wallet" },
+                  { id: "bank", label: t("accounts.type_bank"), icon: "Landmark" },
+                  { id: "e-wallet", label: t("accounts.type_ewallet"), icon: "Coins" },
+                  { id: "investment", label: t("accounts.type_investment"), icon: "TrendingUp" },
                 ].map((type) => (
                   <TouchableOpacity
                     key={type.id}
@@ -123,13 +125,13 @@ export const AccountForm: React.FC<AccountFormProps> = ({
           <Text
             className={`${subTextColor} text-[10px] mb-4 uppercase tracking-widest font-black`}
           >
-            Chi tiết tài sản tích lũy
+            {t("accounts.investment_details")}
           </Text>
 
           <View className="flex-row gap-4 mb-4">
             <View className="flex-1">
               <Text className={`${subTextColor} text-[10px] mb-1`}>
-                Loại tài sản
+                {t("accounts.asset_type")}
               </Text>
               <Controller
                 control={control}
@@ -137,9 +139,9 @@ export const AccountForm: React.FC<AccountFormProps> = ({
                 render={({ field: { onChange, value } }) => (
                   <View className="flex-row gap-2">
                     {[
-                      { id: "gold", label: "Vàng" },
-                      { id: "stock", label: "Cổ phiếu" },
-                      { id: "other", label: "Khác" },
+                      { id: "gold", label: t("accounts.asset_gold") },
+                      { id: "stock", label: t("accounts.asset_stock") },
+                      { id: "other", label: t("accounts.asset_other") },
                     ].map((t) => (
                       <TouchableOpacity
                         key={t.id}
@@ -162,7 +164,7 @@ export const AccountForm: React.FC<AccountFormProps> = ({
           <View className="flex-row gap-4 mb-4">
             <View className="flex-[2]">
               <Text className={`${subTextColor} text-[10px] mb-1`}>
-                Số lượng
+                {t("accounts.asset_quantity")}
               </Text>
               <Controller
                 control={control}
@@ -182,14 +184,14 @@ export const AccountForm: React.FC<AccountFormProps> = ({
               />
             </View>
             <View className="flex-1">
-              <Text className={`${subTextColor} text-[10px] mb-1`}>Đơn vị</Text>
+              <Text className={`${subTextColor} text-[10px] mb-1`}>{t("accounts.asset_unit")}</Text>
               <Controller
                 control={control}
                 name="assetUnit"
                 render={({ field: { onChange, value } }) => (
                   <TextInput
                     className={`${textColor} text-lg font-bold py-2 border-b border-black/10`}
-                    placeholder="Chỉ"
+                    placeholder={t("accounts.asset_unit_gold")}
                     placeholderTextColor={
                       isLight ? "rgba(0,0,0,0.2)" : "rgba(255,255,255,0.2)"
                     }
@@ -204,7 +206,7 @@ export const AccountForm: React.FC<AccountFormProps> = ({
           <View className="mb-4">
             <Text className={`${subTextColor} text-[10px] mb-1`}>
               {" "}
-              Giá mua (VND/{assetUnit}){" "}
+              {t("accounts.asset_purchase_price", { unit: assetUnit })}{" "}
             </Text>
             <Controller
               control={control}
@@ -237,7 +239,7 @@ export const AccountForm: React.FC<AccountFormProps> = ({
           </View>
 
           <View className="mb-4">
-            <Text className={`${subTextColor} text-[10px] mb-1`}>Ngày mua</Text>
+            <Text className={`${subTextColor} text-[10px] mb-1`}>{t("accounts.asset_purchase_date")}</Text>
             <Controller
               control={control}
               name="assetPurchaseDate"
@@ -259,8 +261,8 @@ export const AccountForm: React.FC<AccountFormProps> = ({
                       />
                       <Text className={`${textColor} text-sm`}>
                         {value
-                          ? new Date(value).toLocaleDateString("vi-VN")
-                          : "Chọn ngày"}
+                          ? new Date(value).toLocaleDateString(i18n.language === "vi" ? "vi-VN" : "en-US")
+                          : t("accounts.select_date")}
                       </Text>
                     </View>
                   </TouchableOpacity>
@@ -286,7 +288,7 @@ export const AccountForm: React.FC<AccountFormProps> = ({
 
           <View className="p-3 rounded-xl bg-black/5 border border-black/10">
             <Text className={`${subTextColor} text-[10px] mb-1`}>
-              Tổng giá trị đầu tư ban đầu
+              {t("accounts.initial_investment_value")}
             </Text>
             <Text className={`${textColor} text-xl font-black`}>
               {formatCurrency(
@@ -307,8 +309,8 @@ export const AccountForm: React.FC<AccountFormProps> = ({
         <View className="mb-6">
           <Text className={`${subTextColor} text-xs mb-2`}>
             {selectedType === "savings"
-              ? "Số tiền gửi (VND)"
-              : "Số dư ban đầu (VND)"}
+              ? t("accounts.savings_balance_label")
+              : t("accounts.initial_balance_label")}
           </Text>
           <Controller
             control={control}
@@ -357,7 +359,7 @@ export const AccountForm: React.FC<AccountFormProps> = ({
           <Text
             className={`${subTextColor} text-[10px] mb-4 uppercase tracking-widest font-black`}
           >
-            Chi tiết tiết kiệm
+            {t("accounts.savings_details")}
           </Text>
 
           <View className="mb-4">
@@ -370,7 +372,7 @@ export const AccountForm: React.FC<AccountFormProps> = ({
               render={({ field: { onChange, value } }) => (
                 <TextInput
                   className={`${textColor} text-base font-bold py-2 border-b border-black/5`}
-                  placeholder="VD: Vietcombank, Techcombank..."
+                  placeholder={t("accounts.placeholder_bank")}
                   placeholderTextColor={
                     isLight ? "rgba(0,0,0,0.1)" : "rgba(255,255,255,0.1)"
                   }
@@ -384,7 +386,7 @@ export const AccountForm: React.FC<AccountFormProps> = ({
           <View className="flex-row gap-4 mb-4">
             <View className="flex-1">
               <Text className={`${subTextColor} text-[10px] mb-1`}>
-                Lãi suất (%/năm)
+                {t("accounts.interest_rate")}
               </Text>
               <Controller
                 control={control}
@@ -405,7 +407,7 @@ export const AccountForm: React.FC<AccountFormProps> = ({
             </View>
             <View className="flex-1">
               <Text className={`${subTextColor} text-[10px] mb-1`}>
-                Kỳ hạn (tháng)
+                {t("accounts.term")}
               </Text>
               <Controller
                 control={control}
@@ -428,7 +430,7 @@ export const AccountForm: React.FC<AccountFormProps> = ({
           
           <View className="mb-4 p-4 rounded-2xl bg-green-500/10 border border-green-500/20">
             <View className="flex-row justify-between items-center mb-1">
-              <Text className={`${subTextColor} text-[10px]`}>Tiền lãi ước tính</Text>
+              <Text className={`${subTextColor} text-[10px]`}>{t("accounts.estimated_interest")}</Text>
               <Text className="text-green-500 text-sm font-black">
                 +{formatCurrency(
                   (() => {
@@ -451,7 +453,7 @@ export const AccountForm: React.FC<AccountFormProps> = ({
               </Text>
             </View>
             <View className="flex-row justify-between items-center">
-              <Text className={`${subTextColor} text-[10px]`}>Tổng nhận dự kiến</Text>
+              <Text className={`${subTextColor} text-[10px]`}>{t("accounts.expected_total")}</Text>
               <Text className={`${textColor} text-base font-black`}>
                 {formatCurrency(
                   (() => {
@@ -475,7 +477,7 @@ export const AccountForm: React.FC<AccountFormProps> = ({
 
           <View className="mb-4">
             <Text className={`${subTextColor} text-[10px] mb-1`}>
-              Ngày bắt đầu
+              {t("accounts.start_date")}
             </Text>
             <Controller
               control={control}
@@ -498,8 +500,8 @@ export const AccountForm: React.FC<AccountFormProps> = ({
                       />
                       <Text className={`${textColor} text-sm`}>
                         {value
-                          ? new Date(value).toLocaleDateString("vi-VN")
-                          : "Chọn ngày"}
+                          ? new Date(value).toLocaleDateString(i18n.language === "vi" ? "vi-VN" : "en-US")
+                          : t("accounts.select_date")}
                       </Text>
                     </View>
                   </TouchableOpacity>
@@ -525,7 +527,7 @@ export const AccountForm: React.FC<AccountFormProps> = ({
 
           <View className="mb-4">
             <Text className={`${subTextColor} text-[10px] mb-1`}>
-              Tài khoản nguồn
+              {t("accounts.source_account")}
             </Text>
             <Controller
               control={control}
@@ -556,7 +558,7 @@ export const AccountForm: React.FC<AccountFormProps> = ({
 
           <View className="mb-4">
             <Text className={`${subTextColor} text-[10px] mb-1`}>
-              Tài khoản nhận lãi & gốc
+              {t("accounts.receiving_account")}
             </Text>
             <Controller
               control={control}
@@ -608,7 +610,7 @@ export const AccountForm: React.FC<AccountFormProps> = ({
         )}
 
         <Button
-          title={editingAccount ? "Cập nhật" : "Tạo tài khoản"}
+          title={editingAccount ? t("accounts.btn_update") : t("accounts.btn_create")}
           onPress={handleSubmit(onSubmit, onFormError)}
           className={`rounded-2xl py-4 ${editingAccount && editingAccount.type === "savings" ? "flex-[2]" : "flex-[3]"} bg-blue-500`}
         />

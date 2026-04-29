@@ -5,8 +5,10 @@ import { Platform, StyleSheet, View } from "react-native";
 
 import { useSettingsStore } from "@/store/useSettingsStore";
 import { isLightTheme } from "@/utils/theme";
+import { useTranslation } from "react-i18next";
 
 export default function TabLayout() {
+  const { t } = useTranslation();
   const { appTheme } = useSettingsStore();
   const isLight = isLightTheme(appTheme);
 
@@ -92,7 +94,7 @@ export default function TabLayout() {
       <Tabs.Screen
         name="index"
         options={{
-          title: "TỔNG QUAN",
+          title: t("tabs.overview"),
           tabBarIcon: ({ color }) => (
             <Home size={22} color={color} strokeWidth={2} />
           ),
@@ -101,7 +103,7 @@ export default function TabLayout() {
       <Tabs.Screen
         name="accounts"
         options={{
-          title: "TÀI KHOẢN",
+          title: t("tabs.accounts"),
           tabBarIcon: ({ color }) => (
             <Wallet size={22} color={color} strokeWidth={2} />
           ),
@@ -110,7 +112,7 @@ export default function TabLayout() {
       <Tabs.Screen
         name="add"
         options={{
-          title: "GHI CHÉP",
+          title: t("tabs.add"),
           tabBarIcon: ({ color }) => (
             <View
               style={{
@@ -138,7 +140,7 @@ export default function TabLayout() {
       <Tabs.Screen
         name="transactions"
         options={{
-          title: "LỊCH SỬ",
+          title: t("tabs.history"),
           tabBarIcon: ({ color }) => (
             <History size={22} color={color} strokeWidth={2} />
           ),
@@ -147,7 +149,7 @@ export default function TabLayout() {
       <Tabs.Screen
         name="settings"
         options={{
-          title: "KHÁC",
+          title: t("tabs.more"),
           tabBarIcon: ({ color }) => (
             <Menu size={22} color={color} strokeWidth={2} />
           ),

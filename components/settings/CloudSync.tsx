@@ -3,6 +3,7 @@ import { View, Text, TouchableOpacity } from "react-native";
 import { GlassCard } from "@/components/ui/GlassCard";
 import { SettingsListItem } from "./SettingsListItem";
 import { UserCircle, LogOut, RefreshCw, Cloud } from "lucide-react-native";
+import { useTranslation } from "react-i18next";
 
 interface CloudSyncProps {
   user: any;
@@ -31,6 +32,8 @@ export const CloudSync: React.FC<CloudSyncProps> = ({
   text,
   subText,
 }) => {
+  const { t } = useTranslation();
+
   return (
     <>
       <View className="flex-row items-center gap-2 mb-4 ml-1">
@@ -40,7 +43,7 @@ export const CloudSync: React.FC<CloudSyncProps> = ({
         <Text
           className={`${subTextColor} text-[10px] font-black tracking-widest uppercase`}
         >
-          Đồng bộ Cloud
+          {t("settings.cloud_sync")}
         </Text>
       </View>
 
@@ -53,7 +56,7 @@ export const CloudSync: React.FC<CloudSyncProps> = ({
           <>
             <SettingsListItem
               icon={UserCircle}
-              title={user.displayName || "Người dùng Wally"}
+              title={user.displayName || t("settings.wally_user")}
               subtitle={user.email}
               color="#10B981"
               isLight={isLight}
@@ -73,11 +76,11 @@ export const CloudSync: React.FC<CloudSyncProps> = ({
             />
             <SettingsListItem
               icon={RefreshCw}
-              title="Đồng bộ ngay"
+              title={t("settings.sync_now")}
               subtitle={
                 lastSync
-                  ? `Đồng bộ lần cuối: ${lastSync}`
-                  : "Chưa từng đồng bộ"
+                  ? t("settings.last_sync", { time: lastSync })
+                  : t("settings.never_synced")
               }
               color="#5B7FFF"
               onPress={onSync}
@@ -88,7 +91,7 @@ export const CloudSync: React.FC<CloudSyncProps> = ({
                 <Text
                   className={`${isSyncing ? "text-blue-400" : subTextColor} text-xs font-bold`}
                 >
-                  {isSyncing ? "Đang đồng bộ..." : "Nhấn để đồng bộ"}
+                  {isSyncing ? t("settings.syncing") : t("settings.tap_to_sync")}
                 </Text>
               }
             />
@@ -96,8 +99,8 @@ export const CloudSync: React.FC<CloudSyncProps> = ({
         ) : (
           <SettingsListItem
             icon={Cloud}
-            title="Đăng nhập để đồng bộ"
-            subtitle="Dữ liệu của bạn sẽ được lưu trữ an toàn"
+            title={t("settings.login_to_sync")}
+            subtitle={t("settings.sync_desc")}
             color="#5B7FFF"
             isLight={isLight}
             text={text}

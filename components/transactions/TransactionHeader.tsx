@@ -1,5 +1,6 @@
 import { Scan } from "lucide-react-native";
 import React from "react";
+import { useTranslation } from "react-i18next";
 import { Text, TouchableOpacity, View } from "react-native";
 
 interface TransactionHeaderProps {
@@ -15,11 +16,12 @@ export const TransactionHeader: React.FC<TransactionHeaderProps> = ({
   subTextColor,
   onScanPress,
 }) => {
+  const { t } = useTranslation();
   return (
     <View className="px-6 mb-5 flex-row justify-between items-end">
       <View>
         <Text className={`${textColor} text-3xl font-black tracking-tight`}>
-          {isEditing ? "Chỉnh sửa" : "Ghi chép"}
+          {isEditing ? t("transactions.header_edit") : t("transactions.header_add")}
         </Text>
         <View className="flex-row items-center gap-2 mt-0.5">
           <View
@@ -28,7 +30,7 @@ export const TransactionHeader: React.FC<TransactionHeaderProps> = ({
           <Text
             className={`${subTextColor} text-[9px] font-black uppercase tracking-[1.5px]`}
           >
-            {isEditing ? "Update Transaction" : "New Transaction"}
+            {isEditing ? t("transactions.update_transaction") : t("transactions.new_transaction")}
           </Text>
         </View>
       </View>

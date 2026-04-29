@@ -12,6 +12,7 @@ import {
 } from "react-native";
 import { BlurView } from "expo-blur";
 import { X } from "lucide-react-native";
+import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/Button";
 
 interface GoldPriceModalProps {
@@ -43,6 +44,7 @@ export const GoldPriceModal: React.FC<GoldPriceModalProps> = ({
   pan,
   themeProps,
 }) => {
+  const { t } = useTranslation();
   const {
     textColor,
     subTextColor,
@@ -90,12 +92,12 @@ export const GoldPriceModal: React.FC<GoldPriceModalProps> = ({
             <View className="flex-row justify-between items-center mb-6">
               <View>
                 <Text className={`${textColor} text-xl font-black`}>
-                  Thị giá vàng
+                  {t("settings.gold_price_title")}
                 </Text>
                 <Text
                   className={`${subTextColor} text-[10px] font-bold uppercase tracking-widest mt-1`}
                 >
-                  Đơn vị: VND / Chỉ
+                  {t("settings.gold_price_unit")}
                 </Text>
               </View>
               <TouchableOpacity
@@ -128,7 +130,7 @@ export const GoldPriceModal: React.FC<GoldPriceModalProps> = ({
             </View>
 
             <Button
-              title="Xác nhận cập nhật"
+              title={t("settings.gold_price_confirm")}
               onPress={onConfirm}
               className="bg-yellow-500 rounded-2xl py-4"
             />

@@ -12,6 +12,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import { useTranslation } from "react-i18next";
 import * as z from "zod";
 
 import { GlassCard } from "@/components/ui/GlassCard";
@@ -34,12 +35,12 @@ import { useTransactionStore } from "@/store/useTransactionStore";
 import { SmartCategorization } from "@/utils/SmartCategorization";
 import { isLightTheme } from "@/utils/theme";
 
-const schema = z.object({
+const getTransactionSchema = (t: any) => z.object({
   type: z.enum(["income", "expense", "transfer"]),
   amount: z.string().refine((val) => !isNaN(Number(val)) && Number(val) > 0, {
-    message: "Số tiền phải lớn hơn 0",
+    message: t("transactions.error_amount_zero"),
   }),
-  accountId: z.string().min(1, "Vui lòng chọn tài khoản"),
+  accountId: z.string().min(1, t("transactions.error_no_account")),
   toAccountId: z.string().optional(),
   categoryId: z.string().optional(),
   note: z.string().optional(),
@@ -48,7 +49,7 @@ const schema = z.object({
   frequency: z.enum(["daily", "weekly", "monthly", "yearly"]),
 });
 
-type FormData = z.infer<typeof schema>;
+type FormData = z.infer<ReturnType<typeof getTransactionSchema>>;
 
 interface TransactionFormProps {
   transactionId?: string;
@@ -63,6 +64,7 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
   onCancel,
   ocrData,
 }) => {
+  const { t } = useTranslation();
   const isEditing = !!transactionId;
   const { addTransaction, updateTransaction, fetchTransactionById } =
     useTransactionStore();
@@ -97,7 +99,7 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
     formState: { errors },
     watch,
   } = useForm<FormData>({
-    resolver: zodResolver(schema),
+    resolver: zodResolver(getTransactionSchema(t)),
     defaultValues: {
       type: "expense",
       amount: "",
@@ -164,18 +166,18 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
       setValue("date", result.date);
     }
     setShowScanner(false);
-    showToast("Đã trích xuất dữ liệu hóa đơn thành công");
+    showToast(t("transactions.success_extract_ocr"));
   };
 
   const onSubmit = async (data: FormData) => {
     try {
       if (data.type !== "transfer" && !data.categoryId) {
-        Alert.alert("Lỗi", "Vui lòng chọn danh mục");
+        Alert.alert(t("common.error"), t("transactions.error_no_category"));
         return;
       }
 
       if (data.type === "transfer" && !data.toAccountId) {
-        Alert.alert("Lỗi", "Vui lòng chọn tài khoản nhận");
+        Alert.alert(t("common.error"), t("transactions.error_no_to_account"));
         return;
       }
 
@@ -189,7 +191,7 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
           note: data.note || "",
           date: data.date,
         });
-        showToast("Đã cập nhật giao dịch thành công");
+        showToast(t("transactions.success_update"));
       } else {
         await addTransaction({
           type: data.type,
@@ -200,8 +202,8 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
           note: data.note || "",
           date: data.date,
         });
-        showToast("Đã thêm giao dịch mới");
-
+        showToast(t("transactions.success_add"));
+ 
         // Nếu là giao dịch định kỳ, tạo thêm bản ghi định kỳ
         if (data.isRecurring) {
           await addRecurring({
@@ -221,7 +223,7 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
       if (onSuccess) onSuccess();
     } catch (error) {
       console.error(error);
-      Alert.alert("Lỗi", "Không thể lưu giao dịch. Vui lòng thử lại.");
+      Alert.alert(t("common.error"), t("transactions.error_save_transaction"));
     }
   };
 
@@ -293,7 +295,7 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
                 onPress={onCancel}
                 className="mt-4 items-center py-3"
               >
-                <Text className={`${subTextColor} font-bold`}>Hủy</Text>
+                <Text className={`${subTextColor} font-bold`}>{t("transactions.cancel")}</Text>
               </TouchableOpacity>
             )}
           </GlassCard>

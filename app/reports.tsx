@@ -4,6 +4,7 @@ import { useSettingsStore } from "@/store/useSettingsStore";
 import { useTransactionStore } from "@/store/useTransactionStore";
 import { getIcon } from "@/utils/icons";
 import { getAppBackground, isLightTheme } from "@/utils/theme";
+import { formatCurrency } from "@/utils/format";
 import {
   eachDayOfInterval,
   endOfMonth,
@@ -12,7 +13,7 @@ import {
   startOfMonth,
   subMonths,
 } from "date-fns";
-import { vi } from "date-fns/locale";
+import { vi as viLocale, enUS as enLocale } from "date-fns/locale";
 import { useRouter } from "expo-router";
 import {
   ArrowLeft,
@@ -22,6 +23,7 @@ import {
   TrendingDown,
   TrendingUp,
 } from "lucide-react-native";
+import { useTranslation } from "react-i18next";
 import { useEffect, useMemo, useState } from "react";
 import {
   Dimensions,
@@ -36,6 +38,7 @@ import { LineChart, PieChart } from "react-native-chart-kit";
 const screenWidth = Dimensions.get("window").width;
 
 export default function ReportsScreen() {
+  const { t, i18n } = useTranslation();
   const router = useRouter();
   const { transactions, fetchTransactions, getMonthlyStats } =
     useTransactionStore();
@@ -51,7 +54,8 @@ export default function ReportsScreen() {
   const [prevStats, setPrevStats] = useState({ income: 0, expense: 0 });
 
   const monthString = format(currentDate, "yyyy-MM");
-  const monthDisplay = format(currentDate, "MMMM yyyy", { locale: vi });
+  const currentLocale = i18n.language === "vi" ? viLocale : enLocale;
+  const monthDisplay = format(currentDate, "MMMM yyyy", { locale: currentLocale });
 
   useEffect(() => {
     const loadStats = async () => {
@@ -131,13 +135,6 @@ export default function ReportsScreen() {
     return { income, expense, categoryBreakdown, dailyCumulative, forecast };
   }, [transactions, categories, currentDate, isLight]);
 
-  const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat("vi-VN", {
-      style: "currency",
-      currency: "VND",
-    }).format(amount);
-  };
-
   const calculateChange = (current: number, prev: number) => {
     if (prev === 0) return null;
     const change = ((current - prev) / prev) * 100;
@@ -181,7 +178,7 @@ export default function ReportsScreen() {
           {isIncrease ? "↑" : "↓"} {Math.abs(change).toFixed(1)}%
         </Text>
         <Text className={`${subTextColor} text-[9px] ml-1`}>
-          so với tháng trước
+          {t("reports.vs_last_month")}
         </Text>
       </View>
     );
@@ -203,7 +200,7 @@ export default function ReportsScreen() {
             <ArrowLeft size={20} color={iconColor} />
           </TouchableOpacity>
           <Text className={`${textColor} text-xl font-black`}>
-            Phân tích tài chính
+            {t("reports.title")}
           </Text>
           <View className="w-10" />
         </View>
@@ -234,7 +231,7 @@ export default function ReportsScreen() {
               <Text
                 className={`${subTextColor} text-[10px] font-black uppercase mb-1`}
               >
-                Tổng thu
+                {t("reports.total_income")}
               </Text>
               <Text
                 className="text-green-400 text-lg font-black"
@@ -253,7 +250,7 @@ export default function ReportsScreen() {
               <Text
                 className={`${subTextColor} text-[10px] font-black uppercase mb-1`}
               >
-                Tổng chi
+                {t("reports.total_expense")}
               </Text>
               <Text
                 className="text-red-400 text-lg font-black"
@@ -281,10 +278,10 @@ export default function ReportsScreen() {
                   <Text
                     className={`${textColor} text-xs font-black uppercase mb-0.5`}
                   >
-                    Dự báo chi tiêu
+                    {t("reports.spending_forecast")}
                   </Text>
                   <Text className={`${subTextColor} text-[10px] mb-1`}>
-                    Dựa trên thói quen hiện tại, cuối tháng bạn có thể tiêu:
+                    {t("reports.forecast_desc")}
                   </Text>
                   <Text className="text-blue-400 text-lg font-black">
                     ~ {formatCurrency(stats.forecast)}
@@ -300,7 +297,7 @@ export default function ReportsScreen() {
               <Text
                 className={`${subTextColor} text-[10px] font-black uppercase mb-4 tracking-widest`}
               >
-                Xu hướng chi tiêu tích lũy
+                {t("reports.spending_trend")}
               </Text>
               <LineChart
                 data={{
@@ -330,7 +327,7 @@ export default function ReportsScreen() {
             <Text
               className={`${subTextColor} text-[10px] font-black uppercase mb-4 tracking-widest`}
             >
-              Phân bổ chi tiêu
+              {t("reports.expense_breakdown")}
             </Text>
             {stats.categoryBreakdown.length > 0 ? (
               <PieChart
@@ -347,7 +344,7 @@ export default function ReportsScreen() {
             ) : (
               <View className="py-10 items-center">
                 <Text className={`${subTextColor} text-xs font-bold italic`}>
-                  Không có dữ liệu chi tiêu trong tháng
+                  {t("reports.no_data")}
                 </Text>
               </View>
             )}
@@ -357,7 +354,7 @@ export default function ReportsScreen() {
           <Text
             className={`${textColor} text-sm font-black uppercase tracking-widest mb-4 opacity-60 ml-1`}
           >
-            Chi tiết hạng mục
+            {t("reports.category_detail")}
           </Text>
           <GlassCard borderRadius={24} className="p-2">
             {stats.categoryBreakdown.map((cat, index) => (
@@ -376,8 +373,7 @@ export default function ReportsScreen() {
                     {cat.name}
                   </Text>
                   <Text className={`${subTextColor} text-[10px]`}>
-                    {((cat.amount / stats.expense) * 100).toFixed(1)}% tổng chi
-                    tiêu
+                    {((cat.amount / stats.expense) * 100).toFixed(1)}% {t("reports.of_total")}
                   </Text>
                 </View>
                 <Text className={`${textColor} font-black`}>
@@ -388,7 +384,7 @@ export default function ReportsScreen() {
             {stats.categoryBreakdown.length === 0 && (
               <View className="py-6 items-center">
                 <Text className={`${subTextColor} text-xs font-bold italic`}>
-                  Trống
+                  {t("reports.empty")}
                 </Text>
               </View>
             )}

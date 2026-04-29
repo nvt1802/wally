@@ -15,6 +15,7 @@ import {
   RefreshCw,
   Trash2,
 } from "lucide-react-native";
+import { useTranslation } from "react-i18next";
 import { useEffect } from "react";
 import {
   ImageBackground,
@@ -26,6 +27,7 @@ import {
 } from "react-native";
 
 export default function RecurringScreen() {
+  const { t } = useTranslation();
   const router = useRouter();
   const {
     recurringTransactions,
@@ -43,13 +45,13 @@ export default function RecurringScreen() {
   const getFrequencyLabel = (freq: string) => {
     switch (freq) {
       case "daily":
-        return "Hàng ngày";
+        return t("recurring.daily_label");
       case "weekly":
-        return "Hàng tuần";
+        return t("recurring.weekly_label");
       case "monthly":
-        return "Hàng tháng";
+        return t("recurring.monthly_label");
       case "yearly":
-        return "Hàng năm";
+        return t("recurring.yearly_label");
       default:
         return freq;
     }
@@ -77,13 +79,13 @@ export default function RecurringScreen() {
                 <Text
                   className={`${textColor} text-3xl font-black tracking-tight`}
                 >
-                  Định kỳ
-                </Text>
-                <Text
-                  className={`${subTextColor} text-[9px] font-black uppercase tracking-[2px]`}
-                >
-                  Tự động hóa chi tiêu
-                </Text>
+                {t("recurring.title")}
+              </Text>
+              <Text
+                className={`${subTextColor} text-[9px] font-black uppercase tracking-[2px]`}
+              >
+                {t("recurring.subtitle")}
+              </Text>
               </View>
             </View>
             <TouchableOpacity
@@ -113,11 +115,10 @@ export default function RecurringScreen() {
                 <Text
                   className={`${subTextColor} text-xs font-bold uppercase tracking-widest`}
                 >
-                  Đang theo dõi
+                  {t("recurring.tracking_status")}
                 </Text>
                 <Text className={`${textColor} text-2xl font-black`}>
-                  {recurringTransactions.filter((r) => r.isActive).length} Giao
-                  dịch
+                  {t("recurring.transactions_count", { count: recurringTransactions.filter((r) => r.isActive).length })}
                 </Text>
               </View>
             </View>
@@ -129,7 +130,7 @@ export default function RecurringScreen() {
                 <Text
                   className={`${subTextColor} text-[10px] font-bold uppercase`}
                 >
-                  Tổng dự kiến tháng này
+                  {t("recurring.total_expected_this_month")}
                 </Text>
                 <Text className="text-blue-500 text-lg font-black">
                   {formatCurrency(
@@ -146,7 +147,7 @@ export default function RecurringScreen() {
                 >
                   <Bell size={12} color="#60A5FA" />
                   <Text className="text-blue-400 text-[10px] font-bold">
-                    Nhắc nhở: BẬT
+                    {t("recurring.reminder")}: {t("recurring.on")}
                   </Text>
                 </TouchableOpacity>
               </View>
@@ -156,13 +157,13 @@ export default function RecurringScreen() {
           <Text
             className={`${subTextColor} text-xs font-black uppercase tracking-widest mb-4 ml-2`}
           >
-            Danh sách Subscriptions
+            {t("recurring.subscriptions_list")}
           </Text>
 
           {recurringTransactions.length === 0 ? (
             <View className="items-center py-20">
               <Text className={`${subTextColor} text-sm font-bold opacity-30`}>
-                Chưa có giao dịch định kỳ nào
+                {t("recurring.no_recurring")}
               </Text>
             </View>
           ) : (
@@ -193,7 +194,7 @@ export default function RecurringScreen() {
                       <Text
                         className={`font-black text-base ${item.isActive ? textColor : subTextColor + " opacity-50"}`}
                       >
-                        {item.note || "Không có ghi chú"}
+                        {item.note || t("recurring.no_note")}
                       </Text>
                       <View className="flex-row items-center gap-2">
                         <Text className="text-blue-400 text-[10px] font-black uppercase">
@@ -203,7 +204,7 @@ export default function RecurringScreen() {
                         <Text
                           className={`${subTextColor} text-[10px] font-bold opacity-60`}
                         >
-                          Kỳ tới:{" "}
+                          {t("recurring.next_period")}:{" "}
                           {format(parseISO(item.nextDate), "dd/MM/yyyy")}
                         </Text>
                       </View>
@@ -243,7 +244,7 @@ export default function RecurringScreen() {
                     <Text
                       className={`${subTextColor} text-[9px] font-bold uppercase mb-1 opacity-40`}
                     >
-                      Trạng thái
+                      {t("recurring.status")}
                     </Text>
                     <View
                       className={`px-3 py-1 rounded-full ${item.isActive ? (isLight ? "bg-green-500/10" : "bg-green-500/20") : isLight ? "bg-black/5" : "bg-white/5"}`}
@@ -251,7 +252,7 @@ export default function RecurringScreen() {
                       <Text
                         className={`text-[10px] font-black ${item.isActive ? "text-green-500" : subTextColor + " opacity-30"}`}
                       >
-                        {item.isActive ? "ĐANG HOẠT ĐỘNG" : "ĐÃ TẠM DỪNG"}
+                        {item.isActive ? t("recurring.active") : t("recurring.paused")}
                       </Text>
                     </View>
                   </View>

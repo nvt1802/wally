@@ -1,5 +1,6 @@
 import { format } from "date-fns";
-import { vi } from "date-fns/locale";
+import { vi, enUS } from "date-fns/locale";
+import { useTranslation } from "react-i18next";
 import { Calendar as CalendarIcon, StickyNote } from "lucide-react-native";
 import { Control, Controller, FieldValues, Path } from "react-hook-form";
 import { Text, TextInput, TouchableOpacity, View } from "react-native";
@@ -19,6 +20,7 @@ export const TransactionDetails = <T extends FieldValues>({
   onShowDatePicker,
   onNoteBlur,
 }: TransactionDetailsProps<T>) => {
+  const { t, i18n } = useTranslation();
   return (
     <View
       className={`p-4 rounded-[24px] ${isLight ? "bg-black/5" : "bg-white/5"} mb-6`}
@@ -31,7 +33,7 @@ export const TransactionDetails = <T extends FieldValues>({
             <Text
               className={`${textColor} text-[8px] font-black uppercase tracking-wider`}
             >
-              Ngày
+              {t("transactions.date")}
             </Text>
           </View>
           <Controller
@@ -45,7 +47,7 @@ export const TransactionDetails = <T extends FieldValues>({
               >
                 <Text className={`${textColor} text-[11px] font-black`}>
                   {format(new Date(value), "dd/MM/yyyy", {
-                    locale: vi,
+                    locale: i18n.language === "vi" ? vi : enUS,
                   })}
                 </Text>
               </TouchableOpacity>
@@ -60,7 +62,7 @@ export const TransactionDetails = <T extends FieldValues>({
             <Text
               className={`${textColor} text-[8px] font-black uppercase tracking-wider`}
             >
-              Ghi chú
+              {t("transactions.note")}
             </Text>
           </View>
           <Controller
@@ -72,7 +74,7 @@ export const TransactionDetails = <T extends FieldValues>({
               >
                 <TextInput
                   className={`${textColor} text-[11px] font-bold h-10`}
-                  placeholder="Mô tả chi tiết..."
+                  placeholder={t("transactions.note_placeholder")}
                   placeholderTextColor={
                     isLight ? "rgba(0,0,0,0.3)" : "rgba(255,255,255,0.3)"
                   }
@@ -99,7 +101,7 @@ export const TransactionDetails = <T extends FieldValues>({
               <CalendarIcon size={12} color="#3B82F6" />
             </View>
             <Text className={`${textColor} text-[11px] font-black`}>
-              Thiết lập lặp lại
+              {t("transactions.recurring_setup")}
             </Text>
           </View>
           <Controller
@@ -146,13 +148,7 @@ export const TransactionDetails = <T extends FieldValues>({
                             currentFreq === freq ? "text-blue-500" : textColor
                           }`}
                         >
-                          {freq === "daily"
-                            ? "Ngày"
-                            : freq === "weekly"
-                              ? "Tuần"
-                              : freq === "monthly"
-                                ? "Tháng"
-                                : "Năm"}
+                          {t(`transactions.${freq}`)}
                         </Text>
                       </TouchableOpacity>
                     )}

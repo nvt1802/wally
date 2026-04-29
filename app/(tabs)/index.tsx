@@ -28,7 +28,10 @@ import {
 
 import { getAppBackground, isLightTheme } from "@/utils/theme";
 
+import { useTranslation } from "react-i18next";
+
 export default function DashboardScreen() {
+  const { t, i18n } = useTranslation();
   const router = useRouter();
 
   const {
@@ -91,9 +94,10 @@ export default function DashboardScreen() {
 
   const formatCurrency = (amount: number) => {
     if (hideBalance) return "********";
-    return new Intl.NumberFormat("vi-VN", {
+    return new Intl.NumberFormat(i18n.language === "vi" ? "vi-VN" : "en-US", {
       style: "currency",
       currency: "VND",
+      maximumFractionDigits: 0,
     }).format(amount);
   };
 
@@ -127,7 +131,7 @@ export default function DashboardScreen() {
           <Text
             className={`${subTextColor} text-[11px] font-black uppercase tracking-[3px] mt-1`}
           >
-            Quản lý tài chính
+            {t("dashboard.budget_status")}
           </Text>
         </View>
 
@@ -140,7 +144,7 @@ export default function DashboardScreen() {
                   <Text
                     className={`${subTextColor} text-[8px] font-black uppercase tracking-[1.5px]`}
                   >
-                    Tổng tài sản
+                    {t("dashboard.total_balance")}
                   </Text>
                   <TouchableOpacity
                     onPress={toggleHideBalance}
@@ -174,7 +178,7 @@ export default function DashboardScreen() {
                   </View>
                   <View>
                     <Text className="text-green-400/60 text-[7px] font-black uppercase">
-                      Thu
+                      {t("dashboard.income")}
                     </Text>
                     <Text className={`${textColor} text-[12px] font-bold`}>
                       {formatCurrency(stats.income)}
@@ -190,7 +194,7 @@ export default function DashboardScreen() {
                   </View>
                   <View>
                     <Text className="text-red-400/60 text-[7px] font-black uppercase">
-                      Chi
+                      {t("dashboard.expense")}
                     </Text>
                     <Text className={`${textColor} text-[12px] font-bold`}>
                       {formatCurrency(stats.expense)}
@@ -203,7 +207,7 @@ export default function DashboardScreen() {
                 <Text
                   className={`${subTextColor} text-[7px] font-black uppercase`}
                 >
-                  Dư trong tháng
+                  {t("dashboard.balance_in_month")}
                 </Text>
                 <Text
                   className={`${textColor} text-[12px] font-black ${stats.income - stats.expense >= 0 ? "text-green-400" : "text-red-400"}`}
@@ -251,11 +255,11 @@ export default function DashboardScreen() {
           <Text
             className={`${textColor} text-sm font-black uppercase tracking-widest opacity-60`}
           >
-            Tài khoản & Tài sản
+            {t("dashboard.accounts_assets")}
           </Text>
           <TouchableOpacity onPress={() => router.push("/accounts" as any)}>
             <Text className="text-blue-400 text-[10px] font-bold uppercase">
-              Quản lý
+              {t("dashboard.manage")}
             </Text>
           </TouchableOpacity>
         </View>
@@ -370,11 +374,12 @@ export default function DashboardScreen() {
                         className="text-yellow-500/60 text-[8px] font-black uppercase tracking-widest mb-0.5"
                         numberOfLines={1}
                       >
-                        Tổng tích lũy
+                        {t("dashboard.total_accumulation")}
                       </Text>
                       <Text className={`${textColor} text-[14px] font-black`}>
                         {totalQuantity}{" "}
-                        {investmentAccounts[0]?.assetUnit || "chỉ"}
+                        {investmentAccounts[0]?.assetUnit ||
+                          t("dashboard.unit_gold")}
                       </Text>
                     </View>
 
@@ -384,7 +389,7 @@ export default function DashboardScreen() {
                       <Text
                         className={`${subTextColor} text-[7px] font-black uppercase tracking-widest mb-0.5`}
                       >
-                        Giá trị quy đổi
+                        {t("dashboard.exchange_value")}
                       </Text>
                       <Text className="text-yellow-500 text-[13px] font-black">
                         {formatCurrency(totalValue)}
@@ -402,11 +407,11 @@ export default function DashboardScreen() {
           <Text
             className={`${textColor} text-sm font-black uppercase tracking-widest opacity-60`}
           >
-            Hoạt động mới
+            {t("dashboard.recent_transactions")}
           </Text>
           <TouchableOpacity onPress={() => router.push("/transactions" as any)}>
             <Text className="text-blue-400 text-[10px] font-bold uppercase">
-              Tất cả
+              {t("dashboard.view_all")}
             </Text>
           </TouchableOpacity>
         </View>
@@ -416,20 +421,20 @@ export default function DashboardScreen() {
             <Text
               className={`${subTextColor} text-[10px] font-black uppercase tracking-widest`}
             >
-              Trống
+              {t("transactions.empty")}
             </Text>
           </GlassCard>
         ) : (
           <GlassCard borderRadius={24} className="p-1">
-            {transactions.slice(0, 5).map((t, index) => {
-              const category = getCategoryById(t.categoryId || "");
-              const account = accounts.find((a) => a.id === t.accountId);
+            {transactions.slice(0, 5).map((item, index) => {
+              const category = getCategoryById(item.categoryId || "");
+              const account = accounts.find((a) => a.id === item.accountId);
               return (
                 <TouchableOpacity
-                  key={t.id}
+                  key={item.id}
                   onPress={() => {
                     Haptics.selectionAsync();
-                    router.push({ pathname: "/add", params: { id: t.id } });
+                    router.push({ pathname: "/add", params: { id: item.id } });
                   }}
                   activeOpacity={0.7}
                   className={`flex-row items-center p-3 ${index !== transactions.slice(0, 5).length - 1 ? (isLight ? "border-b border-black/5" : "border-b border-white/5") : ""}`}
@@ -452,20 +457,20 @@ export default function DashboardScreen() {
                       className={`${textColor} text-[13px] font-bold mb-0.5`}
                       numberOfLines={1}
                     >
-                      {category?.name || "Chưa phân loại"}
+                      {category?.name || t("dashboard.unclassified")}
                     </Text>
                     <Text className={`${subTextColor} text-[9px] font-medium`}>
-                      {account?.name || "Tài khoản"} •{" "}
-                      {format(new Date(t.date), "HH:mm • dd/MM")}
+                      {account?.name || t("dashboard.account")} •{" "}
+                      {format(new Date(item.date), "HH:mm • dd/MM")}
                     </Text>
                   </View>
 
                   <View className="items-end">
                     <Text
-                      className={`text-[14px] font-black ${t.type === "income" ? "text-green-400" : textColor}`}
+                      className={`text-[14px] font-black ${item.type === "income" ? "text-green-400" : textColor}`}
                     >
-                      {t.type === "income" ? "+" : "-"}
-                      {formatCurrency(t.amount).replace("₫", "")}
+                      {item.type === "income" ? "+" : "-"}
+                      {formatCurrency(item.amount).replace("₫", "")}
                     </Text>
                     <Text
                       className={`${subTextColor} text-[8px] font-black uppercase tracking-wider`}

@@ -1,6 +1,7 @@
 import * as Haptics from "expo-haptics";
 import { ArrowRightLeft, TrendingDown, TrendingUp } from "lucide-react-native";
 import React from "react";
+import { useTranslation } from "react-i18next";
 import { Text, TouchableOpacity, View } from "react-native";
 
 interface TypeSwitcherProps {
@@ -16,6 +17,7 @@ export const TypeSwitcher: React.FC<TypeSwitcherProps> = ({
   isLight,
   noPadding,
 }) => {
+  const { t } = useTranslation();
   const getTypeColor = (type: string) => {
     switch (type) {
       case "expense":
@@ -92,11 +94,7 @@ export const TypeSwitcher: React.FC<TypeSwitcherProps> = ({
                   letterSpacing: 0.8,
                 }}
               >
-                {type === "expense"
-                  ? "Chi"
-                  : type === "income"
-                    ? "Thu"
-                    : "Chuyển"}
+                {t(`transactions.${type}`)}
               </Text>
             </TouchableOpacity>
           );

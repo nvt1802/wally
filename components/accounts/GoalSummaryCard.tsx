@@ -1,5 +1,6 @@
 import React from 'react';
 import { View, Text, TouchableOpacity } from 'react-native';
+import { useTranslation } from 'react-i18next';
 import { Target } from 'lucide-react-native';
 import { GlassCard } from '@/components/ui/GlassCard';
 import { formatCurrency } from '@/utils/format';
@@ -21,6 +22,7 @@ export const GoalSummaryCard: React.FC<GoalSummaryCardProps> = ({
   count,
   onPress,
 }) => {
+  const { t } = useTranslation();
   const { textColor, subTextColor } = useThemeColors();
   const { hideBalance } = useSettingsStore();
 
@@ -33,10 +35,10 @@ export const GoalSummaryCard: React.FC<GoalSummaryCardProps> = ({
         <View className="flex-row justify-between items-start mb-6">
           <View>
             <Text className={`${subTextColor} text-[10px] font-black uppercase tracking-widest mb-1`}>
-              Mục tiêu tài chính
+              {t("goals.summary_title")}
             </Text>
             <Text className={`${textColor} text-2xl font-black`}>
-              {count} <Text className="text-sm font-bold opacity-60">mục tiêu</Text>
+              {t("goals.goal_count", { count })}
             </Text>
           </View>
           <View className="w-10 h-10 rounded-full bg-blue-500/10 items-center justify-center">
@@ -45,7 +47,7 @@ export const GoalSummaryCard: React.FC<GoalSummaryCardProps> = ({
         </View>
 
         <View className="mb-2 flex-row justify-between items-end">
-          <Text className={`${subTextColor} text-[10px] font-bold`}>Tiến độ tổng quát</Text>
+          <Text className={`${subTextColor} text-[10px] font-bold`}>{t("goals.overall_progress")}</Text>
           <Text className={`${textColor} text-sm font-black`}>
             {(progress * 100).toFixed(0)}%
           </Text>
@@ -59,13 +61,13 @@ export const GoalSummaryCard: React.FC<GoalSummaryCardProps> = ({
 
         <View className="flex-row justify-between mt-4 pt-4 border-t border-black/5">
           <View>
-            <Text className={`${subTextColor} text-[8px] uppercase font-bold`}>Đã tích lũy</Text>
+            <Text className={`${subTextColor} text-[8px] uppercase font-bold`}>{t("goals.accumulated")}</Text>
             <Text className={`${textColor} text-xs font-black`}>
               {formatCurrency(totalCurrent, hideBalance)}
             </Text>
           </View>
           <View className="items-end">
-            <Text className={`${subTextColor} text-[8px] uppercase font-bold`}>Tổng mục tiêu</Text>
+            <Text className={`${subTextColor} text-[8px] uppercase font-bold`}>{t("goals.total_target")}</Text>
             <Text className={`${textColor} text-xs font-black`}>
               {formatCurrency(totalTarget, hideBalance)}
             </Text>

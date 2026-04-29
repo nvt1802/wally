@@ -14,6 +14,7 @@ import {
   Users,
   XCircle,
 } from "lucide-react-native";
+import { useTranslation } from "react-i18next";
 import { useEffect, useState } from "react";
 import {
   ActivityIndicator,
@@ -28,6 +29,7 @@ import {
 } from "react-native";
 
 export default function SharedWalletsScreen() {
+  const { t } = useTranslation();
   const router = useRouter();
   const {
     invitations,
@@ -50,10 +52,10 @@ export default function SharedWalletsScreen() {
     setIsInviting(true);
     try {
       await inviteMember(inviteEmail);
-      Alert.alert("Thành công", `Đã gửi lời mời đến ${inviteEmail}`);
+      Alert.alert(t("common.success"), t("wallets.success_invite", { email: inviteEmail }));
       setInviteEmail("");
     } catch (error: any) {
-      Alert.alert("Lỗi", error.message);
+      Alert.alert(t("common.error"), error.message);
     } finally {
       setIsInviting(false);
     }
@@ -80,12 +82,12 @@ export default function SharedWalletsScreen() {
               <Text
                 className={`${textColor} text-3xl font-black tracking-tight`}
               >
-                Ví chung
+                {t("wallets.title")}
               </Text>
               <Text
                 className={`${subTextColor} text-[9px] font-black uppercase tracking-[2px]`}
               >
-                Hợp tác tài chính
+                {t("wallets.subtitle")}
               </Text>
             </View>
           </View>
@@ -109,10 +111,10 @@ export default function SharedWalletsScreen() {
                 <Text
                   className={`${subTextColor} text-xs font-bold uppercase tracking-widest`}
                 >
-                  Đang chia sẻ
+                  {t("wallets.sharing_status")}
                 </Text>
                 <Text className={`${textColor} text-2xl font-black`}>
-                  {sharedWallets.length} Ví chung
+                  {t("wallets.shared_wallets_count", { count: sharedWallets.length })}
                 </Text>
               </View>
             </View>
@@ -125,7 +127,7 @@ export default function SharedWalletsScreen() {
               <Text
                 className={`${subTextColor} text-[10px] font-bold uppercase mb-2`}
               >
-                Mời thành viên mới
+                {t("wallets.invite_member")}
               </Text>
               <View className="flex-row gap-2">
                 <View
@@ -139,7 +141,7 @@ export default function SharedWalletsScreen() {
                   />
                   <TextInput
                     className={`flex-1 h-12 ml-2 ${textColor} text-sm`}
-                    placeholder="Email người nhận..."
+                    placeholder={t("wallets.email_placeholder")}
                     placeholderTextColor={
                       isLight ? "rgba(0,0,0,0.3)" : "rgba(255,255,255,0.3)"
                     }
@@ -168,7 +170,7 @@ export default function SharedWalletsScreen() {
           {invitations.length > 0 && (
             <View className="mb-8">
               <Text className="text-amber-500 text-xs font-black uppercase tracking-widest mb-4 ml-2">
-                Lời mời đang chờ ({invitations.length})
+                {t("wallets.pending_invitations", { count: invitations.length })}
               </Text>
               {invitations.map((item) => (
                 <GlassCard
@@ -187,7 +189,7 @@ export default function SharedWalletsScreen() {
                           {item.fromEmail}
                         </Text>
                         <Text className={`${subTextColor} text-[10px]`}>
-                          Muốn chia sẻ ví với bạn
+                          {t("wallets.invite_message")}
                         </Text>
                       </View>
                     </View>
@@ -216,7 +218,7 @@ export default function SharedWalletsScreen() {
           <Text
             className={`${subTextColor} text-xs font-black uppercase tracking-widest mb-4 ml-2`}
           >
-            Danh sách Ví của bạn
+            {t("wallets.your_wallets")}
           </Text>
 
           {sharedWallets.length === 0 ? (
@@ -233,8 +235,7 @@ export default function SharedWalletsScreen() {
                 <Text
                   className={`${subTextColor} text-sm font-bold mt-4 text-center`}
                 >
-                  Bạn chưa tham gia ví chung nào.{"\n"}Hãy mời người thân để bắt
-                  đầu!
+                  {t("wallets.no_shared_wallets")}
                 </Text>
               </GlassCard>
             </View>
@@ -258,7 +259,7 @@ export default function SharedWalletsScreen() {
                         {item.name}
                       </Text>
                       <Text className={`${subTextColor} text-xs font-bold`}>
-                        Chủ sở hữu: {item.ownerEmail}
+                        {t("wallets.owner", { email: item.ownerEmail })}
                       </Text>
                     </View>
                   </View>
@@ -266,8 +267,8 @@ export default function SharedWalletsScreen() {
                     onPress={() => {
                       // Logic to switch current active wallet
                       Alert.alert(
-                        "Thông báo",
-                        "Chế độ chuyển ví sẽ sớm ra mắt",
+                        t("common.success"),
+                        t("wallets.switch_wallet_alert"),
                       );
                     }}
                     className={`w-10 h-10 rounded-xl ${isLight ? "bg-black/5" : "bg-white/5"} items-center justify-center`}

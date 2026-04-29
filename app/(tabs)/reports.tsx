@@ -17,10 +17,12 @@ import {
   View,
 } from "react-native";
 import { PieChart } from "react-native-chart-kit";
+import { useTranslation } from "react-i18next";
 
 const screenWidth = Dimensions.get("window").width;
 
 export default function ReportsScreen() {
+  const { t, i18n } = useTranslation();
   const { transactions, fetchTransactions, isLoading } = useTransactionStore();
   const { categories, fetchCategories } = useCategoryStore();
   const { appTheme, fetchSettings } = useSettingsStore();
@@ -31,7 +33,7 @@ export default function ReportsScreen() {
 
   const [currentDate, setCurrentDate] = useState(new Date());
   const monthString = format(currentDate, "yyyy-MM");
-  const monthDisplay = format(currentDate, "MM/yyyy");
+  const monthDisplay = format(currentDate, t("transactions.month_format"));
 
   useEffect(() => {
     fetchTransactions(monthString);
@@ -52,7 +54,7 @@ export default function ReportsScreen() {
       .map(([catId, total]) => {
         const category = categories.find((c) => c.id === catId);
         return {
-          name: category?.name || "Khác",
+          name: category?.name || t("dashboard.unclassified"),
           amount: total,
           color: category?.color || "#eee",
           legendFontColor: isLight
@@ -73,9 +75,10 @@ export default function ReportsScreen() {
   };
 
   const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat("vi-VN", {
+    return new Intl.NumberFormat(i18n.language === "vi" ? "vi-VN" : "en-US", {
       style: "currency",
       currency: "VND",
+      maximumFractionDigits: 0,
     }).format(amount);
   };
 
@@ -98,7 +101,7 @@ export default function ReportsScreen() {
       >
         <View className="px-5 pt-[60px] mb-8">
           <Text className={`${textColor} text-3xl font-black tracking-tight`}>
-            Báo cáo
+            {t("reports.title")}
           </Text>
         </View>
 
@@ -115,7 +118,7 @@ export default function ReportsScreen() {
                 <ChevronLeft size={24} color={isLight ? "#0F172A" : "white"} />
               </TouchableOpacity>
               <Text className={`${textColor} text-lg font-bold`}>
-                Tháng {monthDisplay}
+                {t("reports.month_prefix")} {monthDisplay}
               </Text>
               <TouchableOpacity
                 onPress={() => {
@@ -137,7 +140,7 @@ export default function ReportsScreen() {
                 <Text
                   className={`${subTextColor} text-[10px] font-black uppercase tracking-[3px] mb-6`}
                 >
-                  Phân bổ chi tiêu
+                  {t("reports.spending_allocation")}
                 </Text>
                 <PieChart
                   data={chartData}
@@ -160,7 +163,7 @@ export default function ReportsScreen() {
                   <Text
                     className={`${subTextColor} text-[9px] font-bold uppercase tracking-widest mb-1`}
                   >
-                    Tổng chi tiêu
+                    {t("reports.total_spending")}
                   </Text>
                   <Text className="text-red-400 text-3xl font-black">
                     {formatCurrency(totalExpense)}
@@ -176,7 +179,7 @@ export default function ReportsScreen() {
               <Text
                 className={`${subTextColor} text-[10px] font-black tracking-widest uppercase`}
               >
-                Chi tiết danh mục
+                {t("reports.category_details")}
               </Text>
             </View>
 
@@ -209,7 +212,7 @@ export default function ReportsScreen() {
             <Text
               className={`${subTextColor} text-sm font-black uppercase tracking-widest`}
             >
-              Không có dữ liệu chi tiêu
+              {t("reports.no_data")}
             </Text>
           </View>
         )}

@@ -1,41 +1,12 @@
+import i18n from '@/lib/i18n';
+
 export const formatCurrency = (amount: number, hideBalance?: boolean) => {
   if (hideBalance) return "********";
-  return new Intl.NumberFormat("vi-VN", {
+  
+  const currentLang = i18n.language === 'vi' ? 'vi-VN' : 'en-US';
+  
+  return new Intl.NumberFormat(currentLang, {
     style: "currency",
     currency: "VND",
   }).format(amount);
-};
-
-export const getAccountTypeLabel = (type: string) => {
-  switch (type) {
-    case "cash":
-      return "Tiền mặt";
-    case "bank":
-      return "Ngân hàng";
-    case "e-wallet":
-      return "Ví điện tử";
-    case "savings":
-      return "Tiết kiệm";
-    case "investment":
-      return "Đầu tư";
-    case "asset":
-      return "Tài sản";
-    default:
-      return "Khác";
-  }
-};
-
-export const getAssetTypeLabel = (type: string) => {
-  switch (type) {
-    case "gold":
-      return "Vàng";
-    case "stock":
-      return "Chứng khoán";
-    case "crypto":
-      return "Tiền điện tử";
-    case "property":
-      return "Bất động sản";
-    default:
-      return "Tài sản khác";
-  }
 };

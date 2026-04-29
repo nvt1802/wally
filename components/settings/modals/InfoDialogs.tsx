@@ -1,6 +1,7 @@
 import { Dialog } from "@/components/ui/Dialog";
-import { Info, RefreshCw, Scan, Sparkles, Users } from "lucide-react-native";
+import { Fingerprint, Info, Languages, RefreshCw, Scan, Sparkles, Users, Zap } from "lucide-react-native";
 import React from "react";
+import { useTranslation } from "react-i18next";
 import { ScrollView, Text, View } from "react-native";
 import { AppFeatures } from "../AppFeatures";
 
@@ -25,6 +26,7 @@ export const InfoDialogs: React.FC<InfoDialogsProps> = ({
   themeProps,
 }) => {
   const { textColor, subTextColor } = themeProps;
+  const { t } = useTranslation();
 
   return (
     <>
@@ -36,13 +38,12 @@ export const InfoDialogs: React.FC<InfoDialogsProps> = ({
         title={`Wally v${appVersion}`}
         isDanger={false}
         hideCancel={true}
-        confirmLabel="Tuyệt vời"
+        confirmLabel={t("settings.awesome")}
         icon={Sparkles}
         description={
           <View className="gap-5">
             <Text className={`${subTextColor} text-sm text-center mb-1`}>
-              Phiên bản {appVersion} mang đến khả năng làm chủ dữ liệu tuyệt vời
-              hơn bao giờ hết!
+              {t("about.whats_new", { version: appVersion })}
             </Text>
 
             <View className="flex-row gap-4 items-start">
@@ -51,11 +52,10 @@ export const InfoDialogs: React.FC<InfoDialogsProps> = ({
               </View>
               <View className="flex-1">
                 <Text className={`${textColor} text-sm font-black`}>
-                  Quét hóa đơn AI (Gemini 3)
+                  {t("about.feature_ocr_title")}
                 </Text>
                 <Text className={`${subTextColor} text-[11px] leading-4`}>
-                  Trích xuất thông tin tự động từ ảnh chụp hóa đơn cực nhanh và
-                  chính xác với công nghệ AI mới nhất.
+                  {t("about.feature_ocr_desc")}
                 </Text>
               </View>
             </View>
@@ -66,11 +66,10 @@ export const InfoDialogs: React.FC<InfoDialogsProps> = ({
               </View>
               <View className="flex-1">
                 <Text className={`${textColor} text-sm font-black`}>
-                  Ví dùng chung
+                  {t("about.feature_shared_title")}
                 </Text>
                 <Text className={`${subTextColor} text-[11px] leading-4`}>
-                  Cùng gia đình và người thân quản lý tài chính chung với tính
-                  năng đồng bộ thời gian thực.
+                  {t("about.feature_shared_desc")}
                 </Text>
               </View>
             </View>
@@ -81,11 +80,52 @@ export const InfoDialogs: React.FC<InfoDialogsProps> = ({
               </View>
               <View className="flex-1">
                 <Text className={`${textColor} text-sm font-black`}>
-                  Giao dịch định kỳ
+                  {t("about.feature_recurring_title")}
                 </Text>
                 <Text className={`${subTextColor} text-[11px] leading-4`}>
-                  Tự động hóa các hóa đơn, subscriptions hàng tháng một cách
-                  chính xác và tiện lợi.
+                  {t("about.feature_recurring_desc")}
+                </Text>
+              </View>
+            </View>
+
+            <View className="flex-row gap-4 items-start">
+              <View className="w-10 h-10 rounded-2xl bg-indigo-500/20 items-center justify-center">
+                <Fingerprint size={18} color="#6366F1" />
+              </View>
+              <View className="flex-1">
+                <Text className={`${textColor} text-sm font-black`}>
+                  {t("about.feature_biometric_title")}
+                </Text>
+                <Text className={`${subTextColor} text-[11px] leading-4`}>
+                  {t("about.feature_biometric_desc")}
+                </Text>
+              </View>
+            </View>
+
+            <View className="flex-row gap-4 items-start">
+              <View className="w-10 h-10 rounded-2xl bg-emerald-500/20 items-center justify-center">
+                <Languages size={18} color="#10B981" />
+              </View>
+              <View className="flex-1">
+                <Text className={`${textColor} text-sm font-black`}>
+                  {t("about.feature_i18n_title")}
+                </Text>
+                <Text className={`${subTextColor} text-[11px] leading-4`}>
+                  {t("about.feature_i18n_desc")}
+                </Text>
+              </View>
+            </View>
+
+            <View className="flex-row gap-4 items-start">
+              <View className="w-10 h-10 rounded-2xl bg-amber-500/20 items-center justify-center">
+                <Zap size={18} color="#F59E0B" />
+              </View>
+              <View className="flex-1">
+                <Text className={`${textColor} text-sm font-black`}>
+                  {t("about.feature_optimization_title")}
+                </Text>
+                <Text className={`${subTextColor} text-[11px] leading-4`}>
+                  {t("about.feature_optimization_desc")}
                 </Text>
               </View>
             </View>
@@ -98,10 +138,10 @@ export const InfoDialogs: React.FC<InfoDialogsProps> = ({
         visible={aboutVisible}
         onClose={onCloseAbout}
         onConfirm={onCloseAbout}
-        title="Thông tin về ứng dụng"
+        title={t("about.title")}
         isDanger={false}
         hideCancel={true}
-        confirmLabel="Đã hiểu"
+        confirmLabel={t("settings.understood")}
         icon={Info}
         description={
           <ScrollView
@@ -110,8 +150,7 @@ export const InfoDialogs: React.FC<InfoDialogsProps> = ({
           >
             <View className="gap-6 pb-4">
               <Text className={`${subTextColor} text-sm text-center mb-2`}>
-                Wally là trợ lý tài chính cá nhân toàn diện, giúp bạn làm chủ
-                dòng tiền một cách thông minh và hiệu quả.
+                {t("about.about_project_desc")}
               </Text>
 
               <AppFeatures textColor={textColor} subTextColor={subTextColor} />

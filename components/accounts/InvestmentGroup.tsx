@@ -4,6 +4,7 @@ import { Account } from "@/types";
 import { formatCurrency, getAssetTypeLabel } from "@/utils/format";
 import { useThemeColors } from "@/utils/theme";
 import { ChevronDown, ChevronUp, TrendingUp } from "lucide-react-native";
+import { useTranslation } from "react-i18next";
 import React from "react";
 import { Text, TouchableOpacity, View } from "react-native";
 import { AccountCard } from "./AccountCard";
@@ -29,6 +30,7 @@ export const InvestmentGroup: React.FC<InvestmentGroupProps> = ({
   onToggle,
   onEditAccount,
 }) => {
+  const { t } = useTranslation();
   const { textColor, subTextColor } = useThemeColors();
   const { hideBalance } = useSettingsStore();
 
@@ -60,7 +62,7 @@ export const InvestmentGroup: React.FC<InvestmentGroupProps> = ({
               </View>
               <View>
                 <Text className={`${textColor} text-lg font-black`}>
-                  Tổng {getAssetTypeLabel(group.type)}
+                  {t("common.total")} {t(`accounts.asset_${group.type}`)}
                 </Text>
                 <Text
                   className={`${subTextColor} text-[10px] font-bold uppercase tracking-wider`}
