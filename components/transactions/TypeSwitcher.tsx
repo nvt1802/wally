@@ -7,12 +7,14 @@ interface TypeSwitcherProps {
   transactionType: "expense" | "income" | "transfer";
   onTypeChange: (type: "expense" | "income" | "transfer") => void;
   isLight: boolean;
+  noPadding?: boolean;
 }
 
 export const TypeSwitcher: React.FC<TypeSwitcherProps> = ({
   transactionType,
   onTypeChange,
   isLight,
+  noPadding,
 }) => {
   const getTypeColor = (type: string) => {
     switch (type) {
@@ -28,7 +30,7 @@ export const TypeSwitcher: React.FC<TypeSwitcherProps> = ({
   };
 
   return (
-    <View className="px-6 mb-5">
+    <View className={`${noPadding ? "" : "px-6"} mb-5`}>
       <View
         className={`flex-row p-1 rounded-[22px] ${isLight ? "bg-black/5" : "bg-white/5"}`}
         style={{
@@ -50,8 +52,8 @@ export const TypeSwitcher: React.FC<TypeSwitcherProps> = ({
                 flex: 1,
                 flexDirection: "row",
                 gap: 4,
-                paddingVertical: 10,
-                borderRadius: 18,
+                paddingVertical: 7,
+                borderRadius: 16,
                 alignItems: "center",
                 justifyContent: "center",
                 backgroundColor: isActive
@@ -66,7 +68,7 @@ export const TypeSwitcher: React.FC<TypeSwitcherProps> = ({
               }}
             >
               <Icon
-                size={12}
+                size={11}
                 color={
                   isActive
                     ? getTypeColor(type)
@@ -77,7 +79,7 @@ export const TypeSwitcher: React.FC<TypeSwitcherProps> = ({
               />
               <Text
                 style={{
-                  fontSize: 9,
+                  fontSize: 8,
                   fontWeight: "900",
                   color: isActive
                     ? isLight
@@ -87,14 +89,14 @@ export const TypeSwitcher: React.FC<TypeSwitcherProps> = ({
                       ? "rgba(15,23,42,0.4)"
                       : "rgba(255,255,255,0.4)",
                   textTransform: "uppercase",
-                  letterSpacing: 1,
+                  letterSpacing: 0.8,
                 }}
               >
                 {type === "expense"
-                  ? "Chi tiêu"
+                  ? "Chi"
                   : type === "income"
-                    ? "Thu nhập"
-                    : "Chuyển tiền"}
+                    ? "Thu"
+                    : "Chuyển"}
               </Text>
             </TouchableOpacity>
           );

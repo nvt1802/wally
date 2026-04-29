@@ -1,3 +1,5 @@
+import { TransactionEditForm } from "@/components/transactions/TransactionEditForm";
+import { BottomSheet } from "@/components/ui/BottomSheet";
 import { Dialog } from "@/components/ui/Dialog";
 import { GlassCard } from "@/components/ui/GlassCard";
 import { useAccountStore } from "@/store/useAccountStore";
@@ -11,7 +13,6 @@ import { getAppBackground, isLightTheme } from "@/utils/theme";
 
 import { format } from "date-fns";
 import * as Haptics from "expo-haptics";
-import { useRouter } from "expo-router";
 import {
   ArrowLeftRight,
   ChevronLeft,
@@ -37,7 +38,6 @@ export default function TransactionsScreen() {
   const { fetchAccounts, getAccountById } = useAccountStore();
   const { showToast } = useToastStore();
   const { appTheme, fetchSettings, hideBalance } = useSettingsStore();
-  const router = useRouter();
 
   const isLight = isLightTheme(appTheme);
   const textColor = isLight ? "text-slate-900" : "text-white";
@@ -46,9 +46,13 @@ export default function TransactionsScreen() {
 
   const [currentDate, setCurrentDate] = useState(new Date());
   const [deleteModalVisible, setDeleteModalVisible] = useState(false);
+  const [editModalVisible, setEditModalVisible] = useState(false);
   const [transactionToDelete, setTransactionToDelete] = useState<string | null>(
     null,
   );
+  const [editingTransactionId, setEditingTransactionId] = useState<
+    string | null
+  >(null);
 
   const monthString = format(currentDate, "yyyy-MM");
   const monthDisplay = format(currentDate, "MM/yyyy");
@@ -125,8 +129,13 @@ export default function TransactionsScreen() {
       <TouchableOpacity
         key={item.id}
         onPress={() => {
+          // Có thể hiển thị chi tiết ở đây nếu muốn
           Haptics.selectionAsync();
-          router.push({ pathname: "/add", params: { id: item.id } });
+        }}
+        onLongPress={() => {
+          Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+          setEditingTransactionId(item.id);
+          setEditModalVisible(true);
         }}
         activeOpacity={0.7}
         className={`flex-row items-center p-3 ${!isLast ? `border-b ${isLight ? "border-black/5" : "border-white/5"}` : ""}`}
@@ -341,6 +350,35 @@ export default function TransactionsScreen() {
           )}
         </ScrollView>
       </View>
+
+      <BottomSheet
+        visible={editModalVisible}
+        onClose={() => {
+          setEditModalVisible(false);
+          setEditingTransactionId(null);
+        }}
+        title="Chỉnh sửa giao dịch"
+      >
+        {editingTransactionId && (
+          <TransactionEditForm
+            transactionId={editingTransactionId}
+            onSuccess={() => {
+              setEditModalVisible(false);
+              setEditingTransactionId(null);
+              loadData();
+            }}
+            onCancel={() => {
+              setEditModalVisible(false);
+              setEditingTransactionId(null);
+            }}
+            onDelete={(id) => {
+              setEditModalVisible(false);
+              setEditingTransactionId(null);
+              handleDelete(id);
+            }}
+          />
+        )}
+      </BottomSheet>
 
       <Dialog
         visible={deleteModalVisible}

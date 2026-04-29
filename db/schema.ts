@@ -31,6 +31,8 @@ CREATE TABLE IF NOT EXISTS accounts (
   asset_purchase_price REAL,
   asset_unit TEXT,
   asset_type TEXT,
+  asset_purchase_date TEXT,
+  receiving_account_id TEXT,
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL,
   is_deleted INTEGER DEFAULT 0,

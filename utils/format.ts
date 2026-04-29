@@ -1,5 +1,3 @@
-import { useSettingsStore } from "@/store/useSettingsStore";
-
 export const formatCurrency = (amount: number, hideBalance?: boolean) => {
   if (hideBalance) return "********";
   return new Intl.NumberFormat("vi-VN", {
@@ -30,7 +28,7 @@ export const getAccountTypeLabel = (type: string) => {
 export const getAssetTypeLabel = (type: string) => {
   switch (type) {
     case "gold":
-      return "Vàng SJC/9999";
+      return "Vàng";
     case "stock":
       return "Chứng khoán";
     case "crypto":

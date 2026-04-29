@@ -15,6 +15,7 @@ interface AmountInputProps<T extends FieldValues> {
   textColor: string;
   subTextColor: string;
   transactionType: "expense" | "income" | "transfer";
+  noPadding?: boolean;
 }
 
 export const AmountInput = <T extends FieldValues>({
@@ -24,6 +25,7 @@ export const AmountInput = <T extends FieldValues>({
   textColor,
   subTextColor,
   transactionType,
+  noPadding,
 }: AmountInputProps<T>) => {
   const getTypeColor = (type: string) => {
     switch (type) {
@@ -39,7 +41,7 @@ export const AmountInput = <T extends FieldValues>({
   };
 
   return (
-    <View className="px-6 mb-4">
+    <View className={`${noPadding ? "" : "px-6"} mb-4`}>
       <GlassCard
         intensity={isLight ? 98 : 40}
         borderRadius={20}

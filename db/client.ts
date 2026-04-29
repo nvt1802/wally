@@ -79,9 +79,13 @@ export const initDb = async () => {
     try {
       await db.runAsync(sql);
       console.log("Migration success:", sql.substring(0, 30));
-    } catch (e) {
-      console.error(e);
-      // Bỏ qua lỗi nếu cột đã tồn tại
+    } catch (e: any) {
+      const message = e.message || String(e);
+      if (message.includes("duplicate column name")) {
+        // Silent ignore for duplicate columns
+        continue;
+      }
+      console.error("Migration failed for:", sql, e);
     }
   }
 

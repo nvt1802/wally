@@ -52,11 +52,7 @@ export const AccountForm: React.FC<AccountFormProps> = ({
   const assetPurchasePrice = watch("assetPurchasePrice");
 
   return (
-    <ScrollView
-      ref={modalScrollViewRef}
-      showsVerticalScrollIndicator={false}
-      keyboardShouldPersistTaps="handled"
-    >
+    <View>
       <View className="mb-6">
         <Text className={`${subTextColor} text-xs mb-2`}>
           {selectedType === "savings" ? "Tên sổ tiết kiệm" : "Tên tài khoản"}
@@ -429,6 +425,53 @@ export const AccountForm: React.FC<AccountFormProps> = ({
               />
             </View>
           </View>
+          
+          <View className="mb-4 p-4 rounded-2xl bg-green-500/10 border border-green-500/20">
+            <View className="flex-row justify-between items-center mb-1">
+              <Text className={`${subTextColor} text-[10px]`}>Tiền lãi ước tính</Text>
+              <Text className="text-green-500 text-sm font-black">
+                +{formatCurrency(
+                  (() => {
+                    const principal = Number(watch("initialBalance") || 0);
+                    const rate = Number(watch("interestRate") || 0) / 100;
+                    const termMonths = Number(watch("term") || 0);
+                    const startDate = new Date(watch("startDate") || new Date());
+                    
+                    // Tính ngày đáo hạn
+                    const maturityDate = new Date(startDate);
+                    maturityDate.setMonth(maturityDate.getMonth() + termMonths);
+                    
+                    // Tính số ngày thực tế
+                    const diffTime = maturityDate.getTime() - startDate.getTime();
+                    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+                    
+                    return principal * rate * (diffDays / 365);
+                  })()
+                )}
+              </Text>
+            </View>
+            <View className="flex-row justify-between items-center">
+              <Text className={`${subTextColor} text-[10px]`}>Tổng nhận dự kiến</Text>
+              <Text className={`${textColor} text-base font-black`}>
+                {formatCurrency(
+                  (() => {
+                    const principal = Number(watch("initialBalance") || 0);
+                    const rate = Number(watch("interestRate") || 0) / 100;
+                    const termMonths = Number(watch("term") || 0);
+                    const startDate = new Date(watch("startDate") || new Date());
+                    
+                    const maturityDate = new Date(startDate);
+                    maturityDate.setMonth(maturityDate.getMonth() + termMonths);
+                    
+                    const diffTime = maturityDate.getTime() - startDate.getTime();
+                    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+                    
+                    return principal + (principal * rate * (diffDays / 365));
+                  })()
+                )}
+              </Text>
+            </View>
+          </View>
 
           <View className="mb-4">
             <Text className={`${subTextColor} text-[10px] mb-1`}>
@@ -570,6 +613,6 @@ export const AccountForm: React.FC<AccountFormProps> = ({
           className={`rounded-2xl py-4 ${editingAccount && editingAccount.type === "savings" ? "flex-[2]" : "flex-[3]"} bg-blue-500`}
         />
       </View>
-    </ScrollView>
+    </View>
   );
 };

@@ -5,7 +5,9 @@ import {
   Dimensions,
   KeyboardAvoidingView,
   Modal,
+  Platform,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   TouchableOpacity,
@@ -112,58 +114,63 @@ export function BottomSheet({
             />
           </Pressable>
 
-          <KeyboardAvoidingView
-            behavior="padding"
-            style={{ width: "100%" }}
-            pointerEvents="box-none"
+          <Animated.View
+            className={`${bgColor} rounded-t-[40px] border-t ${borderColor} overflow-hidden`}
+            style={[
+              rStyle, 
+              styles.sheet, 
+              { maxHeight: SCREEN_HEIGHT - (insets.top + 20) }
+            ]}
           >
-            <Animated.View
-              className={`${bgColor} rounded-t-[40px] border-t ${borderColor} overflow-hidden`}
-              style={[rStyle, styles.sheet]}
-            >
-              {/* Blur background for extra isolation */}
-              <View style={StyleSheet.absoluteFill}>
-                <BlurView
-                  intensity={95}
-                  tint={isLight ? "light" : "dark"}
-                  style={StyleSheet.absoluteFill}
+            {/* Blur background for extra isolation */}
+            <View style={StyleSheet.absoluteFill}>
+              <BlurView
+                intensity={95}
+                tint={isLight ? "light" : "dark"}
+                style={StyleSheet.absoluteFill}
+              />
+            </View>
+
+            <GestureDetector gesture={gesture}>
+              <View style={styles.headerArea}>
+                <View
+                  style={[
+                    styles.handle,
+                    {
+                      backgroundColor: isLight
+                        ? "rgba(0,0,0,0.1)"
+                        : "rgba(255,255,255,0.1)",
+                    },
+                  ]}
                 />
-              </View>
-
-              <GestureDetector gesture={gesture}>
-                <View style={styles.headerArea}>
-                  <View
-                    style={[
-                      styles.handle,
-                      {
-                        backgroundColor: isLight
-                          ? "rgba(0,0,0,0.1)"
-                          : "rgba(255,255,255,0.1)",
-                      },
-                    ]}
-                  />
-                  <View className="px-6 pt-2 pb-4 flex-row justify-between items-center w-full">
-                    <Text className={`${textColor} text-xl font-black`}>
-                      {title}
-                    </Text>
-                    <TouchableOpacity onPress={onClose} className="p-2">
-                      <X size={24} color={iconColor} />
-                    </TouchableOpacity>
-                  </View>
+                <View className="px-6 pt-2 pb-4 flex-row justify-between items-center w-full">
+                  <Text className={`${textColor} text-xl font-black`}>
+                    {title}
+                  </Text>
+                  <TouchableOpacity onPress={onClose} className="p-2">
+                    <X size={24} color={iconColor} />
+                  </TouchableOpacity>
                 </View>
-              </GestureDetector>
+              </View>
+            </GestureDetector>
 
-              <View
+            <KeyboardAvoidingView
+              behavior={Platform.OS === "ios" ? "padding" : undefined}
+              keyboardVerticalOffset={Platform.OS === "ios" ? 0 : 0}
+              style={{ flexShrink: 1 }}
+            >
+              <ScrollView
                 className="px-6"
-                style={{
-                  maxHeight: SCREEN_HEIGHT * 0.7, // Limit content height to ensure scrolling
-                  paddingBottom: Math.max(insets.bottom, 8) + 8,
+                contentContainerStyle={{
+                  paddingBottom: Math.max(insets.bottom, 20) + 20,
                 }}
+                showsVerticalScrollIndicator={false}
+                keyboardShouldPersistTaps="handled"
               >
                 {children}
-              </View>
-            </Animated.View>
-          </KeyboardAvoidingView>
+              </ScrollView>
+            </KeyboardAvoidingView>
+          </Animated.View>
         </View>
       </GestureHandlerRootView>
     </Modal>
