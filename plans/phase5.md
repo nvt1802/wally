@@ -1,45 +1,43 @@
-# Kế hoạch Triển khai Xác thực Sinh trắc học (Phase 5: Biometric Authentication)
+# Phase 5: Trải nghiệm Nâng cao & Hệ sinh thái (Premium Experience & Ecosystem) - Tuần 5
 
-Kế hoạch này nhằm mục tiêu bổ sung tính năng đăng nhập bằng Vân tay (Fingerprint) hoặc Khuôn mặt (FaceID) để tăng cường bảo mật và tính tiện dụng cho ứng dụng Wally.
+Giai đoạn cuối cùng tập trung vào việc gia tăng sự gắn kết của người dùng, tự động hóa tối đa và chuẩn bị các tính năng cao cấp cho mô hình kinh doanh.
 
-## 1. Công nghệ & Thư viện
-- **expo-local-authentication**: Thư viện tiêu chuẩn của Expo để làm việc với FaceID, Fingerprint (Android Biometric Prompt).
-- **useSecurityStore**: Cập nhật store hiện tại để quản lý trạng thái bật/tắt sinh trắc học.
+## 🏆 1. Hệ thống Thành tựu & Gamification
+- **Mục tiêu:** Khuyến khích người dùng duy trì thói quen ghi chép tài chính hàng ngày thông qua các phần thưởng ảo.
+- **Tính năng chi tiết:**
+    - **Huy hiệu (Badges):** Nhận huy hiệu cho các cột mốc như "7 ngày ghi chép liên tục", "Tiết kiệm đạt mục tiêu đầu tiên".
+    - **Cấp độ người dùng:** Tăng level dựa trên hoạt động trong app để mở khóa các giao diện (themes) đặc biệt.
+- **Kỹ thuật triển khai:**
+    - Tạo bảng `achievements` và logic kiểm tra điều kiện trong `AchievementService`.
 
-## 2. Các bước triển khai
+## 📲 2. Widget Tiện ích (iOS & Android Widgets)
+- **Mục tiêu:** Cho phép người dùng theo dõi số dư và thêm giao dịch nhanh ngay từ màn hình chính của điện thoại.
+- **Tính năng chi tiết:**
+    - **Widget Số dư:** Hiển thị số dư các ví quan trọng.
+    - **Quick Add:** Nút bấm mở trực tiếp màn hình thêm giao dịch.
+- **Kỹ thuật triển khai:**
+    - Sử dụng `expo-widgets` (nếu có hỗ trợ) hoặc viết Native Modules cho Widget.
 
-### Bước 1: Chuẩn bị môi trường
-1. Cài đặt thư viện: `npx expo install expo-local-authentication`.
-2. Cấu hình quyền truy cập (Permissions) trong `app.json` cho cả iOS và Android (nếu cần thiết cho bản build native).
+## 🏦 3. Tự động hóa Ngân hàng (Bank Automation)
+- **Mục tiêu:** Giảm bớt gánh nặng nhập liệu thủ công bằng cách kết nối với dữ liệu ngân hàng.
+- **Tính năng chi tiết:**
+    - **Đọc thông báo (Android):** Tự động nhận diện biến động số dư từ thông báo của các app ngân hàng (Vietcombank, Techcombank...).
+    - **Nhập sao kê (Import CSV):** Hỗ trợ import file sao kê từ các ngân hàng phổ biến để đối soát hàng loạt.
+- **Kỹ thuật triển khai:**
+    - Sử dụng `react-native-android-notification-listener` cho Android.
+    - Xây dựng bộ parser dữ liệu CSV linh hoạt.
 
-### Bước 2: Cập nhật Logic Bảo mật (Security Store)
-1. Thêm biến `isBiometricEnabled` vào `useSecurityStore`.
-2. Tạo hàm `toggleBiometric(value: boolean)` để lưu cấu hình.
-3. Tạo hàm `checkBiometricSupport()` để kiểm tra thiết bị có hỗ trợ phần cứng sinh trắc học hay không.
+## 💎 4. Gói Premium & Thanh toán
+- **Mục tiêu:** Triển khai mô hình kinh doanh để duy trì và phát triển ứng dụng lâu dài.
+- **Tính năng chi tiết:**
+    - **Mở khóa tính năng:** Các tính năng như Ví chung không giới hạn, Xuất báo cáo chuyên sâu, Cloud Sync nâng cao.
+    - **Thanh toán nội ứng dụng (In-app Purchase):** Tích hợp qua Apple App Store và Google Play Store.
+- **Kỹ thuật triển khai:**
+    - Sử dụng `expo-in-app-purchases` hoặc `react-native-purchases` (RevenueCat).
 
-### Bước 3: Cập nhật giao diện Cài đặt (Settings Screen)
-1. Thêm một `SettingsListItem` mới trong phần "Bảo mật": **"Sử dụng sinh trắc học"**.
-2. Khi người dùng bật tính năng này:
-   - Kiểm tra hỗ trợ phần cứng.
-   - Yêu cầu xác thực sinh trắc học một lần để xác nhận.
-   - Nếu thành công, mới chính thức lưu trạng thái `isBiometricEnabled = true`.
-
-### Bước 4: Tích hợp vào màn hình Khóa (PinScreen / _layout)
-1. Trong `app/_layout.tsx`, nếu `isPinEnabled` và `isBiometricEnabled` đều bật:
-   - Tự động gọi popup xác thực sinh trắc học ngay khi app mở ra.
-2. Cập nhật `PinScreen.tsx`:
-   - Thêm một nút biểu tượng Vân tay/FaceID bên cạnh các nút số.
-   - Cho phép người dùng nhấn vào nút này để gọi lại popup xác thực nếu họ lỡ hủy trước đó.
-3. Xử lý logic:
-   - Nếu xác thực thành công: Đặt `isUnlocked = true`.
-   - Nếu thất bại hoặc người dùng chọn nhập PIN: Cho phép nhập mã PIN như bình thường (Fallback).
-
-## 3. Các trường hợp cần lưu ý (Edge Cases)
-- **Thiết bị không hỗ trợ**: Ẩn hoặc disable tùy chọn trong cài đặt.
-- **Người dùng chưa đăng ký vân tay trên máy**: Hiển thị thông báo hướng dẫn người dùng vào cài đặt hệ thống.
-- **Thay đổi bảo mật hệ thống**: Nếu người dùng xóa hết vân tay trên máy, ứng dụng cần nhận biết và yêu cầu nhập PIN.
-
-## 4. Kiểm tra (Verification)
-- Kiểm tra trên giả lập (Simulator/Emulator) hỗ trợ TouchID/FaceID/Fingerprint.
-- Kiểm tra trên thiết bị thật để đảm bảo tốc độ phản hồi và độ mượt của popup.
-- Kiểm tra logic "Fallback": Đảm bảo mã PIN luôn là phương thức dự phòng an toàn nhất.
+## 🏁 5. Hoàn thiện & Phát hành (Final Launch)
+- **Mục tiêu:** Đưa ứng dụng lên các kho ứng dụng chính thức.
+- **Các bước:**
+    - Chụp ảnh màn hình (Store Screenshots).
+    - Viết mô tả ứng dụng (App Store Metadata).
+    - Gửi duyệt (App Store Review).
