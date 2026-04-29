@@ -75,6 +75,13 @@ export const initDb = async () => {
 
     "ALTER TABLE budgets ADD COLUMN is_deleted INTEGER DEFAULT 0;",
     "ALTER TABLE budgets ADD COLUMN synced_at TEXT;",
+
+    // Shared Wallet Columns
+    "ALTER TABLE accounts ADD COLUMN owner_id TEXT;",
+    "ALTER TABLE accounts ADD COLUMN wallet_id TEXT;",
+    "ALTER TABLE transactions ADD COLUMN wallet_id TEXT;",
+    "ALTER TABLE transactions ADD COLUMN created_by TEXT;",
+    "ALTER TABLE categories ADD COLUMN wallet_id TEXT;",
   ];
 
   for (const sql of migrations) {

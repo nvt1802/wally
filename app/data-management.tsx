@@ -1,0 +1,358 @@
+import { Dialog } from "@/components/ui/Dialog";
+import { GlassCard } from "@/components/ui/GlassCard";
+import { getDb } from "@/db/client";
+import { seedData } from "@/db/seeds";
+import { DataService } from "@/services/DataService";
+import { useSettingsStore } from "@/store/useSettingsStore";
+import { getAppBackground, useThemeColors } from "@/utils/theme";
+import * as FileSystem from "expo-file-system/legacy";
+import * as Haptics from "expo-haptics";
+import { Stack, useRouter } from "expo-router";
+import {
+  ChevronLeft,
+  ChevronRight,
+  Database,
+  Download,
+  FileText,
+  RefreshCw,
+  ShieldAlert,
+  Trash2,
+  Upload,
+} from "lucide-react-native";
+import { useEffect, useState } from "react";
+import {
+  Alert,
+  ImageBackground,
+  ScrollView,
+  StatusBar,
+  Text,
+  TouchableOpacity,
+  View,
+} from "react-native";
+
+export default function DataManagementScreen() {
+  const router = useRouter();
+  const { appTheme, fetchSettings } = useSettingsStore();
+  const { textColor, subTextColor, isLight } = useThemeColors();
+
+  const [dbSize, setDbSize] = useState("0 B");
+  const [isExporting, setIsExporting] = useState(false);
+  const [isBackingUp, setIsBackingUp] = useState(false);
+  const [isRestoring, setIsRestoring] = useState(false);
+  const [resetModalVisible, setResetModalVisible] = useState(false);
+
+  useEffect(() => {
+    getDbSize();
+  }, []);
+
+  const getDbSize = async () => {
+    try {
+      const docDir = (FileSystem as any).documentDirectory;
+      if (!docDir) return;
+
+      const dbPath = `${docDir}SQLite/wally.db`;
+      const info = await FileSystem.getInfoAsync(dbPath);
+      if (info.exists && !info.isDirectory) {
+        const size = info.size; // in bytes
+        if (size < 1024) setDbSize(`${size} B`);
+        else if (size < 1024 * 1024)
+          setDbSize(`${(size / 1024).toFixed(1)} KB`);
+        else setDbSize(`${(size / (1024 * 1024)).toFixed(1)} MB`);
+      }
+    } catch (error) {
+      console.error("Error getting DB size:", error);
+    }
+  };
+
+  const handleExportCSV = async () => {
+    try {
+      setIsExporting(true);
+      await DataService.exportTransactionsToCSV();
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      Alert.alert("Thành công", "Đã xuất báo cáo CSV thành công.");
+    } catch (error: any) {
+      Alert.alert("Lỗi", error.message || "Không thể xuất file");
+    } finally {
+      setIsExporting(false);
+    }
+  };
+
+  const handleBackup = async () => {
+    try {
+      setIsBackingUp(true);
+      await DataService.backupDatabase();
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      Alert.alert("Thành công", "Đã sao lưu cơ sở dữ liệu thành công.");
+    } catch (error: any) {
+      Alert.alert("Lỗi", error.message || "Không thể sao lưu");
+    } finally {
+      setIsBackingUp(false);
+    }
+  };
+
+  const handleRestore = async () => {
+    try {
+      setIsRestoring(true);
+      const success = await DataService.restoreDatabase();
+      if (success) {
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+        Alert.alert(
+          "Thành công",
+          "Đã khôi phục dữ liệu. Ứng dụng sẽ tự động cập nhật.",
+          [{ text: "OK", onPress: () => fetchSettings() }],
+        );
+        getDbSize();
+      }
+    } catch (error: any) {
+      Alert.alert("Lỗi", error.message || "Không thể khôi phục");
+    } finally {
+      setIsRestoring(false);
+    }
+  };
+
+  const handleResetData = async () => {
+    try {
+      const db = await getDb();
+      await db.execAsync("DELETE FROM transactions");
+      await db.execAsync("DELETE FROM budgets");
+      await db.execAsync("DELETE FROM categories");
+      await seedData();
+      setResetModalVisible(false);
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      Alert.alert("Thành công", "Toàn bộ dữ liệu đã được làm mới.");
+      getDbSize();
+      fetchSettings();
+    } catch (error) {
+      console.error("Error resetting data:", error);
+      Alert.alert("Lỗi", "Không thể xóa dữ liệu vào lúc này");
+    }
+  };
+
+  return (
+    <ImageBackground
+      source={getAppBackground(appTheme)}
+      className="flex-1"
+      resizeMode="cover"
+    >
+      <Stack.Screen options={{ headerShown: false }} />
+      <StatusBar barStyle={isLight ? "dark-content" : "light-content"} />
+      <View style={{ flex: 1 }}>
+        <View className="px-6 pt-[60px] mb-8">
+          <View className="flex-row items-center">
+            <TouchableOpacity
+              onPress={() => router.back()}
+              className={`w-10 h-10 rounded-full ${isLight ? "bg-black/5" : "bg-white/10"} items-center justify-center mr-4`}
+            >
+              <ChevronLeft size={20} color={isLight ? "#0F172A" : "white"} />
+            </TouchableOpacity>
+            <View>
+              <Text
+                className={`${textColor} text-3xl font-black tracking-tight`}
+              >
+                Dữ liệu
+              </Text>
+              <Text
+                className={`${subTextColor} text-[9px] font-black uppercase tracking-[2px]`}
+              >
+                Quản lý hệ thống
+              </Text>
+            </View>
+          </View>
+        </View>
+
+        <ScrollView
+          className="flex-1 px-6"
+          showsVerticalScrollIndicator={false}
+        >
+          {/* Storage Info */}
+          <View className="py-6">
+            <View className="mb-4 flex-row items-center gap-2 ml-1">
+              <View className="w-1.5 h-1.5 rounded-full bg-green-500" />
+              <Text
+                className={`${subTextColor} text-[10px] font-black uppercase tracking-widest`}
+              >
+                Lưu trữ hiện tại
+              </Text>
+            </View>
+
+            <GlassCard
+              intensity={isLight ? 60 : 25}
+              className="p-6"
+              borderRadius={32}
+            >
+              <View className="flex-row items-center">
+                <View className="w-14 h-14 rounded-2xl bg-green-500/10 items-center justify-center mr-4">
+                  <Database size={28} color="#10B981" />
+                </View>
+                <View className="flex-1">
+                  <Text className={`${textColor} font-black text-base`}>
+                    Cơ sở dữ liệu SQLite
+                  </Text>
+                  <Text className={`${subTextColor} text-xs mt-0.5`}>
+                    Giao dịch, danh mục & tài khoản
+                  </Text>
+                </View>
+                <View className="items-end">
+                  <Text className={`${textColor} font-black text-xl`}>
+                    {dbSize.split(" ")[0]}
+                  </Text>
+                  <Text className={`${subTextColor} text-[10px] font-bold`}>
+                    {dbSize.split(" ")[1]}
+                  </Text>
+                </View>
+              </View>
+            </GlassCard>
+          </View>
+
+          {/* Export & Backup Actions */}
+          <View className="mb-8">
+            <View className="mb-4 flex-row items-center gap-2 ml-1">
+              <View className="w-1.5 h-1.5 rounded-full bg-blue-500" />
+              <Text
+                className={`${subTextColor} text-[10px] font-black uppercase tracking-widest`}
+              >
+                Xuất & Sao lưu
+              </Text>
+            </View>
+
+            <View className="gap-4">
+              <TouchableOpacity
+                onPress={handleExportCSV}
+                disabled={isExporting}
+                activeOpacity={0.7}
+              >
+                <GlassCard
+                  intensity={isLight ? 50 : 15}
+                  className="p-5 flex-row items-center"
+                  borderRadius={24}
+                >
+                  <View className="w-12 h-12 rounded-2xl bg-blue-500/10 items-center justify-center mr-4">
+                    <FileText size={24} color="#3B82F6" />
+                  </View>
+                  <View className="flex-1">
+                    <Text className={`${textColor} font-bold text-base`}>
+                      Xuất báo cáo CSV
+                    </Text>
+                    <Text className={`${subTextColor} text-xs mt-1`}>
+                      Dùng cho Excel, Google Sheets...
+                    </Text>
+                  </View>
+                  {isExporting ? (
+                    <RefreshCw
+                      size={20}
+                      color="#3B82F6"
+                      className="animate-spin"
+                    />
+                  ) : (
+                    <ChevronRight
+                      size={20}
+                      color={isLight ? "#0F172A30" : "#FFFFFF30"}
+                    />
+                  )}
+                </GlassCard>
+              </TouchableOpacity>
+
+              <View className="flex-row gap-4">
+                <TouchableOpacity
+                  onPress={handleBackup}
+                  disabled={isBackingUp}
+                  className="flex-1"
+                  activeOpacity={0.7}
+                >
+                  <GlassCard
+                    intensity={isLight ? 50 : 15}
+                    className="p-5"
+                    borderRadius={24}
+                  >
+                    <View className="w-12 h-12 rounded-2xl bg-green-500/10 items-center justify-center mb-3">
+                      <Download size={24} color="#10B981" />
+                    </View>
+                    <Text className={`${textColor} font-bold text-sm`}>
+                      Sao lưu
+                    </Text>
+                    <Text className={`${subTextColor} text-[10px] mt-0.5`}>
+                      Lưu file .db
+                    </Text>
+                  </GlassCard>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  onPress={handleRestore}
+                  disabled={isRestoring}
+                  className="flex-1"
+                  activeOpacity={0.7}
+                >
+                  <GlassCard
+                    intensity={isLight ? 50 : 15}
+                    className="p-5"
+                    borderRadius={24}
+                  >
+                    <View className="w-12 h-12 rounded-2xl bg-orange-500/10 items-center justify-center mb-3">
+                      <Upload size={24} color="#F59E0B" />
+                    </View>
+                    <Text className={`${textColor} font-bold text-sm`}>
+                      Khôi phục
+                    </Text>
+                    <Text className={`${subTextColor} text-[10px] mt-0.5`}>
+                      Từ file .db
+                    </Text>
+                  </GlassCard>
+                </TouchableOpacity>
+              </View>
+            </View>
+          </View>
+
+          {/* Danger Zone */}
+          <View className="mb-10">
+            <View className="mb-4 flex-row items-center gap-2 ml-1">
+              <View className="w-1.5 h-1.5 rounded-full bg-red-500" />
+              <Text
+                className={`${subTextColor} text-[10px] font-black uppercase tracking-widest`}
+              >
+                Khu vực nguy hiểm
+              </Text>
+            </View>
+
+            <TouchableOpacity
+              onPress={() => setResetModalVisible(true)}
+              activeOpacity={0.7}
+            >
+              <GlassCard
+                intensity={10}
+                className="p-6 flex-row items-center border border-red-500/20"
+                borderRadius={32}
+              >
+                <View className="w-14 h-14 rounded-2xl bg-red-500/10 items-center justify-center mr-4">
+                  <Trash2 size={28} color="#EF4444" />
+                </View>
+                <View className="flex-1">
+                  <Text className="text-red-500 font-black text-base">
+                    Xóa toàn bộ dữ liệu
+                  </Text>
+                  <Text className="text-red-500/60 text-xs mt-1">
+                    Xóa vĩnh viễn tất cả thông tin trên máy
+                  </Text>
+                </View>
+                <ChevronRight size={20} color="#EF444430" />
+              </GlassCard>
+            </TouchableOpacity>
+          </View>
+
+          <View className="h-10" />
+        </ScrollView>
+
+        {/* Reset Confirmation Dialog */}
+        <Dialog
+          visible={resetModalVisible}
+          onClose={() => setResetModalVisible(false)}
+          onConfirm={handleResetData}
+          title="Xóa toàn bộ dữ liệu?"
+          description="Hành động này sẽ xóa vĩnh viễn tất cả giao dịch, danh mục và tài khoản của bạn. Bạn không thể hoàn tác thao tác này!"
+          confirmLabel="Xóa ngay"
+          isDanger={true}
+          icon={ShieldAlert}
+        />
+      </View>
+    </ImageBackground>
+  );
+}

@@ -80,6 +80,8 @@ export const useAccountStore = create<AccountState>((set, get) => ({
           assetUnit: acc.asset_unit || acc.assetUnit,
           assetType: acc.asset_type || acc.assetType,
           assetPurchaseDate: acc.asset_purchase_date || acc.assetPurchaseDate,
+          walletId: acc.wallet_id || acc.walletId,
+          ownerId: acc.owner_id || acc.ownerId,
           createdAt: acc.created_at || acc.createdAt,
           updatedAt: acc.updated_at || acc.updatedAt,
         };
@@ -105,8 +107,9 @@ export const useAccountStore = create<AccountState>((set, get) => ({
           `INSERT INTO accounts (id, name, type, initial_balance, current_balance, currency, color, icon, 
            interest_rate, term, start_date, source_account_id, receiving_account_id, bank_name, 
            asset_quantity, asset_purchase_price, asset_unit, asset_type, asset_purchase_date,
+           wallet_id, owner_id,
            created_at, updated_at) 
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
           [
             id,
             accountData.name,
@@ -127,6 +130,8 @@ export const useAccountStore = create<AccountState>((set, get) => ({
             accountData.assetUnit || null,
             accountData.assetType || null,
             accountData.assetPurchaseDate || null,
+            accountData.walletId || null,
+            accountData.ownerId || null,
             now,
             now,
           ],

@@ -45,6 +45,8 @@ export const useTransactionStore = create<TransactionState>((set, get) => ({
         categoryId: row.category_id,
         note: row.note,
         date: row.date,
+        walletId: row.wallet_id || row.walletId,
+        createdBy: row.created_by || row.createdBy,
         createdAt: row.created_at,
         updatedAt: row.updated_at,
       }));
@@ -66,9 +68,9 @@ export const useTransactionStore = create<TransactionState>((set, get) => ({
       await db.withTransactionAsync(async () => {
         // 1. Insert transaction
         await db.runAsync(
-          `INSERT INTO transactions (id, type, amount, account_id, to_account_id, category_id, note, date, created_at, updated_at) 
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-          [id, data.type, data.amount, data.accountId, data.toAccountId || null, data.categoryId || null, data.note, data.date, now, now]
+          `INSERT INTO transactions (id, type, amount, account_id, to_account_id, category_id, note, date, wallet_id, created_by, created_at, updated_at) 
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          [id, data.type, data.amount, data.accountId, data.toAccountId || null, data.categoryId || null, data.note, data.date, data.walletId || null, data.createdBy || null, now, now]
         );
 
         // 2. Update account balance
@@ -188,6 +190,8 @@ export const useTransactionStore = create<TransactionState>((set, get) => ({
         categoryId: row.category_id,
         note: row.note,
         date: row.date,
+        walletId: row.wallet_id || row.walletId,
+        createdBy: row.created_by || row.createdBy,
         createdAt: row.created_at,
         updatedAt: row.updated_at,
       };

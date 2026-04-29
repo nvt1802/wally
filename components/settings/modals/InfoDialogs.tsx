@@ -1,8 +1,8 @@
-import React from "react";
-import { View, Text, ScrollView } from "react-native";
 import { Dialog } from "@/components/ui/Dialog";
+import { Info, RefreshCw, Scan, Sparkles, Users } from "lucide-react-native";
+import React from "react";
+import { ScrollView, Text, View } from "react-native";
 import { AppFeatures } from "../AppFeatures";
-import { RefreshCw, Zap, Layout, Sparkles, Info } from "lucide-react-native";
 
 interface InfoDialogsProps {
   aboutVisible: boolean;
@@ -41,9 +41,39 @@ export const InfoDialogs: React.FC<InfoDialogsProps> = ({
         description={
           <View className="gap-5">
             <Text className={`${subTextColor} text-sm text-center mb-1`}>
-              Phiên bản {appVersion} mang đến khả năng
-              làm chủ dữ liệu tuyệt vời hơn bao giờ hết!
+              Phiên bản {appVersion} mang đến khả năng làm chủ dữ liệu tuyệt vời
+              hơn bao giờ hết!
             </Text>
+
+            <View className="flex-row gap-4 items-start">
+              <View className="w-10 h-10 rounded-2xl bg-indigo-500/20 items-center justify-center">
+                <Scan size={18} color="#6366F1" />
+              </View>
+              <View className="flex-1">
+                <Text className={`${textColor} text-sm font-black`}>
+                  Quét hóa đơn AI (Gemini 3)
+                </Text>
+                <Text className={`${subTextColor} text-[11px] leading-4`}>
+                  Trích xuất thông tin tự động từ ảnh chụp hóa đơn cực nhanh và
+                  chính xác với công nghệ AI mới nhất.
+                </Text>
+              </View>
+            </View>
+
+            <View className="flex-row gap-4 items-start">
+              <View className="w-10 h-10 rounded-2xl bg-purple-500/20 items-center justify-center">
+                <Users size={18} color="#A855F7" />
+              </View>
+              <View className="flex-1">
+                <Text className={`${textColor} text-sm font-black`}>
+                  Ví dùng chung
+                </Text>
+                <Text className={`${subTextColor} text-[11px] leading-4`}>
+                  Cùng gia đình và người thân quản lý tài chính chung với tính
+                  năng đồng bộ thời gian thực.
+                </Text>
+              </View>
+            </View>
 
             <View className="flex-row gap-4 items-start">
               <View className="w-10 h-10 rounded-2xl bg-blue-500/20 items-center justify-center">
@@ -56,36 +86,6 @@ export const InfoDialogs: React.FC<InfoDialogsProps> = ({
                 <Text className={`${subTextColor} text-[11px] leading-4`}>
                   Tự động hóa các hóa đơn, subscriptions hàng tháng một cách
                   chính xác và tiện lợi.
-                </Text>
-              </View>
-            </View>
-
-            <View className="flex-row gap-4 items-start">
-              <View className="w-10 h-10 rounded-2xl bg-amber-500/20 items-center justify-center">
-                <Zap size={18} color="#F59E0B" />
-              </View>
-              <View className="flex-1">
-                <Text className={`${textColor} text-sm font-black`}>
-                  Phân loại thông minh
-                </Text>
-                <Text className={`${subTextColor} text-[11px] leading-4`}>
-                  Tự động gợi ý danh mục dựa trên thói quen và từ khóa, giúp nhập
-                  liệu nhanh hơn 3 lần.
-                </Text>
-              </View>
-            </View>
-
-            <View className="flex-row gap-4 items-start">
-              <View className="w-10 h-10 rounded-2xl bg-purple-500/20 items-center justify-center">
-                <Layout size={18} color="#8B5CF6" />
-              </View>
-              <View className="flex-1">
-                <Text className={`${textColor} text-sm font-black`}>
-                  Giao diện Glassmorphism
-                </Text>
-                <Text className={`${subTextColor} text-[11px] leading-4`}>
-                  Trải nghiệm thiết kế cao cấp, mượt mà và trực quan hơn bao giờ
-                  hết trên mọi nền tảng.
                 </Text>
               </View>
             </View>
@@ -114,10 +114,7 @@ export const InfoDialogs: React.FC<InfoDialogsProps> = ({
                 dòng tiền một cách thông minh và hiệu quả.
               </Text>
 
-              <AppFeatures
-                textColor={textColor}
-                subTextColor={subTextColor}
-              />
+              <AppFeatures textColor={textColor} subTextColor={subTextColor} />
             </View>
           </ScrollView>
         }

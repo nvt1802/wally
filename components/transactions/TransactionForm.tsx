@@ -3,13 +3,24 @@ import DateTimePicker from "@react-native-community/datetimepicker";
 import * as Haptics from "expo-haptics";
 import React, { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
-import { Alert, Platform, Text, TouchableOpacity, View } from "react-native";
+import {
+  Alert,
+  Modal,
+  Platform,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from "react-native";
 import * as z from "zod";
 
 import { GlassCard } from "@/components/ui/GlassCard";
+import { OCRResult } from "@/services/OCRService";
+import { Camera } from "lucide-react-native";
 import { AccountSelector } from "./AccountSelector";
 import { AmountInput } from "./AmountInput";
 import { CategorySelector } from "./CategorySelector";
+import { OCRScanner } from "./OCRScanner";
 import { SubmitButton } from "./SubmitButton";
 import { TransactionDetails } from "./TransactionDetails";
 import { TypeSwitcher } from "./TypeSwitcher";
@@ -43,12 +54,14 @@ interface TransactionFormProps {
   transactionId?: string;
   onSuccess?: () => void;
   onCancel?: () => void;
+  ocrData?: OCRResult;
 }
 
 export const TransactionForm: React.FC<TransactionFormProps> = ({
   transactionId,
   onSuccess,
   onCancel,
+  ocrData,
 }) => {
   const isEditing = !!transactionId;
   const { addTransaction, updateTransaction, fetchTransactionById } =
@@ -68,6 +81,13 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
     "expense" | "income" | "transfer"
   >("expense");
   const [showDatePicker, setShowDatePicker] = useState(false);
+  const [showScanner, setShowScanner] = useState(false);
+
+  useEffect(() => {
+    if (ocrData) {
+      handleScanComplete(ocrData);
+    }
+  }, [ocrData]);
 
   const {
     control,
@@ -129,6 +149,22 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
         Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
       }
     }
+  };
+
+  const handleScanComplete = async (result: OCRResult) => {
+    if (result.amount) {
+      setValue("amount", result.amount.toString());
+    }
+    if (result.merchant) {
+      setValue("note", result.merchant);
+      // Trigger smart categorization for the merchant name
+      handleNoteBlur(result.merchant);
+    }
+    if (result.date) {
+      setValue("date", result.date);
+    }
+    setShowScanner(false);
+    showToast("Đã trích xuất dữ liệu hóa đơn thành công");
   };
 
   const onSubmit = async (data: FormData) => {
@@ -194,6 +230,7 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
   return (
     <View>
       <View className="py-4">
+
         <TypeSwitcher
           transactionType={transactionType}
           onTypeChange={(type) => {
@@ -276,6 +313,19 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
           }}
         />
       )}
+      <Modal
+        visible={showScanner}
+        animationType="slide"
+        transparent={false}
+        onRequestClose={() => setShowScanner(false)}
+      >
+        <View style={StyleSheet.absoluteFill} className="bg-black">
+          <OCRScanner
+            onScanComplete={handleScanComplete}
+            onClose={() => setShowScanner(false)}
+          />
+        </View>
+      </Modal>
     </View>
   );
 };

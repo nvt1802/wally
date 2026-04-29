@@ -1,16 +1,19 @@
+import { Scan } from "lucide-react-native";
 import React from "react";
-import { Text, View } from "react-native";
+import { Text, TouchableOpacity, View } from "react-native";
 
 interface TransactionHeaderProps {
   isEditing: boolean;
   textColor: string;
   subTextColor: string;
+  onScanPress?: () => void;
 }
 
 export const TransactionHeader: React.FC<TransactionHeaderProps> = ({
   isEditing,
   textColor,
   subTextColor,
+  onScanPress,
 }) => {
   return (
     <View className="px-6 mb-5 flex-row justify-between items-end">
@@ -29,6 +32,15 @@ export const TransactionHeader: React.FC<TransactionHeaderProps> = ({
           </Text>
         </View>
       </View>
+
+      {!isEditing && onScanPress && (
+        <TouchableOpacity
+          onPress={onScanPress}
+          className="w-10 h-10 items-center justify-center rounded-full bg-blue-500/10 border border-blue-500/20"
+        >
+          <Scan size={20} color="#3B82F6" />
+        </TouchableOpacity>
+      )}
     </View>
   );
 };

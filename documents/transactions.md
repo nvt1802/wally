@@ -23,6 +23,7 @@ Module này là trái tim của Wally, nơi người dùng tương tác nhiều 
     - Ghi chú chi tiết cho từng khoản.
     - **Phân loại thông minh (Smart Categorization):** Tự động gợi ý danh mục dựa trên từ khóa trong ghi chú hoặc lịch sử giao dịch trước đó.
     - **Giao dịch định kỳ (Recurring):** Cho phép thiết lập các khoản thu/chi lặp lại tự động (Hàng ngày, Tuần, Tháng, Năm).
+    - **Quét hóa đơn AI (OCR):** Sử dụng `OCRScanner` và Gemini AI Vision để tự động nhận diện Số tiền, Ngày tháng và Ghi chú từ ảnh chụp hóa đơn, giúp nhập liệu nhanh chóng và chính xác.
 
 ## 3. Giao dịch định kỳ (Recurring Transactions)
 - **Vị trí:** `app/recurring.tsx` (Truy cập từ Cài đặt)

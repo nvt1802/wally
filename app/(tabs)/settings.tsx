@@ -1,10 +1,9 @@
 import { PinScreen } from "@/components/security/PinScreen";
 import { Dialog } from "@/components/ui/Dialog";
 import { GlassCard } from "@/components/ui/GlassCard";
-import { clearDb, getDb } from "@/db/client";
+import { clearDb } from "@/db/client";
 import { seedData } from "@/db/seeds";
 import { auth } from "@/lib/firebase";
-import { DataService } from "@/services/DataService";
 import { NotificationService } from "@/services/NotificationService";
 import { SyncService } from "@/services/SyncService";
 import { useAuthStore } from "@/store/useAuthStore";
@@ -12,32 +11,30 @@ import { useSecurityStore } from "@/store/useSecurityStore";
 import { useSettingsStore } from "@/store/useSettingsStore";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import Constants, { ExecutionEnvironment } from "expo-constants";
-import * as FileSystem from "expo-file-system";
-import { useRouter } from "expo-router";
+import * as FileSystem from "expo-file-system/legacy";
+import { useFocusEffect, useRouter } from "expo-router";
 import { GoogleAuthProvider, signInWithCredential } from "firebase/auth";
 import {
   AlertCircle,
   CheckCircle2,
-  ChevronRight,
   Database,
   Info,
   Lock,
+  RefreshCw,
   Share2,
   ShieldCheck,
   TrendingUp,
-  RefreshCw,
+  Users,
 } from "lucide-react-native";
 
 import { CloudSync } from "@/components/settings/CloudSync";
 import { QuickActions } from "@/components/settings/QuickActions";
 import { SettingsListItem } from "@/components/settings/SettingsListItem";
-import { DataManagementModal } from "@/components/settings/modals/DataManagementModal";
 import { GoldPriceModal } from "@/components/settings/modals/GoldPriceModal";
-import { InfoDialogs } from "@/components/settings/modals/InfoDialogs";
 import { NotifyModal } from "@/components/settings/modals/NotifyModal";
 import { ThemeModal } from "@/components/settings/modals/ThemeModal";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Animated,
   ImageBackground,
@@ -78,7 +75,6 @@ export default function SettingsScreen() {
   } = useThemeColors();
 
   const [goldPriceInput, setGoldPriceInput] = useState("");
-  const [resetModalVisible, setResetModalVisible] = useState(false);
   const [goldModalVisible, setGoldModalVisible] = useState(false);
   const [themeModalVisible, setThemeModalVisible] = useState(false);
   const [notifyModalVisible, setNotifyModalVisible] = useState(false);
@@ -97,12 +93,6 @@ export default function SettingsScreen() {
 
   const { isPinEnabled, setPinEnabled, savePin } = useSecurityStore();
   const [pinModalVisible, setPinModalVisible] = useState(false);
-  const [dataModalVisible, setDataModalVisible] = useState(false);
-  const [versionModalVisible, setVersionModalVisible] = useState(false);
-  const [aboutModalVisible, setAboutModalVisible] = useState(false);
-  const [isExporting, setIsExporting] = useState(false);
-  const [isBackingUp, setIsBackingUp] = useState(false);
-  const [isRestoring, setIsRestoring] = useState(false);
 
   // Swipe to close logic for drawers
   const pan = useRef(new Animated.ValueXY()).current;
@@ -131,7 +121,6 @@ export default function SettingsScreen() {
             setGoldModalVisible(false);
             setThemeModalVisible(false);
             setNotifyModalVisible(false);
-            setDataModalVisible(false);
             pan.setValue({ x: 0, y: 0 });
           });
         } else {
@@ -179,30 +168,8 @@ export default function SettingsScreen() {
     }
   };
 
-  useEffect(() => {
-    fetchSettings();
-    loadSyncStatus();
-    getDbSize();
-  }, [fetchSettings]);
-
-  useEffect(() => {
-    // Sử dụng Dynamic Import để tránh lỗi trên Expo Go và vượt qua kiểm tra ESLint
-    if (Constants.executionEnvironment !== ExecutionEnvironment.StoreClient) {
-      import("@react-native-google-signin/google-signin")
-        .then(({ GoogleSignin }) => {
-          GoogleSignin.configure({
-            webClientId: process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID,
-          });
-        })
-        .catch((e) => {
-          console.warn("GoogleSignin not available", e);
-        });
-    }
-  }, []);
-
   const getDbSize = async () => {
     try {
-      // Sử dụng cách truy cập này để tránh lỗi TypeScript không nhận diện được thuộc tính trong một số môi trường
       const docDir = (FileSystem as any).documentDirectory;
       if (!docDir) return;
 
@@ -220,56 +187,29 @@ export default function SettingsScreen() {
     }
   };
 
-  useEffect(() => {
-    if (dataModalVisible) {
+  useFocusEffect(
+    useCallback(() => {
       getDbSize();
-    }
-  }, [dataModalVisible]);
+    }, []),
+  );
 
-  const handleExportCSV = async () => {
-    try {
-      setIsExporting(true);
-      await DataService.exportTransactionsToCSV();
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    } catch (error: any) {
-      showInfo("Lỗi", error.message || "Không thể xuất file", "warning");
-    } finally {
-      setIsExporting(false);
-    }
-  };
+  useEffect(() => {
+    fetchSettings();
+    loadSyncStatus();
+  }, [fetchSettings]);
 
-  const handleBackup = async () => {
-    try {
-      setIsBackingUp(true);
-      await DataService.backupDatabase();
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    } catch (error: any) {
-      showInfo("Lỗi", error.message || "Không thể sao lưu", "warning");
-    } finally {
-      setIsBackingUp(false);
+  useEffect(() => {
+    // Sử dụng Dynamic Import để tránh lỗi trên Expo Go và vượt qua kiểm tra ESLint
+    if (Constants.executionEnvironment !== ExecutionEnvironment.StoreClient) {
+      import("@react-native-google-signin/google-signin").then(
+        ({ GoogleSignin }) => {
+          GoogleSignin.configure({
+            webClientId: process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID,
+          });
+        },
+      );
     }
-  };
-
-  const handleRestore = async () => {
-    try {
-      setIsRestoring(true);
-      const success = await DataService.restoreDatabase();
-      if (success) {
-        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-        showInfo(
-          "Thành công",
-          "Đã khôi phục dữ liệu. Ứng dụng sẽ khởi động lại.",
-          "success",
-        );
-        // Reload settings to see new DB size
-        setTimeout(() => fetchSettings(), 1500);
-      }
-    } catch (error: any) {
-      showInfo("Lỗi", error.message || "Không thể khôi phục", "warning");
-    } finally {
-      setIsRestoring(false);
-    }
-  };
+  }, []);
 
   const handleManualSync = async () => {
     // Kiểm tra kép: cả từ Store và trực tiếp từ Firebase Auth
@@ -370,25 +310,6 @@ export default function SettingsScreen() {
     }
   };
 
-  const handleResetData = () => {
-    setResetModalVisible(true);
-  };
-
-  const confirmResetData = async () => {
-    try {
-      const db = await getDb();
-      await db.execAsync("DELETE FROM transactions");
-      await db.execAsync("DELETE FROM budgets");
-      await db.execAsync("DELETE FROM categories");
-      await seedData();
-      setResetModalVisible(false);
-      showInfo("Thành công", "Toàn bộ dữ liệu đã được làm mới", "success");
-    } catch (error) {
-      console.error("Error resetting data:", error);
-      showInfo("Lỗi", "Không thể xóa dữ liệu vào lúc này", "warning");
-    }
-  };
-
   return (
     <ImageBackground
       source={getAppBackground(appTheme)}
@@ -417,8 +338,8 @@ export default function SettingsScreen() {
             textColor={textColor}
             onAction={(action) => {
               if (action === "gold") setGoldModalVisible(true);
-              else if (action === "export") handleExportCSV();
-              else if (action === "backup") handleBackup();
+              else if (action === "export" || action === "backup")
+                router.push("/data-management");
               else if (action === "theme") setThemeModalVisible(true);
               else if (action === "reports") router.push("/reports" as any);
               else if (action === "notify") setNotifyModalVisible(true);
@@ -475,7 +396,7 @@ export default function SettingsScreen() {
               title="Quản lý dữ liệu"
               subtitle={`Dung lượng hiện tại: ${dbSize}`}
               color="#10B981"
-              onPress={() => setDataModalVisible(true)}
+              onPress={() => router.push("/data-management")}
               isLight={isLight}
               text={text}
               subText={subText}
@@ -502,6 +423,19 @@ export default function SettingsScreen() {
               subtitle="Quản lý Subscriptions & Hóa đơn"
               color="#3B82F6"
               onPress={() => router.push("/recurring")}
+              isLight={isLight}
+              text={text}
+              subText={subText}
+            />
+            <View
+              className={`h-[1px] ${isLight ? "bg-black/5" : "bg-white/5"} mx-4`}
+            />
+            <SettingsListItem
+              icon={Users}
+              title="Ví dùng chung"
+              subtitle="Cộng tác quản lý tài chính"
+              color="#A855F7"
+              onPress={() => router.push("/wallets")}
               isLight={isLight}
               text={text}
               subText={subText}
@@ -606,41 +540,12 @@ export default function SettingsScreen() {
             />
             <SettingsListItem
               icon={Info}
-              title="Phiên bản phần mềm"
-              subtitle={`Build v${process.env.EXPO_PUBLIC_APP_VERSION || "1.0.0"}`}
-              color={iconColor}
-              onPress={() => {
-                Haptics.selectionAsync();
-                setVersionModalVisible(true);
-              }}
-              isLight={isLight}
-              text={text}
-              subText={subText}
-              rightElement={
-                <View className="flex-row items-center gap-2">
-                  <Text className={`${subTextColor} text-[10px] font-bold`}>
-                    LATEST
-                  </Text>
-                  <ChevronRight
-                    size={14}
-                    color={
-                      isLight ? "rgba(0,0,0,0.2)" : "rgba(255,255,255,0.2)"
-                    }
-                  />
-                </View>
-              }
-            />
-            <View
-              className={`h-[1px] ${isLight ? "bg-black/5" : "bg-white/5"} mx-4`}
-            />
-            <SettingsListItem
-              icon={Info}
               title="Thông tin về ứng dụng"
               subtitle="Khám phá tất cả tính năng của ứng dụng"
               color="#5B7FFF"
               onPress={() => {
                 Haptics.selectionAsync();
-                setAboutModalVisible(true);
+                router.push("/about");
               }}
               isLight={isLight}
               text={text}
@@ -712,33 +617,6 @@ export default function SettingsScreen() {
         }}
       />
 
-      <DataManagementModal
-        visible={dataModalVisible}
-        onClose={() => setDataModalVisible(false)}
-        dbSize={dbSize}
-        isExporting={isExporting}
-        isBackingUp={isBackingUp}
-        isRestoring={isRestoring}
-        onExport={handleExportCSV}
-        onBackup={handleBackup}
-        onRestore={handleRestore}
-        onReset={() => {
-          setDataModalVisible(false);
-          handleResetData();
-        }}
-        panResponder={panResponder}
-        pan={pan}
-        themeProps={{
-          textColor,
-          subTextColor,
-          iconColor,
-          isLight,
-          borderColor,
-          overlayClass,
-          background,
-        }}
-      />
-
       {/* REPO DIALOGS */}
       <Dialog
         visible={infoDialog.visible}
@@ -756,15 +634,6 @@ export default function SettingsScreen() {
               ? AlertCircle
               : Info
         }
-      />
-
-      <Dialog
-        visible={resetModalVisible}
-        onClose={() => setResetModalVisible(false)}
-        onConfirm={confirmResetData}
-        title="Xóa toàn bộ dữ liệu?"
-        description="Tất cả giao dịch và cài đặt sẽ bị xóa vĩnh viễn. Bạn có chắc chắn không? Hành động này không thể hoàn tác."
-        confirmLabel="Xác nhận xóa"
       />
 
       <Modal
@@ -785,15 +654,6 @@ export default function SettingsScreen() {
           onCancel={() => setPinModalVisible(false)}
         />
       </Modal>
-
-      <InfoDialogs
-        aboutVisible={aboutModalVisible}
-        onCloseAbout={() => setAboutModalVisible(false)}
-        versionVisible={versionModalVisible}
-        onCloseVersion={() => setVersionModalVisible(false)}
-        appVersion={process.env.EXPO_PUBLIC_APP_VERSION || "1.0.0"}
-        themeProps={{ textColor, subTextColor }}
-      />
     </ImageBackground>
   );
 }

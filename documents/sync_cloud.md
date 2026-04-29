@@ -17,7 +17,13 @@ Wally sử dụng hệ sinh thái Firebase để đảm bảo dữ liệu của 
 
 ## 3. Cấu trúc Cloud Data
 - Dữ liệu được tổ chức theo cấu trúc: `users/{uid}/{collection}/{document_id}`.
-- Các collection bao gồm: `transactions`, `accounts`, `categories`, `budgets`.
+- Các collection bao gồm: `transactions`, `accounts`, `categories`, `budgets`, `invitations`, `shared_wallets`.
+
+## 4. Ví dùng chung (Shared Wallets)
+- **Cơ chế:** Cho phép chia sẻ quyền truy cập vào một quỹ tài chính chung giữa nhiều người dùng.
+- **Lời mời (Invitations):** Người dùng có thể mời người khác qua Email. Lời mời được lưu trữ trong Firestore và hiển thị trong mục "Ví chung" của người nhận.
+- **Đồng bộ thời gian thực:** Khi một thành viên tạo giao dịch trong ví chung, dữ liệu sẽ được cập nhật ngay lập tức cho tất cả các thành viên khác thông qua listeners của Firestore.
+- **Service:** `services/WalletService.ts` và `store/useWalletStore.ts`.
 
 ---
 [⬅️ Quay lại trang chủ](index.md)

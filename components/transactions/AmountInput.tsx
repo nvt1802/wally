@@ -71,7 +71,6 @@ export const AmountInput = <T extends FieldValues>({
                     keyboardType="numeric"
                     value={displayValue}
                     onChangeText={(text) => onChange(text.replace(/\D/g, ""))}
-                    autoFocus
                     selectionColor={getTypeColor(transactionType)}
                     style={{ minWidth: 100 }}
                   />

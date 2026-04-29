@@ -1,6 +1,8 @@
 import { GlassCard } from "@/components/ui/GlassCard";
 import { useRecurringStore } from "@/store/useRecurringStore";
+import { useSettingsStore } from "@/store/useSettingsStore";
 import { formatCurrency } from "@/utils/format";
+import { getAppBackground, useThemeColors } from "@/utils/theme";
 import { format, parseISO } from "date-fns";
 import { Stack, useRouter } from "expo-router";
 import {
@@ -15,13 +17,13 @@ import {
 } from "lucide-react-native";
 import { useEffect } from "react";
 import {
+  ImageBackground,
   ScrollView,
   StatusBar,
   Text,
   TouchableOpacity,
   View,
 } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
 
 export default function RecurringScreen() {
   const router = useRouter();
@@ -35,7 +37,8 @@ export default function RecurringScreen() {
   useEffect(() => {
     fetchRecurring();
   }, [fetchRecurring]);
-  const bgColor = "#0F172A";
+  const { appTheme } = useSettingsStore();
+  const { textColor, subTextColor, isLight } = useThemeColors();
 
   const getFrequencyLabel = (freq: string) => {
     switch (freq) {
@@ -53,27 +56,43 @@ export default function RecurringScreen() {
   };
 
   return (
-    <View style={{ flex: 1, backgroundColor: bgColor }}>
+    <ImageBackground
+      source={getAppBackground(appTheme)}
+      className="flex-1"
+      resizeMode="cover"
+    >
       <Stack.Screen options={{ headerShown: false }} />
-      <StatusBar barStyle="light-content" />
-      <SafeAreaView style={{ flex: 1 }}>
-        {/* Header */}
-        <View className="px-6 py-4 flex-row items-center justify-between">
-          <TouchableOpacity
-            onPress={() => router.back()}
-            className="w-10 h-10 items-center justify-center rounded-full bg-white/10"
-          >
-            <ChevronLeft size={20} color="white" />
-          </TouchableOpacity>
-          <Text className="text-white text-lg font-black">
-            Giao dịch định kỳ
-          </Text>
-          <TouchableOpacity
-            onPress={() => router.push("/(tabs)/add")}
-            className="w-10 h-10 items-center justify-center rounded-full bg-blue-500"
-          >
-            <Plus size={20} color="white" />
-          </TouchableOpacity>
+      <StatusBar barStyle={isLight ? "dark-content" : "light-content"} />
+      <View style={{ flex: 1 }}>
+        <View className="px-6 pt-[60px] mb-8">
+          <View className="flex-row items-center justify-between">
+            <View className="flex-row items-center">
+              <TouchableOpacity
+                onPress={() => router.back()}
+                className={`w-10 h-10 items-center justify-center rounded-full ${isLight ? "bg-black/5" : "bg-white/10"} mr-4`}
+              >
+                <ChevronLeft size={20} color={isLight ? "#0F172A" : "white"} />
+              </TouchableOpacity>
+              <View>
+                <Text
+                  className={`${textColor} text-3xl font-black tracking-tight`}
+                >
+                  Định kỳ
+                </Text>
+                <Text
+                  className={`${subTextColor} text-[9px] font-black uppercase tracking-[2px]`}
+                >
+                  Tự động hóa chi tiêu
+                </Text>
+              </View>
+            </View>
+            <TouchableOpacity
+              onPress={() => router.push("/(tabs)/add")}
+              className="w-12 h-12 rounded-2xl bg-blue-500 items-center justify-center shadow-lg shadow-blue-500/50"
+            >
+              <Plus size={24} color="white" />
+            </TouchableOpacity>
+          </View>
         </View>
 
         <ScrollView
@@ -81,28 +100,38 @@ export default function RecurringScreen() {
           showsVerticalScrollIndicator={false}
         >
           {/* Summary Card */}
-          <GlassCard intensity={20} className="p-6 mb-8 mt-4" borderRadius={32}>
+          <GlassCard
+            intensity={isLight ? 60 : 20}
+            className="p-6 mb-8 mt-4"
+            borderRadius={32}
+          >
             <View className="flex-row items-center gap-3 mb-4">
               <View className="w-10 h-10 rounded-2xl bg-blue-500 items-center justify-center">
                 <RefreshCw size={20} color="white" />
               </View>
               <View>
-                <Text className="text-white/60 text-xs font-bold uppercase tracking-widest">
+                <Text
+                  className={`${subTextColor} text-xs font-bold uppercase tracking-widest`}
+                >
                   Đang theo dõi
                 </Text>
-                <Text className="text-white text-2xl font-black">
+                <Text className={`${textColor} text-2xl font-black`}>
                   {recurringTransactions.filter((r) => r.isActive).length} Giao
                   dịch
                 </Text>
               </View>
             </View>
-            <View className="h-[1px] bg-white/10 my-4" />
+            <View
+              className={`h-[1px] ${isLight ? "bg-black/5" : "bg-white/10"} my-4`}
+            />
             <View className="flex-row justify-between">
               <View>
-                <Text className="text-white/40 text-[10px] font-bold uppercase">
+                <Text
+                  className={`${subTextColor} text-[10px] font-bold uppercase`}
+                >
                   Tổng dự kiến tháng này
                 </Text>
-                <Text className="text-blue-400 text-lg font-black">
+                <Text className="text-blue-500 text-lg font-black">
                   {formatCurrency(
                     recurringTransactions.reduce(
                       (acc, curr) => acc + (curr.isActive ? curr.amount : 0),
@@ -112,7 +141,9 @@ export default function RecurringScreen() {
                 </Text>
               </View>
               <View className="items-end">
-                <TouchableOpacity className="flex-row items-center gap-1 bg-white/5 px-3 py-1.5 rounded-full">
+                <TouchableOpacity
+                  className={`flex-row items-center gap-1 ${isLight ? "bg-black/5" : "bg-white/5"} px-3 py-1.5 rounded-full`}
+                >
                   <Bell size={12} color="#60A5FA" />
                   <Text className="text-blue-400 text-[10px] font-bold">
                     Nhắc nhở: BẬT
@@ -122,13 +153,15 @@ export default function RecurringScreen() {
             </View>
           </GlassCard>
 
-          <Text className="text-white/60 text-xs font-black uppercase tracking-widest mb-4 ml-2">
+          <Text
+            className={`${subTextColor} text-xs font-black uppercase tracking-widest mb-4 ml-2`}
+          >
             Danh sách Subscriptions
           </Text>
 
           {recurringTransactions.length === 0 ? (
             <View className="items-center py-20">
-              <Text className="text-white/20 text-sm font-bold">
+              <Text className={`${subTextColor} text-sm font-bold opacity-30`}>
                 Chưa có giao dịch định kỳ nào
               </Text>
             </View>
@@ -143,18 +176,22 @@ export default function RecurringScreen() {
                 <View className="flex-row justify-between items-start mb-4">
                   <View className="flex-row items-center gap-3">
                     <View
-                      className={`w-12 h-12 rounded-2xl items-center justify-center ${item.isActive ? "bg-white/10" : "bg-white/5"}`}
+                      className={`w-12 h-12 rounded-2xl items-center justify-center ${item.isActive ? (isLight ? "bg-blue-500/10" : "bg-white/10") : isLight ? "bg-black/5" : "bg-white/5"}`}
                     >
                       <Clock
                         size={24}
                         color={
-                          item.isActive ? "#60A5FA" : "rgba(255,255,255,0.2)"
+                          item.isActive
+                            ? "#60A5FA"
+                            : isLight
+                              ? "rgba(0,0,0,0.1)"
+                              : "rgba(255,255,255,0.2)"
                         }
                       />
                     </View>
                     <View>
                       <Text
-                        className={`font-black text-base ${item.isActive ? "text-white" : "text-white/40"}`}
+                        className={`font-black text-base ${item.isActive ? textColor : subTextColor + " opacity-50"}`}
                       >
                         {item.note || "Không có ghi chú"}
                       </Text>
@@ -162,8 +199,10 @@ export default function RecurringScreen() {
                         <Text className="text-blue-400 text-[10px] font-black uppercase">
                           {getFrequencyLabel(item.frequency)}
                         </Text>
-                        <Text className="text-white/20">•</Text>
-                        <Text className="text-white/40 text-[10px] font-bold">
+                        <Text className={`${subTextColor} opacity-20`}>•</Text>
+                        <Text
+                          className={`${subTextColor} text-[10px] font-bold opacity-60`}
+                        >
                           Kỳ tới:{" "}
                           {format(parseISO(item.nextDate), "dd/MM/yyyy")}
                         </Text>
@@ -171,14 +210,16 @@ export default function RecurringScreen() {
                     </View>
                   </View>
                   <Text
-                    className={`font-black text-lg ${item.isActive ? (item.type === "income" ? "text-green-400" : "text-red-400") : "text-white/20"}`}
+                    className={`font-black text-lg ${item.isActive ? (item.type === "income" ? "text-green-500" : "text-red-500") : subTextColor + " opacity-30"}`}
                   >
                     {item.type === "income" ? "+" : "-"}
                     {formatCurrency(item.amount)}
                   </Text>
                 </View>
 
-                <View className="flex-row justify-between items-center pt-4 border-t border-white/5">
+                <View
+                  className={`flex-row justify-between items-center pt-4 border-t ${isLight ? "border-black/5" : "border-white/5"}`}
+                >
                   <View className="flex-row gap-2">
                     <TouchableOpacity
                       onPress={() => toggleRecurring(item.id, !item.isActive)}
@@ -199,14 +240,16 @@ export default function RecurringScreen() {
                   </View>
 
                   <View className="items-end">
-                    <Text className="text-white/20 text-[9px] font-bold uppercase mb-1">
+                    <Text
+                      className={`${subTextColor} text-[9px] font-bold uppercase mb-1 opacity-40`}
+                    >
                       Trạng thái
                     </Text>
                     <View
-                      className={`px-3 py-1 rounded-full ${item.isActive ? "bg-green-500/20" : "bg-white/5"}`}
+                      className={`px-3 py-1 rounded-full ${item.isActive ? (isLight ? "bg-green-500/10" : "bg-green-500/20") : isLight ? "bg-black/5" : "bg-white/5"}`}
                     >
                       <Text
-                        className={`text-[10px] font-black ${item.isActive ? "text-green-400" : "text-white/20"}`}
+                        className={`text-[10px] font-black ${item.isActive ? "text-green-500" : subTextColor + " opacity-30"}`}
                       >
                         {item.isActive ? "ĐANG HOẠT ĐỘNG" : "ĐÃ TẠM DỪNG"}
                       </Text>
@@ -219,7 +262,7 @@ export default function RecurringScreen() {
 
           <View className="h-10" />
         </ScrollView>
-      </SafeAreaView>
-    </View>
+      </View>
+    </ImageBackground>
   );
 }

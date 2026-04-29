@@ -1,0 +1,125 @@
+import React, { useState, useEffect } from 'react';
+import { View, Text, TouchableOpacity, TextInput, ScrollView, ActivityIndicator } from 'react-native';
+import { GlassCard } from '@/components/ui/GlassCard';
+import { Users, UserPlus, Mail, Share2, Shield, X, Check } from 'lucide-react-native';
+import { WalletService, WalletShare } from '@/services/WalletService';
+import * as Haptics from 'expo-haptics';
+import { useToastStore } from '@/store/useToastStore';
+
+interface SharedWalletManagerProps {
+  onClose: () => void;
+  isLight: boolean;
+}
+
+export const SharedWalletManager: React.FC<SharedWalletManagerProps> = ({ onClose, isLight }) => {
+  const [email, setEmail] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [shares, setShares] = useState<WalletShare[]>([]);
+  const { showToast } = useToastStore();
+
+  const textColor = isLight ? 'text-slate-900' : 'text-white';
+  const subTextColor = isLight ? 'text-slate-500' : 'text-white/40';
+
+  const handleInvite = async () => {
+    if (!email || !email.includes('@')) {
+      showToast('Vui lòng nhập email hợp lệ');
+      return;
+    }
+
+    try {
+      setLoading(true);
+      await WalletService.inviteMember(email);
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      showToast(`Đã gửi lời mời tới ${email}`);
+      setEmail('');
+    } catch (error) {
+      showToast('Không thể gửi lời mời');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <View className="flex-1 px-6 pt-12 bg-slate-900/95">
+      <View className="flex-row justify-between items-center mb-8">
+        <View className="flex-row items-center gap-3">
+          <View className="w-10 h-10 rounded-2xl bg-purple-500 items-center justify-center">
+            <Users size={20} color="white" />
+          </View>
+          <Text className="text-white text-xl font-black">Ví Dùng Chung</Text>
+        </View>
+        <TouchableOpacity onPress={onClose} className="w-10 h-10 items-center justify-center rounded-full bg-white/10">
+          <X size={20} color="white" />
+        </TouchableOpacity>
+      </View>
+
+      <ScrollView showsVerticalScrollIndicator={false}>
+        {/* Invite Section */}
+        <GlassCard intensity={20} className="p-6 mb-8" borderRadius={32}>
+          <Text className="text-white text-sm font-black mb-4 uppercase tracking-widest">Mời thành viên mới</Text>
+          <View className="flex-row gap-3">
+            <View className="flex-1 h-12 bg-white/5 rounded-2xl px-4 flex-row items-center border border-white/10">
+              <Mail size={16} color="rgba(255,255,255,0.4)" />
+              <TextInput
+                value={email}
+                onChangeText={setEmail}
+                placeholder="Nhập email thành viên..."
+                placeholderTextColor="rgba(255,255,255,0.3)"
+                className="flex-1 ml-3 text-white text-sm"
+                keyboardType="email-address"
+                autoCapitalize="none"
+              />
+            </View>
+            <TouchableOpacity 
+              onPress={handleInvite}
+              disabled={loading}
+              className="w-12 h-12 bg-blue-500 rounded-2xl items-center justify-center"
+            >
+              {loading ? <ActivityIndicator color="white" /> : <UserPlus size={20} color="white" />}
+            </TouchableOpacity>
+          </View>
+          <Text className="text-white/40 text-[10px] mt-4 leading-4">
+            Thành viên được mời sẽ có quyền xem và thêm giao dịch vào tài khoản của bạn.
+          </Text>
+        </GlassCard>
+
+        {/* QR Sharing */}
+        <GlassCard intensity={15} className="p-6 mb-8 flex-row items-center justify-between" borderRadius={32}>
+          <View className="flex-1">
+            <Text className="text-white text-sm font-black mb-1">Chia sẻ nhanh qua QR</Text>
+            <Text className="text-white/40 text-xs">Quét mã để kết nối ví ngay lập tức</Text>
+          </View>
+          <TouchableOpacity className="w-12 h-12 bg-white/5 rounded-2xl items-center justify-center border border-white/10">
+            <Share2 size={20} color="#60A5FA" />
+          </TouchableOpacity>
+        </GlassCard>
+
+        {/* Active Connections */}
+        <Text className="text-white/60 text-xs font-black uppercase tracking-widest mb-4 ml-2">Đang kết nối</Text>
+        
+        {shares.length === 0 ? (
+          <View className="items-center py-10">
+            <Text className="text-white/20 text-sm font-bold">Chưa có kết nối nào</Text>
+          </View>
+        ) : (
+          shares.map((share, idx) => (
+            <GlassCard key={idx} intensity={25} className="p-4 mb-3 flex-row items-center justify-between" borderRadius={24}>
+              <View className="flex-row items-center gap-3">
+                <View className="w-10 h-10 rounded-full bg-blue-500/20 items-center justify-center">
+                  <Shield size={18} color="#60A5FA" />
+                </View>
+                <View>
+                  <Text className="text-white text-sm font-bold">{share.ownerEmail}</Text>
+                  <Text className="text-white/40 text-[10px] uppercase font-black">{share.status}</Text>
+                </View>
+              </View>
+              <TouchableOpacity className="w-8 h-8 rounded-full bg-red-500/10 items-center justify-center">
+                <X size={14} color="#EF4444" />
+              </TouchableOpacity>
+            </GlassCard>
+          ))
+        )}
+      </ScrollView>
+    </View>
+  );
+};

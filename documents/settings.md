@@ -20,9 +20,14 @@ Wally cung cấp khả năng cá nhân hóa mạnh mẽ để ứng dụng phù 
 - **Nhắc nhở hàng ngày:** Gửi thông báo vào khung giờ cố định để nhắc người dùng ghi chép chi tiêu.
 - **Dịch vụ:** `services/NotificationService.ts` quản lý việc đăng ký và lập lịch thông báo thông qua `expo-notifications`.
 
-## 4. Quản lý dữ liệu
-- **Dọn dẹp bộ nhớ:** Xóa dữ liệu tạm hoặc reset database local.
-- **Xuất dữ liệu:** Hỗ trợ xuất lịch sử giao dịch ra file (đang phát triển).
+## 4. Quản lý dữ liệu (Data Management)
+- **Vị trí:** `app/data-management.tsx` (Truy cập từ Cài đặt)
+- **Tính năng:**
+    - **Sao lưu (Backup):** Xuất toàn bộ cơ sở dữ liệu SQLite hiện tại ra file `.db` để lưu trữ an toàn.
+    - **Khôi phục (Restore):** Nhập lại file `.db` đã sao lưu để phục hồi toàn bộ dữ liệu giao dịch, tài khoản và cài đặt.
+    - **Xuất CSV:** Chuyển đổi lịch sử giao dịch sang file CSV để sử dụng trong Excel hoặc Google Sheets.
+    - **Danger Zone:** Tính năng xóa sạch toàn bộ dữ liệu trên máy để bắt đầu lại từ đầu.
+- **Service:** `services/DataService.ts`.
 
 ---
 [⬅️ Quay lại trang chủ](index.md)

@@ -21,6 +21,8 @@ export interface Account {
   assetType?: string;
   assetPurchaseDate?: string;
   receivingAccountId?: string;
+  walletId?: string;
+  ownerId?: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -50,6 +52,7 @@ export interface Category {
   icon: string;
   color: string;
   isDefault: boolean;
+  walletId?: string;
   createdAt: string;
 }
 
@@ -62,6 +65,8 @@ export interface Transaction {
   categoryId?: string; // Optional for transfers
   note: string;
   date: string;
+  walletId?: string;
+  createdBy?: string;
   createdAt: string;
   updatedAt: string;
 }

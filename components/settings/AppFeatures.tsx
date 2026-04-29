@@ -10,6 +10,8 @@ import {
   ShieldCheck,
   RefreshCw,
   Zap,
+  Scan,
+  Users,
 } from "lucide-react-native";
 
 interface AppFeaturesProps {
@@ -65,6 +67,18 @@ const features = [
     title: "Giao dịch định kỳ",
     desc: "Tự động hóa các hóa đơn và gói đăng ký (Subscriptions).",
     color: "#3B82F6",
+  },
+  {
+    icon: Scan,
+    title: "Quét hóa đơn AI",
+    desc: "Tự động trích xuất thông tin từ ảnh chụp hóa đơn bằng Gemini AI.",
+    color: "#6366F1",
+  },
+  {
+    icon: Users,
+    title: "Ví dùng chung",
+    desc: "Cùng người thân quản lý tài chính với tính năng đồng bộ nhóm.",
+    color: "#A855F7",
   },
   {
     icon: Zap,
