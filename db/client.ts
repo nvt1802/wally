@@ -7,6 +7,8 @@ import {
   CREATE_SETTINGS_TABLE,
   CREATE_TRANSACTIONS_TABLE,
   CREATE_RECURRING_TRANSACTIONS_TABLE,
+  CREATE_ACHIEVEMENTS_TABLE,
+  CREATE_USER_PROGRESS_TABLE,
 } from "./schema";
 
 const DATABASE_NAME = "wally.db";
@@ -29,6 +31,8 @@ export const initDb = async () => {
   await db.execAsync(CREATE_SETTINGS_TABLE);
   await db.execAsync(CREATE_GOALS_TABLE);
   await db.execAsync(CREATE_RECURRING_TRANSACTIONS_TABLE);
+  await db.execAsync(CREATE_ACHIEVEMENTS_TABLE);
+  await db.execAsync(CREATE_USER_PROGRESS_TABLE);
 
   // Cập nhật schema cho các bản nâng cấp
   const migrations = [
@@ -90,6 +94,17 @@ export const initDb = async () => {
     "ALTER TABLE goals ADD COLUMN owner_id TEXT;",
     "ALTER TABLE recurring_transactions ADD COLUMN wallet_id TEXT;",
     "ALTER TABLE recurring_transactions ADD COLUMN owner_id TEXT;",
+    "ALTER TABLE achievements ADD COLUMN title TEXT;",
+    "ALTER TABLE achievements ADD COLUMN icon_name TEXT;",
+    "ALTER TABLE achievements ADD COLUMN xp_reward INTEGER DEFAULT 0;",
+    "ALTER TABLE achievements ADD COLUMN synced_at TEXT;",
+    "ALTER TABLE achievements ADD COLUMN owner_id TEXT;",
+    "ALTER TABLE user_progress ADD COLUMN synced_at TEXT;",
+    "ALTER TABLE user_progress ADD COLUMN owner_id TEXT;",
+    "ALTER TABLE achievements ADD COLUMN wallet_id TEXT;",
+    "ALTER TABLE user_progress ADD COLUMN wallet_id TEXT;",
+    "UPDATE achievements SET title = name WHERE title IS NULL AND name IS NOT NULL;",
+    "UPDATE achievements SET icon_name = icon WHERE icon_name IS NULL AND icon IS NOT NULL;",
   ];
 
   for (const sql of migrations) {
@@ -98,8 +113,8 @@ export const initDb = async () => {
       console.log("Migration success:", sql.substring(0, 30));
     } catch (e: any) {
       const message = e.message || String(e);
-      if (message.includes("duplicate column name")) {
-        // Silent ignore for duplicate columns
+      if (message.includes("duplicate column name") || message.includes("no such column")) {
+        // Silent ignore for duplicate columns or missing columns during migration
         continue;
       }
       console.error("Migration failed for:", sql, e);
@@ -111,7 +126,16 @@ export const initDb = async () => {
 
 export const clearDb = async () => {
   const db = await getDb();
-  const tables = ["transactions", "accounts", "categories", "budgets", "goals", "recurring_transactions"];
+  const tables = [
+    "transactions",
+    "accounts",
+    "categories",
+    "budgets",
+    "goals",
+    "recurring_transactions",
+    "achievements",
+    "user_progress",
+  ];
   for (const table of tables) {
     await db.execAsync(`DELETE FROM ${table}`);
   }

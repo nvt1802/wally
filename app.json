@@ -3,7 +3,7 @@
     "name": "Wally",
     "slug": "Wally",
     "version": "1.0.0",
-    "orientation": "portrait",
+    "orientation": "default",
     "icon": "./assets/images/icon.jpg",
     "scheme": "wally",
     "userInterfaceStyle": "automatic",
@@ -37,7 +37,28 @@
       ],
       "@react-native-community/datetimepicker",
       "@react-native-google-signin/google-signin",
-      "expo-secure-store"
+      "expo-secure-store",
+      [
+        "react-native-android-widget",
+        {
+          "widgets": [
+            {
+              "name": "BalanceWidget",
+              "label": "Wally: Số dư",
+              "minWidth": "100dp",
+              "minHeight": "100dp",
+              "description": "Hiển thị số dư tổng quát của bạn"
+            },
+            {
+              "name": "QuickActionWidget",
+              "label": "Wally: Lối tắt",
+              "minWidth": "200dp",
+              "minHeight": "80dp",
+              "description": "Truy cập nhanh ghi chép giao dịch"
+            }
+          ]
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

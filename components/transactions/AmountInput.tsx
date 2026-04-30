@@ -1,4 +1,5 @@
 import { GlassCard } from "@/components/ui/GlassCard";
+import { formatCurrencyInput } from "@/utils/format";
 import { useTranslation } from "react-i18next";
 import {
   Control,
@@ -59,9 +60,7 @@ export const AmountInput = <T extends FieldValues>({
             control={control}
             name={"amount" as Path<T>}
             render={({ field: { onChange, value } }) => {
-              const displayValue = value
-                ? value.replace(/\D/g, "").replace(/\B(?=(\d{3})+(?!\d))/g, ",")
-                : "";
+              const displayValue = formatCurrencyInput(value || "");
               return (
                 <View className="flex-row items-center">
                   <TextInput

@@ -3,6 +3,7 @@ import { Goal } from '../types';
 import { getDb } from '../db/client';
 import * as Crypto from 'expo-crypto';
 import { SyncService } from '../services/SyncService';
+import { AchievementService } from '../services/AchievementService';
 
 interface GoalState {
   goals: Goal[];
@@ -61,6 +62,10 @@ export const useGoalStore = create<GoalState>((set, get) => ({
       
       await get().fetchGoals();
       SyncService.sync().catch(console.error);
+
+      // Update Achievements & XP
+      AchievementService.updateProgress('count_goals', 1).catch(console.error);
+      AchievementService.addExperience(50).catch(console.error);
     } catch (error) {
       console.error('Failed to add goal:', error);
       throw error;
@@ -105,6 +110,9 @@ export const useGoalStore = create<GoalState>((set, get) => ({
       await db.runAsync("UPDATE goals SET status = 'completed', updated_at = ? WHERE id = ?", [now, id]);
       await get().fetchGoals();
       SyncService.sync().catch(console.error);
+      
+      // Reward XP for completing goal
+      AchievementService.addExperience(100).catch(console.error);
     } catch (error) {
       console.error('Failed to complete goal:', error);
       throw error;

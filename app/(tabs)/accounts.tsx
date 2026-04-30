@@ -23,9 +23,9 @@ import {
   Plus,
   Wallet,
 } from "lucide-react-native";
-import { useTranslation } from "react-i18next";
 import React, { useEffect, useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
+import { useTranslation } from "react-i18next";
 import {
   ImageBackground,
   LayoutAnimation,
@@ -36,32 +36,41 @@ import {
 } from "react-native";
 import * as z from "zod";
 
-const getAccountSchema = (t: any) => z.object({
-  name: z.string().min(1, t("accounts.error_name_required")),
-  type: z.enum(["cash", "bank", "e-wallet", "savings", "investment"]),
-  initialBalance: z.union([z.string(), z.number()]).optional(),
-  color: z.string().min(1),
-  icon: z.string().min(1),
-  bankName: z.string().optional(),
-  interestRate: z.union([z.string(), z.number()]).optional(),
-  term: z.union([z.string(), z.number()]).optional(),
-  startDate: z.string().optional(),
-  sourceAccountId: z.string().optional(),
-  assetQuantity: z.union([z.string(), z.number()]).optional(),
-  assetPurchasePrice: z.union([z.string(), z.number()]).optional(),
-  assetUnit: z.string().optional(),
-  assetType: z.string().optional(),
-  assetPurchaseDate: z.string().optional(),
-  receivingAccountId: z.string().optional(),
-}).refine((data) => {
-  if ((data.type === "savings" || data.type === "investment") && !data.sourceAccountId) {
-    return false;
-  }
-  return true;
-}, {
-  message: t("accounts.error_source_required"),
-  path: ["sourceAccountId"],
-});
+const getAccountSchema = (t: any) =>
+  z
+    .object({
+      name: z.string().min(1, t("accounts.error_name_required")),
+      type: z.enum(["cash", "bank", "e-wallet", "savings", "investment"]),
+      initialBalance: z.union([z.string(), z.number()]).optional(),
+      color: z.string().min(1),
+      icon: z.string().min(1),
+      bankName: z.string().optional(),
+      interestRate: z.union([z.string(), z.number()]).optional(),
+      term: z.union([z.string(), z.number()]).optional(),
+      startDate: z.string().optional(),
+      sourceAccountId: z.string().optional(),
+      assetQuantity: z.union([z.string(), z.number()]).optional(),
+      assetPurchasePrice: z.union([z.string(), z.number()]).optional(),
+      assetUnit: z.string().optional(),
+      assetType: z.string().optional(),
+      assetPurchaseDate: z.string().optional(),
+      receivingAccountId: z.string().optional(),
+    })
+    .refine(
+      (data) => {
+        if (
+          (data.type === "savings" || data.type === "investment") &&
+          !data.sourceAccountId
+        ) {
+          return false;
+        }
+        return true;
+      },
+      {
+        message: t("accounts.error_source_required"),
+        path: ["sourceAccountId"],
+      },
+    );
 
 type AccountFormData = any; // Dùng any tạm thời để tránh lỗi type sâu với Zod/HookForm khi thêm nhiều trường optional
 
@@ -77,7 +86,7 @@ export default function AccountsScreen() {
   } = useAccountStore();
   const { goals, fetchGoals } = useGoalStore();
   const { showToast } = useToastStore();
-  const { goldPrice, exchangeRates, appTheme, fetchSettings } = useSettingsStore();
+  const { exchangeRates, appTheme, fetchSettings } = useSettingsStore();
   const { t } = useTranslation();
   const { textColor, subTextColor, isLight } = useThemeColors();
   const [modalVisible, setModalVisible] = useState(false);
@@ -613,7 +622,11 @@ export default function AccountsScreen() {
           setModalVisible(false);
           setDeleteModalVisible(false);
         }}
-        title={editingAccount ? t("accounts.edit_account") : t("accounts.add_account")}
+        title={
+          editingAccount
+            ? t("accounts.edit_account")
+            : t("accounts.add_account")
+        }
       >
         <AccountForm
           form={
@@ -657,7 +670,9 @@ export default function AccountsScreen() {
             {t("accounts.delete_confirm_desc", { name: editingAccount?.name })}
           </Text>
         }
-        confirmLabel={isDeleting ? t("accounts.deleting") : t("accounts.confirm_delete")}
+        confirmLabel={
+          isDeleting ? t("accounts.deleting") : t("accounts.confirm_delete")
+        }
         isLoading={isDeleting}
       />
     </ImageBackground>

@@ -1,4 +1,4 @@
-import React from "react";
+import * as React from "react";
 import { View, Text, TouchableOpacity } from "react-native";
 import { useTranslation } from "react-i18next";
 import { GlassCard } from "@/components/ui/GlassCard";
@@ -9,6 +9,7 @@ import {
   Palette,
   PieChart,
   Bell,
+  RefreshCw
 } from "lucide-react-native";
 
 interface QuickTileProps {
@@ -58,15 +59,21 @@ const QuickTile: React.FC<QuickTileProps> = ({
 interface QuickActionsProps {
   isLight: boolean;
   textColor: string;
+  user: any;
+  isSyncing: boolean;
   onAction: (action: string) => void;
 }
 
-export const QuickActions: React.FC<QuickActionsProps> = ({
+export const QuickActions = ({
   isLight,
   textColor,
+  user,
+  isSyncing,
   onAction,
-}) => {
+}: QuickActionsProps) => {
   const { t } = useTranslation();
+  const isCloudActionSync = !!user;
+
   return (
     <View className="flex-row flex-wrap justify-between mb-8">
       <QuickTile
@@ -86,10 +93,10 @@ export const QuickActions: React.FC<QuickActionsProps> = ({
         textColor={textColor}
       />
       <QuickTile
-        icon={Cloud}
-        title={t("settings.quick_backup")}
+        icon={isCloudActionSync ? RefreshCw : Cloud}
+        title={isCloudActionSync ? (isSyncing ? t("common.syncing", "Đang đồng bộ...") : t("common.sync", "Đồng bộ")) : t("settings.quick_backup")}
         color="#10B981"
-        onPress={() => onAction("backup")}
+        onPress={() => onAction(isCloudActionSync ? "sync" : "backup")}
         isLight={isLight}
         textColor={textColor}
       />

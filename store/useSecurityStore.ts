@@ -16,6 +16,7 @@ interface SecurityState {
   setBiometricEnabled: (enabled: boolean) => Promise<void>;
   checkBiometricSupport: () => Promise<void>;
   authenticateBiometric: () => Promise<boolean>;
+  resetSecurity: () => Promise<void>;
 }
 
 export const useSecurityStore = create<SecurityState>((set, get) => ({
@@ -82,5 +83,20 @@ export const useSecurityStore = create<SecurityState>((set, get) => ({
       return true;
     }
     return false;
+  },
+
+  resetSecurity: async () => {
+    try {
+      await SecureStore.deleteItemAsync('pin_enabled');
+      await SecureStore.deleteItemAsync('user_pin');
+      await SecureStore.deleteItemAsync('biometric_enabled');
+      set({ 
+        isPinEnabled: false, 
+        isUnlocked: false, 
+        isBiometricEnabled: false 
+      });
+    } catch (error) {
+      console.error("Failed to reset security:", error);
+    }
   },
 }));

@@ -4,6 +4,7 @@ import { useAccountStore } from "@/store/useAccountStore";
 import { useCategoryStore } from "@/store/useCategoryStore";
 import { useSettingsStore } from "@/store/useSettingsStore";
 import { useTransactionStore } from "@/store/useTransactionStore";
+import { formatCurrency } from "@/utils/format";
 import { getIcon } from "@/utils/icons";
 import { format, isSameDay, subDays } from "date-fns";
 import * as Haptics from "expo-haptics";
@@ -31,7 +32,7 @@ import { getAppBackground, isLightTheme } from "@/utils/theme";
 import { useTranslation } from "react-i18next";
 
 export default function DashboardScreen() {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const router = useRouter();
 
   const {
@@ -45,8 +46,13 @@ export default function DashboardScreen() {
     fetchAccounts,
     isLoading: loadingAccounts,
   } = useAccountStore();
-  const { goldPrice, exchangeRates, appTheme, fetchSettings, hideBalance, toggleHideBalance } =
-    useSettingsStore();
+  const {
+    exchangeRates,
+    appTheme,
+    fetchSettings,
+    hideBalance,
+    toggleHideBalance,
+  } = useSettingsStore();
 
   const isLight = isLightTheme(appTheme);
   const textColor = isLight ? "text-slate-900" : "text-white";
@@ -94,15 +100,6 @@ export default function DashboardScreen() {
     return { income, expense, totalAssets };
   }, [transactions, accounts, exchangeRates]);
 
-  const formatCurrency = (amount: number) => {
-    if (hideBalance) return "********";
-    return new Intl.NumberFormat(i18n.language === "vi" ? "vi-VN" : "en-US", {
-      style: "currency",
-      currency: "VND",
-      maximumFractionDigits: 0,
-    }).format(amount);
-  };
-
   return (
     <ImageBackground
       source={getAppBackground(appTheme)}
@@ -110,12 +107,8 @@ export default function DashboardScreen() {
       resizeMode="cover"
     >
       <ScrollView
-        className="flex-1"
-        contentContainerStyle={{
-          padding: 20,
-          paddingTop: 60,
-          paddingBottom: 100,
-        }}
+        className="flex-1 px-5 pt-[60px]"
+        contentContainerStyle={{ paddingBottom: 120 }}
         showsVerticalScrollIndicator={false}
         refreshControl={
           <RefreshControl
@@ -160,7 +153,7 @@ export default function DashboardScreen() {
                   </TouchableOpacity>
                 </View>
                 <Text className={`${textColor} text-2xl font-black`}>
-                  {formatCurrency(stats.totalAssets)}
+                  {formatCurrency(stats.totalAssets, hideBalance)}
                 </Text>
               </View>
               <View
@@ -183,7 +176,7 @@ export default function DashboardScreen() {
                       {t("dashboard.income")}
                     </Text>
                     <Text className={`${textColor} text-[12px] font-bold`}>
-                      {formatCurrency(stats.income)}
+                      {formatCurrency(stats.income, hideBalance)}
                     </Text>
                   </View>
                 </View>
@@ -199,7 +192,7 @@ export default function DashboardScreen() {
                       {t("dashboard.expense")}
                     </Text>
                     <Text className={`${textColor} text-[12px] font-bold`}>
-                      {formatCurrency(stats.expense)}
+                      {formatCurrency(stats.expense, hideBalance)}
                     </Text>
                   </View>
                 </View>
@@ -214,7 +207,7 @@ export default function DashboardScreen() {
                 <Text
                   className={`${textColor} text-[12px] font-black ${stats.income - stats.expense >= 0 ? "text-green-400" : "text-red-400"}`}
                 >
-                  {formatCurrency(stats.income - stats.expense)}
+                  {formatCurrency(stats.income - stats.expense, hideBalance)}
                 </Text>
               </View>
             </View>
@@ -331,7 +324,8 @@ export default function DashboardScreen() {
             );
             const totalValue = investmentAccounts.reduce((sum, acc) => {
               const type = acc.assetType || "other";
-              const currentPrice = exchangeRates[type] || acc.assetPurchasePrice || 0;
+              const currentPrice =
+                exchangeRates[type] || acc.assetPurchasePrice || 0;
               return sum + (acc.assetQuantity || 0) * currentPrice;
             }, 0);
             const totalPurchaseValue = investmentAccounts.reduce(
@@ -395,7 +389,7 @@ export default function DashboardScreen() {
                         {t("dashboard.exchange_value")}
                       </Text>
                       <Text className="text-yellow-500 text-[13px] font-black">
-                        {formatCurrency(totalValue)}
+                        {formatCurrency(totalValue, hideBalance)}
                       </Text>
                     </View>
                   </View>
@@ -473,7 +467,10 @@ export default function DashboardScreen() {
                       className={`text-[14px] font-black ${item.type === "income" ? "text-green-400" : textColor}`}
                     >
                       {item.type === "income" ? "+" : "-"}
-                      {formatCurrency(item.amount).replace("₫", "")}
+                      {formatCurrency(item.amount, hideBalance).replace(
+                        "₫",
+                        "",
+                      )}
                     </Text>
                     <Text
                       className={`${subTextColor} text-[8px] font-black uppercase tracking-wider`}

@@ -36,35 +36,42 @@ export const BiometricAuth: React.FC<BiometricAuthProps> = ({
         tint={isLight ? "light" : "dark"}
       />
 
-      <View className="items-center justify-center px-8">
-        <Text className={`${textColor} text-2xl font-black text-center mb-2`}>
-          {t("security.biometric_unlock_title", "Mở khóa bằng vân tay")}
-        </Text>
-        <Text className={`${subTextColor} text-sm text-center mb-16 px-4`}>
-          {t(
-            "security.biometric_unlock_desc",
-            "Sử dụng cảm biến sinh trắc học để truy cập nhanh vào Wally",
-          )}
-        </Text>
-
-        <TouchableOpacity
-          onPress={handleAuthenticate}
-          className="w-24 h-24 bg-indigo-500 rounded-full items-center justify-center mb-10 shadow-xl shadow-indigo-500/40"
-          activeOpacity={0.8}
-        >
-          <Fingerprint size={40} color="white" strokeWidth={2} />
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          onPress={onUsePin}
-          className="flex-row items-center gap-2 py-4"
-          activeOpacity={0.7}
-        >
-          <Lock size={16} color={isLight ? "#6366F1" : "#818CF8"} />
-          <Text className="text-indigo-500 font-bold">
-            {t("security.use_pin_instead", "Sử dụng mã PIN thay thế")}
+      <View className="flex-1 justify-between py-20 px-8 items-center">
+        {/* Top Section: Information */}
+        <View className="items-center mt-12">
+          <Text className={`${textColor} text-3xl font-black text-center mb-3`}>
+            {t("security.biometric_unlock_title", "Xác thực sinh trắc học")}
           </Text>
-        </TouchableOpacity>
+          <Text className={`${subTextColor} text-base text-center px-6 leading-6`}>
+            {t(
+              "security.biometric_unlock_desc",
+              "Sử dụng vân tay hoặc khuôn mặt để truy cập nhanh vào tài khoản của bạn",
+            )}
+          </Text>
+        </View>
+
+        {/* Bottom Section: Fingerprint Sensor Area */}
+        <View className="items-center mb-10">
+          <TouchableOpacity
+            onPress={handleAuthenticate}
+            className="w-24 h-24 bg-indigo-500 rounded-full items-center justify-center mb-8 shadow-2xl shadow-indigo-500/50"
+            style={{ elevation: 12 }}
+            activeOpacity={0.8}
+          >
+            <Fingerprint size={48} color="white" strokeWidth={1.5} />
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            onPress={onUsePin}
+            className="flex-row items-center gap-2 py-4 px-6 bg-indigo-500/10 rounded-full"
+            activeOpacity={0.7}
+          >
+            <Lock size={14} color={isLight ? "#6366F1" : "#818CF8"} />
+            <Text className="text-indigo-500 font-bold text-sm uppercase tracking-wider">
+              {t("security.use_pin_instead", "Sử dụng mã PIN")}
+            </Text>
+          </TouchableOpacity>
+        </View>
       </View>
     </View>
   );
@@ -73,8 +80,6 @@ export const BiometricAuth: React.FC<BiometricAuthProps> = ({
 const styles = StyleSheet.create({
   container: {
     ...StyleSheet.absoluteFillObject,
-    justifyContent: "center",
-    alignItems: "center",
     zIndex: 10000,
   },
 });

@@ -1,6 +1,6 @@
 import { Button } from "@/components/ui/Button";
 import { Account } from "@/types";
-import { formatCurrency } from "@/utils/format";
+import { formatCurrency, formatCurrencyInput } from "@/utils/format";
 import { useThemeColors } from "@/utils/theme";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import { 
@@ -226,14 +226,9 @@ export const AccountForm: React.FC<AccountFormProps> = ({
               control={control}
               name="assetPurchasePrice"
               render={({ field: { onChange, value } }) => {
-                const displayValue = value
-                  ? value
-                      .toString()
-                      .replace(/\D/g, "")
-                      .replace(/\B(?=(\d{3})+(?!\d))/g, ",")
-                  : "";
+                const displayValue = formatCurrencyInput(value?.toString() || "");
                 const handleTextChange = (text: string) => {
-                  const numericValue = text.replace(/\D/g, "");
+                  const numericValue = text.replace(/[^0-9]/g, "");
                   onChange(numericValue ? parseInt(numericValue, 10) : 0);
                 };
                 return (
@@ -366,12 +361,7 @@ export const AccountForm: React.FC<AccountFormProps> = ({
             control={control}
             name="initialBalance"
             render={({ field: { onChange, value } }) => {
-              const displayValue = value
-                ? value
-                    .toString()
-                    .replace(/\D/g, "")
-                    .replace(/\B(?=(\d{3})+(?!\d))/g, ",")
-                : "";
+              const displayValue = formatCurrencyInput(value?.toString() || "");
               return (
                 <TextInput
                   className={`${textColor} text-xl font-bold py-3 border-b border-black/10`}

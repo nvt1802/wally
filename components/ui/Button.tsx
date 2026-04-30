@@ -1,7 +1,5 @@
-import { Colors } from "@/constants/theme";
-import { useColorScheme } from "@/hooks/use-color-scheme";
+import { useThemeColors } from "@/utils/theme";
 import * as Haptics from "expo-haptics";
-import React from "react";
 import {
   StyleSheet,
   Text,
@@ -29,8 +27,7 @@ export const Button = ({
   disabled,
   className,
 }: ButtonProps) => {
-  const colorScheme = useColorScheme() ?? "light";
-  const theme = Colors[colorScheme];
+  const { primary, text: textColor, surface, isLight } = useThemeColors();
 
   const handlePress = () => {
     Haptics.selectionAsync();
@@ -41,31 +38,35 @@ export const Button = ({
     switch (variant) {
       case "primary":
         return {
-          button: { backgroundColor: theme.tint },
+          button: { backgroundColor: primary },
           text: { color: "#fff" },
         };
       case "secondary":
         return {
-          button: { backgroundColor: theme.card },
-          text: { color: theme.text },
+          button: {
+            backgroundColor: isLight
+              ? "rgba(0,0,0,0.05)"
+              : "rgba(255,255,255,0.1)",
+          },
+          text: { color: textColor },
         };
       case "outline":
         return {
           button: {
             backgroundColor: "transparent",
             borderWidth: 1,
-            borderColor: theme.tint,
+            borderColor: primary,
           },
-          text: { color: theme.tint },
+          text: { color: primary },
         };
       case "ghost":
         return {
           button: { backgroundColor: "transparent" },
-          text: { color: theme.tint },
+          text: { color: primary },
         };
       default:
         return {
-          button: { backgroundColor: theme.tint },
+          button: { backgroundColor: primary },
           text: { color: "#fff" },
         };
     }

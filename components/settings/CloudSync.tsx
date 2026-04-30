@@ -1,9 +1,8 @@
-import React from "react";
-import { View, Text, TouchableOpacity } from "react-native";
 import { GlassCard } from "@/components/ui/GlassCard";
-import { SettingsListItem } from "./SettingsListItem";
-import { UserCircle, LogOut, RefreshCw, Cloud } from "lucide-react-native";
+import { Cloud, LogOut, RefreshCw, UserCircle } from "lucide-react-native";
 import { useTranslation } from "react-i18next";
+import { Text, TouchableOpacity, View } from "react-native";
+import { SettingsListItem } from "./SettingsListItem";
 
 interface CloudSyncProps {
   user: any;
@@ -13,13 +12,14 @@ interface CloudSyncProps {
   onSync: () => void;
   onLogin: () => void;
   onLogout: () => void;
+  onManage?: () => void;
   textColor: string;
   subTextColor: string;
   text: string;
   subText: string;
 }
 
-export const CloudSync: React.FC<CloudSyncProps> = ({
+export const CloudSync = ({
   user,
   isLight,
   isSyncing,
@@ -27,11 +27,12 @@ export const CloudSync: React.FC<CloudSyncProps> = ({
   onSync,
   onLogin,
   onLogout,
+  onManage,
   textColor,
   subTextColor,
   text,
   subText,
-}) => {
+}: CloudSyncProps) => {
   const { t } = useTranslation();
 
   return (
@@ -92,9 +93,27 @@ export const CloudSync: React.FC<CloudSyncProps> = ({
                 <Text
                   className={`${isSyncing ? "text-blue-400" : subTextColor} text-xs font-bold`}
                 >
-                  {isSyncing ? t("settings.syncing") : t("settings.tap_to_sync")}
+                  {isSyncing
+                    ? t("settings.syncing")
+                    : t("settings.tap_to_sync")}
                 </Text>
               }
+            />
+            <View
+              className={`h-[1px] ${isLight ? "bg-black/5" : "bg-white/5"} mx-4`}
+            />
+            <SettingsListItem
+              icon={Cloud}
+              title={t("settings.manage_sync", "Trung tâm điều khiển")}
+              subtitle={t(
+                "settings.manage_sync_desc",
+                "Quản lý thiết bị & đồng bộ",
+              )}
+              color="#A855F7"
+              onPress={onManage}
+              isLight={isLight}
+              text={text}
+              subText={subText}
             />
           </>
         ) : (

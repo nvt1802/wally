@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { View, Text, Dimensions } from 'react-native';
+import { View, Text, useWindowDimensions } from 'react-native';
 import { BarChart } from 'react-native-chart-kit';
 import { GlassCard } from '../ui/GlassCard';
 
@@ -11,9 +11,12 @@ interface WeeklySpendingChartProps {
 
 export function WeeklySpendingChart({ data, labels, isLight = false }: WeeklySpendingChartProps) {
   const { t } = useTranslation();
-  const screenWidth = Dimensions.get('window').width - 40;
+  const { width } = useWindowDimensions();
+  
+  // Restore to full width
+  const containerWidth = width - 40;
   const cardPadding = 32;
-  const chartWidth = screenWidth - cardPadding;
+  const chartWidth = containerWidth - cardPadding;
 
   const chartData = {
     labels: labels,

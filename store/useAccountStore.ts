@@ -4,6 +4,8 @@ import * as Crypto from "expo-crypto";
 import { create } from "zustand";
 import { SyncService } from "../services/SyncService";
 import { useToastStore } from "./useToastStore";
+import { AchievementService } from "../services/AchievementService";
+import { updateWidgets } from "@/utils/widget-sync";
 
 interface AccountState {
   accounts: Account[];
@@ -174,6 +176,12 @@ export const useAccountStore = create<AccountState>((set, get) => ({
 
       await get().fetchAccounts();
       SyncService.sync().catch(console.error);
+      
+      // Reward XP for adding account
+      AchievementService.addExperience(30).catch(console.error);
+      
+      // Update Widgets
+      updateWidgets().catch(console.error);
     } catch (error) {
       console.error("Failed to add account:", error);
       throw error;
@@ -219,6 +227,7 @@ export const useAccountStore = create<AccountState>((set, get) => ({
 
       await get().fetchAccounts();
       SyncService.sync().catch(console.error);
+      updateWidgets().catch(console.error);
     } catch (error) {
       console.error("Failed to update account:", error);
       throw error;
@@ -269,6 +278,9 @@ export const useAccountStore = create<AccountState>((set, get) => ({
 
       await get().fetchAccounts();
       SyncService.sync().catch(console.error);
+      
+      // Reward XP for settling savings
+      AchievementService.addExperience(50).catch(console.error);
     } catch (error) {
       console.error("Settle error:", error);
       throw error;
@@ -351,6 +363,7 @@ export const useAccountStore = create<AccountState>((set, get) => ({
 
       await get().fetchAccounts();
       SyncService.sync().catch(console.error);
+      updateWidgets().catch(console.error);
     } catch (error) {
       console.error("Store delete error:", error);
       throw error;

@@ -25,5 +25,12 @@ Wally sử dụng hệ sinh thái Firebase để đảm bảo dữ liệu của 
 - **Đồng bộ thời gian thực:** Khi một thành viên tạo giao dịch trong ví chung, dữ liệu sẽ được cập nhật ngay lập tức cho tất cả các thành viên khác thông qua listeners của Firestore.
 - **Service:** `services/WalletService.ts` và `store/useWalletStore.ts`.
 
+## 5. Đồng bộ nhanh & Trạng thái (Quick Sync UI)
+- **Vị trí:** Trang **Hồ sơ cá nhân** và mục **Quick Actions** trong Cài đặt.
+- **Tính năng:**
+    - Nút đồng bộ thủ công với hiệu ứng xoay (Animation) khi đang hoạt động.
+    - Hiển thị thời gian đồng bộ lần cuối (Last Sync) chính xác theo ngôn ngữ người dùng.
+    - Tích hợp trạng thái kết nối Cloud ngay trên Profile Identity Card.
+
 ---
 [⬅️ Quay lại trang chủ](index.md)

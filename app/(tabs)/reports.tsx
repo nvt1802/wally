@@ -2,6 +2,7 @@ import { GlassCard } from "@/components/ui/GlassCard";
 import { useCategoryStore } from "@/store/useCategoryStore";
 import { useSettingsStore } from "@/store/useSettingsStore";
 import { useTransactionStore } from "@/store/useTransactionStore";
+import { formatCurrency } from "@/utils/format";
 import { getAppBackground, isLightTheme } from "@/utils/theme";
 import { format } from "date-fns";
 import * as Haptics from "expo-haptics";
@@ -22,7 +23,7 @@ import { PieChart } from "react-native-chart-kit";
 const screenWidth = Dimensions.get("window").width;
 
 export default function ReportsScreen() {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const { transactions, fetchTransactions, isLoading } = useTransactionStore();
   const { categories, fetchCategories } = useCategoryStore();
   const { appTheme, fetchSettings } = useSettingsStore();
@@ -72,14 +73,6 @@ export default function ReportsScreen() {
     const newDate = new Date(currentDate);
     newDate.setMonth(newDate.getMonth() + offset);
     setCurrentDate(newDate);
-  };
-
-  const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat(i18n.language === "vi" ? "vi-VN" : "en-US", {
-      style: "currency",
-      currency: "VND",
-      maximumFractionDigits: 0,
-    }).format(amount);
   };
 
   return (

@@ -14,6 +14,7 @@ import {
   Languages,
   Fingerprint,
   RefreshCw,
+  Award,
 } from "lucide-react-native";
 import { useTranslation } from "react-i18next";
 
@@ -106,6 +107,18 @@ export const AppFeatures: React.FC<AppFeaturesProps> = ({
       title: t("about.features.i18n_title"),
       desc: t("about.features.i18n_desc"),
       color: "#10B981",
+    },
+    {
+      icon: Award,
+      title: t("about.features.gamification_title"),
+      desc: t("about.features.gamification_desc"),
+      color: "#F59E0B",
+    },
+    {
+      icon: Scan,
+      title: t("about.features.widgets_title"),
+      desc: t("about.features.widgets_desc"),
+      color: "#6366F1",
     },
   ];
 

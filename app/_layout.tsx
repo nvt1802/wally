@@ -5,23 +5,30 @@ import {
 } from "@react-navigation/native";
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import React, { useEffect } from "react";
+import * as React from "react";
+import { useEffect } from "react";
 import "react-native-reanimated";
 import "../global.css";
 import "./../lib/i18n";
+import { useTranslation } from "react-i18next";
 
 import { PinScreen } from "@/components/security/PinScreen";
 import { BiometricAuth } from "@/components/security/BiometricAuth";
 import { Toast } from "@/components/ui/Toast";
+import { Dialog } from "@/components/ui/Dialog";
+import { Trophy } from "lucide-react-native";
 import { initDb } from "@/db/client";
 import { seedData } from "@/db/seeds";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import { auth } from "@/lib/firebase";
 import { RecurringService } from "@/services/RecurringService";
 import { SyncService } from "@/services/SyncService";
+import { AchievementService } from "@/services/AchievementService";
 import { useAccountStore } from "@/store/useAccountStore";
+import { useAchievementStore } from "@/store/useAchievementStore";
 import { useAuthStore } from "@/store/useAuthStore";
 import { useSecurityStore } from "@/store/useSecurityStore";
+import { updateWidgets } from "@/utils/widget-sync";
 import Constants, { ExecutionEnvironment } from "expo-constants";
 import {
   GoogleAuthProvider,
@@ -38,7 +45,7 @@ export default function RootLayout() {
   const [isReady, setIsReady] = React.useState(false);
   const colorScheme = useColorScheme();
   const { checkMaturity } = useAccountStore();
-  const { setUser, setLoading, isLoading: isAuthLoading } = useAuthStore();
+  const { user, setUser, setLoading, isLoading: isAuthLoading } = useAuthStore();
   const { 
     checkPinStatus, 
     isPinEnabled, 
@@ -47,6 +54,8 @@ export default function RootLayout() {
     isBiometricSupported,
     setUnlocked 
   } = useSecurityStore();
+  const { newLevelData, hideLevelUp } = useAchievementStore();
+  const { t } = useTranslation();
   
   const [authMode, setAuthMode] = React.useState<"biometric" | "pin">("biometric");
 
@@ -97,13 +106,14 @@ export default function RootLayout() {
     return () => unsubscribe();
   }, [setUser, setLoading, checkPinStatus]);
 
-  // Sync when user is logged in and DB is ready
+  // Sync and Init achievements when user is logged in and DB is ready
   useEffect(() => {
-    const user = auth.currentUser;
     if (user && isReady) {
       SyncService.sync().catch(console.error);
+      AchievementService.initDefaultAchievements().catch(console.error);
+      AchievementService.handleDailyCheckin().catch(console.error);
     }
-  }, [isReady]);
+  }, [isReady, user]);
 
   useEffect(() => {
     const setup = async () => {
@@ -112,6 +122,7 @@ export default function RootLayout() {
         await seedData();
         await checkMaturity();
         await RecurringService.checkAndProcess();
+        updateWidgets().catch(console.error);
         setIsReady(true);
       } catch (error) {
         console.error("Failed to initialize app:", error);
@@ -144,6 +155,8 @@ export default function RootLayout() {
             name="modal"
             options={{ presentation: "modal", title: "Details" }}
           />
+          <Stack.Screen name="achievements" options={{ headerShown: false, animation: "slide_from_right" }} />
+          <Stack.Screen name="profile" options={{ headerShown: false, animation: "slide_from_right" }} />
         </Stack>
         <StatusBar style="light" />
         <Toast />
@@ -158,6 +171,18 @@ export default function RootLayout() {
             <PinScreen mode="verify" disableAutoBiometric={true} />
           )
         )}
+        
+        <Dialog
+          visible={!!newLevelData}
+          onClose={hideLevelUp}
+          onConfirm={hideLevelUp}
+          title={t("achievements.level_up_title", "Chúc mừng!")}
+          description={t("achievements.level_up_desc", { level: newLevelData?.level })}
+          confirmLabel={t("achievements.level_up_btn", "Tuyệt vời")}
+          hideCancel={true}
+          isDanger={false}
+          icon={Trophy}
+        />
       </ThemeProvider>
     </GestureHandlerRootView>
   );

@@ -7,6 +7,7 @@ import { useToastStore } from "@/store/useToastStore";
 import { Goal } from "@/types";
 import { getIcon } from "@/utils/icons";
 import { getAppBackground, isLightTheme } from "@/utils/theme";
+import { formatCurrency, formatCurrencyInput } from "@/utils/format";
 import * as Haptics from "expo-haptics";
 import { useRouter } from "expo-router";
 import {
@@ -65,13 +66,6 @@ export default function GoalsScreen() {
     fetchGoals();
   }, [fetchGoals]);
 
-  const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat(i18n.language === "vi" ? "vi-VN" : "en-US", {
-      style: "currency",
-      currency: "VND",
-      maximumFractionDigits: 0,
-    }).format(amount);
-  };
 
   const handleAddGoal = async () => {
     if (!newGoal.name || !newGoal.targetAmount) {
@@ -334,7 +328,7 @@ export default function GoalsScreen() {
                 isLight ? "rgba(0,0,0,0.2)" : "rgba(255,255,255,0.2)"
               }
               keyboardType="numeric"
-              value={newGoal.targetAmount}
+              value={formatCurrencyInput(newGoal.targetAmount)}
               onChangeText={(text) =>
                 setNewGoal({
                   ...newGoal,
@@ -393,7 +387,7 @@ export default function GoalsScreen() {
                 isLight ? "rgba(0,0,0,0.2)" : "rgba(255,255,255,0.2)"
               }
               keyboardType="numeric"
-              value={depositAmount}
+              value={formatCurrencyInput(depositAmount)}
               onChangeText={(text) =>
                 setDepositAmount(text.replace(/[^0-9]/g, ""))
               }

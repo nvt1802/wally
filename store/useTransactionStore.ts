@@ -4,6 +4,8 @@ import { getDb } from '../db/client';
 import * as Crypto from 'expo-crypto';
 import { useAccountStore } from './useAccountStore';
 import { SyncService } from '../services/SyncService';
+import { AchievementService } from '../services/AchievementService';
+import { updateWidgets } from '@/utils/widget-sync';
 
 interface TransactionState {
   transactions: Transaction[];
@@ -89,6 +91,13 @@ export const useTransactionStore = create<TransactionState>((set, get) => ({
       
       // Trigger background sync
       SyncService.sync().catch(console.error);
+
+      // Update Achievements & XP
+      AchievementService.updateProgress('count_transactions', 1).catch(console.error);
+      AchievementService.addExperience(10).catch(console.error);
+      
+      // Update Widgets
+      updateWidgets().catch(console.error);
     } catch (error) {
       console.error('Failed to add transaction:', error);
       throw error;
@@ -135,6 +144,7 @@ export const useTransactionStore = create<TransactionState>((set, get) => ({
       await get().fetchTransactions();
       await useAccountStore.getState().fetchAccounts();
       SyncService.sync().catch(console.error);
+      updateWidgets().catch(console.error);
     } catch (error) {
       console.error('Failed to update transaction:', error);
       throw error;
@@ -169,6 +179,7 @@ export const useTransactionStore = create<TransactionState>((set, get) => ({
       
       // Trigger background sync
       SyncService.sync().catch(console.error);
+      updateWidgets().catch(console.error);
     } catch (error) {
       console.error('Failed to delete transaction:', error);
       throw error;

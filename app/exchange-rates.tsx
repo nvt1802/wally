@@ -1,6 +1,7 @@
 import { GlassCard } from "@/components/ui/GlassCard";
 import { useSettingsStore } from "@/store/useSettingsStore";
 import { getAppBackground, useThemeColors } from "@/utils/theme";
+import { formatCurrency, formatCurrencyInput } from "@/utils/format";
 import * as Haptics from "expo-haptics";
 import { Stack, useRouter } from "expo-router";
 import {
@@ -45,23 +46,18 @@ export default function ExchangeRatesScreen() {
     btc: "",
   });
 
-  const formatNumber = (num: string) => {
-    if (!num) return "";
-    const numericValue = num.replace(/\D/g, "");
-    return numericValue.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
-  };
 
   useEffect(() => {
     setRates({
-      gold: formatNumber(exchangeRates.gold.toString()),
-      usd: formatNumber(exchangeRates.usd.toString()),
-      eur: formatNumber(exchangeRates.eur.toString()),
-      btc: formatNumber(exchangeRates.btc.toString()),
+      gold: formatCurrencyInput(exchangeRates.gold.toString()),
+      usd: formatCurrencyInput(exchangeRates.usd.toString()),
+      eur: formatCurrencyInput(exchangeRates.eur.toString()),
+      btc: formatCurrencyInput(exchangeRates.btc.toString()),
     });
   }, [exchangeRates]);
 
   const handleUpdateRate = async (key: string) => {
-    const rawValue = rates[key as keyof typeof rates].replace(/,/g, "");
+    const rawValue = rates[key as keyof typeof rates].replace(/[^0-9]/g, "");
     const value = parseFloat(rawValue);
     
     if (isNaN(value) || value < 0) {
@@ -79,13 +75,6 @@ export default function ExchangeRatesScreen() {
     }
   };
 
-  const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat(i18n.language === "vi" ? "vi-VN" : "en-US", {
-      style: "currency",
-      currency: "VND",
-      maximumFractionDigits: 0,
-    }).format(amount);
-  };
 
   const RateCard = ({ 
     id,
@@ -148,7 +137,7 @@ export default function ExchangeRatesScreen() {
               <TextInput
                 className={`flex-1 ${textColor} font-bold text-lg`}
                 value={value}
-                onChangeText={(text) => onChange(formatNumber(text))}
+                onChangeText={(text) => onChange(formatCurrencyInput(text))}
                 keyboardType="numeric"
                 autoFocus
                 placeholder={t("settings.exchange_rates.placeholder")}
@@ -171,7 +160,7 @@ export default function ExchangeRatesScreen() {
         ) : (
           <View className="flex-row items-baseline gap-1">
             <Text className={`${textColor} text-2xl font-black`}>
-              {formatNumber(currentValue.toString()) || "0"}
+              {formatCurrencyInput(currentValue.toString()) || "0"}
             </Text>
             <Text className={`${subTextColor} text-xs font-bold`}>VND</Text>
           </View>

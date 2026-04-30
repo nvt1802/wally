@@ -1,5 +1,6 @@
 import { getDb } from './client';
 import { Account, Category } from '../types';
+import { AchievementService } from '../services/AchievementService';
 
 const DEFAULT_CATEGORIES: Omit<Category, 'createdAt'>[] = [
   // ... existing categories ...
@@ -49,6 +50,10 @@ export const seedData = async () => {
       );
     }
   }
+  
+  // Seed Achievements
+  console.log('Seeding default achievements...');
+  await AchievementService.initDefaultAchievements();
   
   console.log('Seeding complete');
 };

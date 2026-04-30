@@ -8,6 +8,7 @@ Wally cung cấp khả năng cá nhân hóa mạnh mẽ để ứng dụng phù 
     - **Tối (Dark):** Tiết kiệm pin, dịu mắt.
     - **Glassmorphism:** Hiệu ứng kính mờ đặc trưng của dự án, tạo cảm giác cao cấp.
 - **Quản lý:** `utils/theme.ts` cung cấp các hàm helper để xác định màu sắc và hình nền dựa trên theme đã chọn.
+- **Tối ưu hóa:** Độ sáng của văn bản gợi ý (sub-text) đã được tinh chỉnh (white/60) để tăng độ tương phản trên các nền mờ Glassmorphism.
 
 ## 2. Ngôn ngữ (Localization)
 - **Hỗ trợ:** Tiếng Việt (mặc định) và Tiếng Anh.
@@ -34,6 +35,14 @@ Wally cung cấp khả năng cá nhân hóa mạnh mẽ để ứng dụng phù 
     - **Xuất CSV:** Chuyển đổi lịch sử giao dịch sang file CSV để sử dụng trong Excel hoặc Google Sheets.
     - **Danger Zone:** Tính năng xóa sạch toàn bộ dữ liệu trên máy để bắt đầu lại từ đầu.
 - **Service:** `services/DataService.ts`.
+
+## 6. Hồ sơ cá nhân (Profile & Gamification)
+- **Vị trí:** `app/profile.tsx`
+- **Tính năng:**
+    - Quản lý danh tính người dùng và cấp độ (Level).
+    - Xem tiến trình XP và các huy hiệu đã đạt được.
+    - Tích hợp điều khiển đồng bộ Cloud.
+    - **Đăng xuất an toàn:** Sử dụng `Dialog` component tùy chỉnh thay vì Alert hệ thống để xác nhận đăng xuất, đảm bảo trải nghiệm người dùng đồng nhất.
 
 ---
 [⬅️ Quay lại trang chủ](index.md)

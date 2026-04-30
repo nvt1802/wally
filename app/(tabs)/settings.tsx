@@ -1,8 +1,6 @@
 import { PinScreen } from "@/components/security/PinScreen";
 import { Dialog } from "@/components/ui/Dialog";
 import { GlassCard } from "@/components/ui/GlassCard";
-import { clearDb } from "@/db/client";
-import { seedData } from "@/db/seeds";
 import { auth } from "@/lib/firebase";
 import { SyncService } from "@/services/SyncService";
 import { useAuthStore } from "@/store/useAuthStore";
@@ -26,7 +24,7 @@ import {
   Users,
 } from "lucide-react-native";
 
-import { CloudSync } from "@/components/settings/CloudSync";
+import { ProfileHeader } from "@/components/settings/ProfileHeader";
 import { QuickActions } from "@/components/settings/QuickActions";
 import { SettingsListItem } from "@/components/settings/SettingsListItem";
 
@@ -50,7 +48,7 @@ export default function SettingsScreen() {
   const { appTheme, fetchSettings } = useSettingsStore();
   const { textColor, subTextColor, isLight, text, subText } = useThemeColors();
 
-  const { user, setUser, logout } = useAuthStore();
+  const { user, setUser } = useAuthStore();
   const [isSyncing, setIsSyncing] = useState(false);
   const [lastSync, setLastSync] = useState<string | null>(null);
 
@@ -129,7 +127,7 @@ export default function SettingsScreen() {
   }, [fetchSettings, loadSyncStatus]);
 
   useEffect(() => {
-    // Sử dụng Dynamic Import để tránh lỗi trên Expo Go và vượt qua kiểm tra ESLint
+    // Cấu hình Google Sign-In
     if (Constants.executionEnvironment !== ExecutionEnvironment.StoreClient) {
       import("@react-native-google-signin/google-signin").then(
         ({ GoogleSignin }) => {
@@ -191,6 +189,7 @@ export default function SettingsScreen() {
 
       if (userCredential.user) {
         setUser(userCredential.user);
+        loadSyncStatus();
       }
 
       showInfo(
@@ -244,13 +243,28 @@ export default function SettingsScreen() {
           </Text>
         </View>
 
+        <View className="px-6 mb-8">
+          <ProfileHeader
+            user={user}
+            isSyncing={isSyncing}
+            lastSync={lastSync}
+            onSync={handleManualSync}
+            onLogin={handleGoogleLogin}
+            onManageDevices={() => router.push("/profile")}
+            onPressProfile={() => router.push("/profile")}
+          />
+        </View>
+
         <View className="px-6">
           {/* Quick Actions Grid */}
           <QuickActions
             isLight={isLight}
             textColor={textColor}
+            user={user}
+            isSyncing={isSyncing}
             onAction={(action) => {
               if (action === "gold") router.push("/exchange-rates");
+              else if (action === "sync") handleManualSync();
               else if (action === "export" || action === "backup")
                 router.push("/data-management");
               else if (action === "language") router.push("/language-settings");
@@ -259,34 +273,6 @@ export default function SettingsScreen() {
               else if (action === "notify")
                 router.push("/notifications-settings");
             }}
-          />
-
-          {/* Cloud Sync Section */}
-          <CloudSync
-            user={user}
-            isLight={isLight}
-            isSyncing={isSyncing}
-            lastSync={lastSync}
-            onSync={handleManualSync}
-            onLogin={handleGoogleLogin}
-            onLogout={async () => {
-              if (
-                Constants.executionEnvironment !==
-                ExecutionEnvironment.StoreClient
-              ) {
-                const { GoogleSignin } =
-                  await import("@react-native-google-signin/google-signin");
-                await GoogleSignin.signOut();
-              }
-              await clearDb();
-              await seedData();
-              await AsyncStorage.removeItem("@last_sync_time");
-              logout();
-            }}
-            textColor={textColor}
-            subTextColor={subTextColor}
-            text={text}
-            subText={subText}
           />
 
           {/* Detailed Settings List */}

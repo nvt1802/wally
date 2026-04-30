@@ -2,7 +2,7 @@ import { useSecurityStore } from "@/store/useSecurityStore";
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import { useThemeColors } from "@/utils/theme";
-import React, { useEffect, useState } from "react";
+import * as React from "react";
 import {
   Dimensions,
   StyleSheet,
@@ -10,6 +10,8 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+
+const { useEffect, useState } = React;
 
 const { width } = Dimensions.get("window");
 
@@ -21,13 +23,13 @@ interface PinScreenProps {
   disableAutoBiometric?: boolean;
 }
 
-export const PinScreen: React.FC<PinScreenProps> = ({
+export const PinScreen = ({
   mode = "verify",
   onSuccess,
   onCancel,
   title: customTitle,
   disableAutoBiometric = false,
-}) => {
+}: PinScreenProps) => {
   const [pin, setPin] = useState("");
   const [confirmPin, setConfirmPin] = useState("");
   const [step, setStep] = useState<"enter" | "confirm">("enter");

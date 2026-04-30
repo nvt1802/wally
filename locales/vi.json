@@ -16,7 +16,9 @@
     "success": "Thành công",
     "confirm": "Xác nhận",
     "back": "Quay lại",
-    "total": "Tổng"
+    "total": "Tổng",
+    "sync": "Đồng bộ",
+    "syncing": "Đang đồng bộ..."
   },
   "tabs": {
     "overview": "Tổng quan",
@@ -40,13 +42,16 @@
     "unit_gold": "chỉ",
     "unclassified": "Chưa phân loại",
     "account": "Tài khoản",
-    "weekly_spending": "Chi tiêu hàng tuần"
+    "weekly_spending": "Chi tiêu hàng tuần",
+    "level_progress": "Tiến độ cấp độ"
   },
   "settings": {
     "title": "Cài đặt",
     "appearance": "Giao diện",
     "theme": "Chủ đề",
     "language": "Ngôn ngữ",
+    "profile": "Hồ sơ cá nhân",
+    "profile_details": "Chi tiết hồ sơ",
     "security": "Bảo mật",
     "pin_code": "Mã PIN",
     "biometric": "Sinh trắc học",
@@ -113,8 +118,14 @@
     "language_options": "Lựa chọn ngôn ngữ",
     "language_desc": "Wally hỗ trợ đa ngôn ngữ để giúp bạn quản lý tài chính dễ dàng hơn. Chúng tôi sẽ cập nhật thêm nhiều ngôn ngữ mới trong tương lai.",
     "quick_language": "Ngôn ngữ",
+    "achievements_title": "Thành tựu & Cấp độ",
+    "achievements_desc": "Xem huy hiệu và tiến trình của bạn",
+    "manage_sync": "Trung tâm điều khiển",
+    "manage_sync_desc": "Quản lý thiết bị & đồng bộ Cloud",
     "success_sync": "Đã đồng bộ dữ liệu thành công",
     "cloud_sync": "Đồng bộ Cloud",
+    "cloud_status": "Trạng thái Cloud",
+    "cloud_connected": "Đã kết nối Cloud",
     "wally_user": "Người dùng Wally",
     "sync_now": "Đồng bộ ngay",
     "last_sync": "Đồng bộ lần cuối: {{time}}",
@@ -405,7 +416,11 @@
       "biometric_title": "Bảo mật Sinh trắc học",
       "biometric_desc": "Xác thực vân tay/khuôn mặt an toàn.",
       "i18n_title": "Đa ngôn ngữ",
-      "i18n_desc": "Hỗ trợ Tiếng Việt & Tiếng Anh."
+      "i18n_desc": "Hỗ trợ Tiếng Việt & Tiếng Anh.",
+      "widgets_title": "Widget màn hình chính",
+      "widgets_desc": "Xem số dư và thêm giao dịch cực nhanh từ màn hình chính Android.",
+      "gamification_title": "Thành tựu & Cấp độ",
+      "gamification_desc": "Tích lũy XP, tăng cấp và mở khóa các huy hiệu thử thách thú vị."
     }
   },
   "goals": {
@@ -470,5 +485,69 @@
     "error_invalid_email": "Vui lòng nhập email hợp lệ",
     "success_invite": "Đã gửi lời mời tới {{email}}",
     "error_invite": "Không thể gửi lời mời"
+  },
+  "achievements": {
+    "title": "Thành tựu",
+    "badge_list": "Danh sách huy hiệu",
+    "level": "Cấp độ {{level}}",
+    "xp": "{{current}} / {{target}} XP",
+    "unlocked": "Mở khóa",
+    "locked": "Chưa đạt",
+    "streak": "Chuỗi",
+    "badges": "Huy hiệu",
+    "level_up_title": "🎉 CHÚC MỪNG LÊN CẤP!",
+    "level_up_desc": "Bạn đã đạt Cấp độ {{level}}! Tiếp tục duy trì thói quen ghi chép nhé.",
+    "level_up_btn": "Tuyệt vời!",
+    "items": {
+      "first_transaction": {
+        "title": "Giao dịch đầu tiên",
+        "description": "Ghi chép giao dịch tài chính đầu tiên của bạn"
+      },
+      "saver_novice": {
+        "title": "Người tiết kiệm tập sự",
+        "description": "Tiết kiệm được 1.000.000đ đầu tiên"
+      },
+      "streak_7": {
+        "title": "Kỷ luật thép",
+        "description": "Ghi chép liên tục trong 7 ngày"
+      },
+      "goal_setter": {
+        "title": "Nhà hoạch định",
+        "description": "Thiết lập mục tiêu tài chính đầu tiên"
+      },
+      "expense_master": {
+        "title": "Bậc thầy ghi chép",
+        "description": "Đạt mốc 50 giao dịch được ghi lại"
+      },
+      "millionaire": {
+        "title": "Triệu phú Wally",
+        "description": "Số dư tài khoản đạt trên 10.000.000đ"
+      },
+      "streak_30": {
+        "title": "Thói quen bền bỉ",
+        "description": "Duy trì ghi chép liên tục trong 30 ngày"
+      }
+    }
+  },
+  "profile": {
+    "title": "Hồ sơ cá nhân",
+    "xp_earned": "Kinh nghiệm",
+    "badges": "Huy hiệu",
+    "streak": "Chuỗi ngày",
+    "online": "Trực tuyến",
+    "this_device": "Thiết bị này",
+    "logout": "Đăng xuất tài khoản",
+    "xp_target": "Hoàn thành mục tiêu",
+    "xp_badge": "Mở khóa huy hiệu",
+    "xp_savings": "Tất toán tiết kiệm",
+    "xp_account": "Thêm tài khoản mới",
+    "xp_transaction": "Ghi chép giao dịch",
+    "how_to_level_up": "Cơ chế tăng cấp",
+    "view_badges": "Chi tiết huy hiệu",
+    "cloud_status": "Đồng bộ đám mây",
+    "cloud_connected": "Đã kết nối Cloud",
+    "syncing": "Đang đồng bộ...",
+    "last_sync": "Đồng bộ lần cuối: {{time}}",
+    "never_synced": "Chưa từng đồng bộ"
   }
 }

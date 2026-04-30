@@ -16,7 +16,9 @@
     "success": "Success",
     "confirm": "Confirm",
     "back": "Back",
-    "total": "Total"
+    "total": "Total",
+    "sync": "Sync",
+    "syncing": "Syncing..."
   },
   "tabs": {
     "overview": "Overview",
@@ -113,6 +115,10 @@
     "language_options": "Language Options",
     "language_desc": "Wally supports multiple languages to help you manage your finances more easily. We will add more languages in the future.",
     "quick_language": "Language",
+    "achievements_title": "Achievements & Level",
+    "achievements_desc": "View your badges and progress",
+    "manage_sync": "Sync Control Center",
+    "manage_sync_desc": "Manage devices & cloud sync",
     "success_sync": "Data synced successfully",
     "cloud_sync": "Cloud Sync",
     "wally_user": "Wally User",
@@ -406,7 +412,9 @@
       "biometric_title": "Biometric Security",
       "biometric_desc": "Secure biometric authentication.",
       "i18n_title": "Multi-language",
-      "i18n_desc": "Support English & Vietnamese."
+      "i18n_desc": "Support English & Vietnamese.",
+      "gamification_title": "Achievements & Levels",
+      "gamification_desc": "Earn XP, level up, and unlock exciting challenge badges."
     }
   },
   "goals": {
@@ -471,5 +479,69 @@
     "error_invalid_email": "Please enter a valid email",
     "success_invite": "Invite sent to {{email}}",
     "error_invite": "Could not send invitation"
+  },
+  "achievements": {
+    "title": "Achievements",
+    "badge_list": "Badges",
+    "level": "Level {{level}}",
+    "xp": "{{current}} / {{target}} XP",
+    "unlocked": "Unlocked",
+    "locked": "Locked",
+    "streak": "Streak",
+    "badges": "Badges",
+    "level_up_title": "🎉 LEVEL UP!",
+    "level_up_desc": "You've reached Level {{level}}! Keep up the good work.",
+    "level_up_btn": "Awesome!",
+    "items": {
+      "first_transaction": {
+        "title": "First Transaction",
+        "description": "Record your first financial transaction"
+      },
+      "saver_novice": {
+        "title": "Novice Saver",
+        "description": "Save your first 1,000,000 VND"
+      },
+      "streak_7": {
+        "title": "Iron Discipline",
+        "description": "Record for 7 consecutive days"
+      },
+      "goal_setter": {
+        "title": "Planner",
+        "description": "Set your first financial goal"
+      },
+      "expense_master": {
+        "title": "Expense Master",
+        "description": "Reach 50 recorded transactions"
+      },
+      "millionaire": {
+        "title": "Wally Millionaire",
+        "description": "Account balance reaches over 10,000,000 VND"
+      },
+      "streak_30": {
+        "title": "Persistent Habit",
+        "description": "Maintain 30 consecutive days of recording"
+      }
+    }
+  },
+  "profile": {
+    "title": "Profile",
+    "xp_earned": "XP Earned",
+    "badges": "Badges",
+    "streak": "Streak",
+    "online": "Online",
+    "this_device": "This Device",
+    "logout": "Log Out",
+    "xp_target": "Complete target",
+    "xp_badge": "Unlock badge",
+    "xp_savings": "Settle savings",
+    "xp_account": "Add new account",
+    "xp_transaction": "Record transaction",
+    "how_to_level_up": "How to Level Up",
+    "view_badges": "Badge Details",
+    "cloud_status": "Cloud Sync",
+    "cloud_connected": "Cloud Connected",
+    "syncing": "Syncing...",
+    "last_sync": "Last synced: {{time}}",
+    "never_synced": "Never synced"
   }
 }

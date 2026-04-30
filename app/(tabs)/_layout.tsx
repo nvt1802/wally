@@ -1,7 +1,7 @@
 import { BlurView } from "expo-blur";
 import { Tabs } from "expo-router";
 import { History, Home, Menu, Plus, Wallet } from "lucide-react-native";
-import { Platform, StyleSheet, View } from "react-native";
+import { Platform, StyleSheet, View, useWindowDimensions } from "react-native";
 
 import { useSettingsStore } from "@/store/useSettingsStore";
 import { isLightTheme } from "@/utils/theme";
@@ -11,6 +11,11 @@ export default function TabLayout() {
   const { t } = useTranslation();
   const { appTheme } = useSettingsStore();
   const isLight = isLightTheme(appTheme);
+  const { width } = useWindowDimensions();
+
+  // Tablet Optimization: Limit content width and center it
+  const MAX_WIDTH = 600;
+  const horizontalPadding = width > MAX_WIDTH ? (width - MAX_WIDTH) / 2 : 20;
 
   return (
     <Tabs
@@ -21,6 +26,7 @@ export default function TabLayout() {
           : "rgba(255,255,255,0.3)",
         headerShown: false,
         tabBarHideOnKeyboard: true,
+        tabBarLabelPosition: "below-icon", // Force labels below icons on tablets
         tabBarLabelStyle: {
           fontSize: 9,
           fontWeight: "800",
@@ -36,7 +42,7 @@ export default function TabLayout() {
           height: Platform.OS === "ios" ? 120 : 100,
           backgroundColor: "transparent",
           borderTopWidth: 0,
-          paddingHorizontal: 20,
+          paddingHorizontal: horizontalPadding,
           paddingTop: Platform.OS === "ios" ? 32 : 22,
         },
         tabBarBackground: () => (
@@ -62,8 +68,8 @@ export default function TabLayout() {
               style={{
                 position: "absolute",
                 bottom: Platform.OS === "ios" ? 35 : 15,
-                left: 20,
-                right: 20,
+                left: horizontalPadding,
+                right: horizontalPadding,
                 height: 72,
                 borderRadius: 36,
                 backgroundColor: isLight
@@ -113,16 +119,24 @@ export default function TabLayout() {
         name="add"
         options={{
           title: t("tabs.add"),
+          tabBarLabelStyle: {
+            fontSize: 9,
+            fontWeight: "800",
+            textTransform: "uppercase",
+            letterSpacing: 0.5,
+            marginBottom: 5,
+            marginTop: 4, // Push label down slightly
+          },
           tabBarIcon: ({ color }) => (
             <View
               style={{
                 backgroundColor: "#5B7FFF",
-                width: 44,
-                height: 44,
-                borderRadius: 22,
+                width: 48,
+                height: 48,
+                borderRadius: 24,
                 alignItems: "center",
                 justifyContent: "center",
-                marginTop: -25,
+                marginTop: -32, // Move button up to clear space for label
                 shadowColor: "#5B7FFF",
                 shadowOffset: { width: 0, height: 6 },
                 shadowOpacity: 0.4,
@@ -132,7 +146,7 @@ export default function TabLayout() {
                 borderColor: isLight ? "#F8FAFC" : "#0F172A",
               }}
             >
-              <Plus size={24} color="white" strokeWidth={4} />
+              <Plus size={26} color="white" strokeWidth={4} />
             </View>
           ),
         }}

@@ -130,3 +130,37 @@ CREATE TABLE IF NOT EXISTS recurring_transactions (
   FOREIGN KEY (category_id) REFERENCES categories(id)
 );
 `;
+
+export const CREATE_ACHIEVEMENTS_TABLE = `
+CREATE TABLE IF NOT EXISTS achievements (
+  id TEXT PRIMARY KEY,
+  title TEXT NOT NULL,
+  description TEXT NOT NULL,
+  icon_name TEXT,
+  xp_reward INTEGER DEFAULT 0,
+  criteria_type TEXT NOT NULL, -- count_transactions, total_spent, saving_streak, etc.
+  criteria_value REAL NOT NULL,
+  is_unlocked INTEGER DEFAULT 0,
+  unlocked_at TEXT,
+  progress REAL DEFAULT 0,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  synced_at TEXT,
+  owner_id TEXT,
+  wallet_id TEXT
+);
+`;
+
+export const CREATE_USER_PROGRESS_TABLE = `
+CREATE TABLE IF NOT EXISTS user_progress (
+  id TEXT PRIMARY KEY,
+  level INTEGER DEFAULT 1,
+  experience INTEGER DEFAULT 0,
+  checkin_streak INTEGER DEFAULT 0,
+  last_checkin_date TEXT,
+  updated_at TEXT NOT NULL,
+  synced_at TEXT,
+  owner_id TEXT,
+  wallet_id TEXT
+);
+`;

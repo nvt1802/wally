@@ -1,0 +1,36 @@
+import { create } from 'zustand';
+import { Achievement, AchievementService, UserProgress } from '../services/AchievementService';
+
+interface AchievementState {
+  progress: UserProgress | null;
+  achievements: Achievement[];
+  isLoading: boolean;
+  newLevelData: { level: number } | null;
+  fetchData: () => Promise<void>;
+  showLevelUp: (level: number) => void;
+  hideLevelUp: () => void;
+}
+
+export const useAchievementStore = create<AchievementState>((set) => ({
+  progress: null,
+  achievements: [],
+  isLoading: false,
+  newLevelData: null,
+
+  fetchData: async () => {
+    set({ isLoading: true });
+    try {
+      const [progress, achievements] = await Promise.all([
+        AchievementService.getUserProgress(),
+        AchievementService.getAchievements(),
+      ]);
+      set({ progress, achievements, isLoading: false });
+    } catch (error) {
+      console.error('Failed to fetch achievement data:', error);
+      set({ isLoading: false });
+    }
+  },
+
+  showLevelUp: (level: number) => set({ newLevelData: { level } }),
+  hideLevelUp: () => set({ newLevelData: null }),
+}));

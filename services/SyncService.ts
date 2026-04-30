@@ -12,6 +12,7 @@ import {
   writeBatch,
 } from "firebase/firestore";
 import { WalletService } from "./WalletService";
+import { DeviceService } from "./DeviceService";
 
 const SYNC_KEY = "@last_sync_time";
 
@@ -25,6 +26,9 @@ export class SyncService {
       const lastSyncTime =
         (await AsyncStorage.getItem(SYNC_KEY)) || "1970-01-01T00:00:00.000Z";
       const currentSyncTime = new Date().toISOString();
+      
+      // Register this device
+      await DeviceService.registerCurrentDevice();
 
       // 1. PUSH local changes to Firestore
       await this.pushChanges(user.uid);
@@ -53,7 +57,7 @@ export class SyncService {
     const batch = writeBatch(db);
     let hasChanges = false;
 
-    const tables = ["categories", "accounts", "transactions", "budgets"];
+    const tables = ["categories", "accounts", "transactions", "budgets", "achievements", "user_progress"];
 
     for (const table of tables) {
       // Get records that were updated after they were last synced, or never synced
@@ -90,10 +94,14 @@ export class SyncService {
 
   private static async pullChanges(uid: string, lastSyncTime: string) {
     const localDb = await getDb();
-    const tables = ["categories", "accounts", "transactions", "budgets"];
+    const tables = ["categories", "accounts", "transactions", "budgets", "achievements", "user_progress"];
     let hasChanges = false;
 
     for (const table of tables) {
+      // 1. Get valid columns for this table from SQLite
+      const tableInfo = await localDb.getAllAsync<any>(`PRAGMA table_info(${table})`);
+      const validColumns = new Set(tableInfo.map((info) => info.name));
+
       const q = query(
         collection(db, `users/${uid}/${table}`),
         where("updated_at", ">", lastSyncTime),
@@ -105,14 +113,15 @@ export class SyncService {
         const data = docSnapshot.data();
         hasChanges = true;
 
-        // Insert or replace into SQLite
-        // Generate SQL dynamically based on keys
-        const keys = Object.keys(data);
-        const values = Object.values(data);
+        // 2. Filter keys to only include those that exist in the local DB
+        const keys = Object.keys(data).filter((key) => validColumns.has(key));
+        const values = keys.map((key) => data[key]);
 
         // Add synced_at for local record
-        keys.push("synced_at");
-        values.push(new Date().toISOString());
+        if (validColumns.has("synced_at")) {
+          keys.push("synced_at");
+          values.push(new Date().toISOString());
+        }
 
         const placeholders = keys.map(() => "?").join(", ");
         const columns = keys.join(", ");
