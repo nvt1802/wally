@@ -49,8 +49,8 @@ export const useCategoryStore = create<CategoryState>((set, get) => ({
       const now = new Date().toISOString();
       
       await db.runAsync(
-        'INSERT INTO categories (id, name, type, icon, color, is_default, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
-        [id, categoryData.name, categoryData.type, categoryData.icon, categoryData.color, 0, now]
+        'INSERT INTO categories (id, name, type, icon, color, is_default, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+        [id, categoryData.name, categoryData.type, categoryData.icon, categoryData.color, 0, now, now]
       );
       
       await get().fetchCategories();

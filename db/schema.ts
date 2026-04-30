@@ -9,7 +9,9 @@ CREATE TABLE IF NOT EXISTS categories (
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL,
   is_deleted INTEGER DEFAULT 0,
-  synced_at TEXT
+  synced_at TEXT,
+  owner_id TEXT,
+  wallet_id TEXT
 );
 `;
 
@@ -36,7 +38,9 @@ CREATE TABLE IF NOT EXISTS accounts (
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL,
   is_deleted INTEGER DEFAULT 0,
-  synced_at TEXT
+  synced_at TEXT,
+  owner_id TEXT,
+  wallet_id TEXT
 );
 `;
 
@@ -54,6 +58,9 @@ CREATE TABLE IF NOT EXISTS transactions (
   updated_at TEXT NOT NULL,
   is_deleted INTEGER DEFAULT 0,
   synced_at TEXT,
+  owner_id TEXT,
+  wallet_id TEXT,
+  created_by TEXT,
   FOREIGN KEY (account_id) REFERENCES accounts(id),
   FOREIGN KEY (to_account_id) REFERENCES accounts(id),
   FOREIGN KEY (category_id) REFERENCES categories(id)
@@ -68,7 +75,9 @@ CREATE TABLE IF NOT EXISTS budgets (
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL,
   is_deleted INTEGER DEFAULT 0,
-  synced_at TEXT
+  synced_at TEXT,
+  owner_id TEXT,
+  wallet_id TEXT
 );
 `;
 
@@ -92,7 +101,9 @@ CREATE TABLE IF NOT EXISTS goals (
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL,
   is_deleted INTEGER DEFAULT 0,
-  synced_at TEXT
+  synced_at TEXT,
+  owner_id TEXT,
+  wallet_id TEXT
 );
 `;
 export const CREATE_RECURRING_TRANSACTIONS_TABLE = `
@@ -112,6 +123,8 @@ CREATE TABLE IF NOT EXISTS recurring_transactions (
   updated_at TEXT NOT NULL,
   is_deleted INTEGER DEFAULT 0,
   synced_at TEXT,
+  owner_id TEXT,
+  wallet_id TEXT,
   FOREIGN KEY (account_id) REFERENCES accounts(id),
   FOREIGN KEY (to_account_id) REFERENCES accounts(id),
   FOREIGN KEY (category_id) REFERENCES categories(id)

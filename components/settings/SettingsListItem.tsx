@@ -1,5 +1,5 @@
 import React from "react";
-import { View, Text, TouchableOpacity } from "react-native";
+import { View, Text, TouchableOpacity, Image } from "react-native";
 import { ChevronRight } from "lucide-react-native";
 
 interface SettingsListItemProps {
@@ -14,6 +14,7 @@ interface SettingsListItemProps {
   isLight: boolean;
   text?: string;
   subText?: string;
+  imageUri?: string | null;
 }
 
 export const SettingsListItem: React.FC<SettingsListItemProps> = ({
@@ -28,6 +29,7 @@ export const SettingsListItem: React.FC<SettingsListItemProps> = ({
   isLight,
   text,
   subText,
+  imageUri,
 }) => {
   return (
     <TouchableOpacity
@@ -38,10 +40,14 @@ export const SettingsListItem: React.FC<SettingsListItemProps> = ({
     >
       <View className="flex-row items-center flex-1">
         <View
-          className="w-10 h-10 rounded-xl items-center justify-center mr-4"
+          className="w-10 h-10 rounded-xl items-center justify-center mr-4 overflow-hidden"
           style={{ backgroundColor: color + "10" }}
         >
-          <Icon size={20} color={color} />
+          {imageUri ? (
+            <Image source={{ uri: imageUri }} className="w-full h-full" />
+          ) : (
+            <Icon size={20} color={color} />
+          )}
         </View>
         <View>
           <Text

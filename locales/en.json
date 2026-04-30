@@ -428,6 +428,7 @@
   },
   "reports": {
     "title": "Financial Analysis",
+    "month_prefix": "Month",
     "total_income": "Total Income",
     "total_expense": "Total Expense",
     "vs_last_month": "vs last month",

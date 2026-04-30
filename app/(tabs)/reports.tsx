@@ -7,6 +7,7 @@ import { format } from "date-fns";
 import * as Haptics from "expo-haptics";
 import { ChevronLeft, ChevronRight } from "lucide-react-native";
 import { useEffect, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import {
   Dimensions,
   ImageBackground,
@@ -17,7 +18,6 @@ import {
   View,
 } from "react-native";
 import { PieChart } from "react-native-chart-kit";
-import { useTranslation } from "react-i18next";
 
 const screenWidth = Dimensions.get("window").width;
 
@@ -64,7 +64,7 @@ export default function ReportsScreen() {
         };
       })
       .sort((a, b) => b.amount - a.amount);
-  }, [transactions, categories, isLight]);
+  }, [transactions, categories, isLight, t]);
 
   const totalExpense = chartData.reduce((sum, item) => sum + item.amount, 0);
 

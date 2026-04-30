@@ -1,10 +1,10 @@
+import { OCRScanner } from "@/components/transactions/OCRScanner";
 import { TransactionForm } from "@/components/transactions/TransactionForm";
 import { TransactionHeader } from "@/components/transactions/TransactionHeader";
-import { OCRScanner } from "@/components/transactions/OCRScanner";
 import { OCRResult } from "@/services/OCRService";
 import { useSettingsStore } from "@/store/useSettingsStore";
 import { getAppBackground, isLightTheme } from "@/utils/theme";
-import { router } from "expo-router";
+import { router, useFocusEffect } from "expo-router";
 import React, { useState } from "react";
 import {
   ImageBackground,
@@ -20,9 +20,17 @@ export default function AddTransactionScreen() {
   const [showScanner, setShowScanner] = useState(false);
   const [ocrData, setOcrData] = useState<OCRResult | undefined>(undefined);
 
+  const [formKey, setFormKey] = React.useState(0);
   const isLight = isLightTheme(appTheme);
   const textColor = isLight ? "text-slate-900" : "text-white";
   const subTextColor = isLight ? "text-slate-500" : "text-white/40";
+
+  useFocusEffect(
+    React.useCallback(() => {
+      setFormKey((prev) => prev + 1);
+      setOcrData(undefined); // Reset OCR data too
+    }, []),
+  );
 
   const handleScanComplete = (result: OCRResult) => {
     setOcrData(result);
@@ -56,6 +64,7 @@ export default function AddTransactionScreen() {
           />
 
           <TransactionForm
+            key={formKey}
             ocrData={ocrData}
             onSuccess={() => {
               router.replace("/transactions");

@@ -14,6 +14,7 @@ interface CategorySelectorProps<T extends FieldValues> {
   subTextColor: string;
   isLight: boolean;
   iconColor: string;
+  errors: any;
 }
 
 export const CategorySelector = <T extends FieldValues>({
@@ -24,6 +25,7 @@ export const CategorySelector = <T extends FieldValues>({
   subTextColor,
   isLight,
   iconColor,
+  errors = {},
 }: CategorySelectorProps<T>) => {
   const { t } = useTranslation();
   if (transactionType === "transfer") return null;
@@ -89,6 +91,11 @@ export const CategorySelector = <T extends FieldValues>({
           </View>
         )}
       />
+      {errors?.categoryId && (
+        <Text className="text-red-500 text-[8px] font-bold uppercase mt-1">
+          {String(errors.categoryId.message)}
+        </Text>
+      )}
     </View>
   );
 };

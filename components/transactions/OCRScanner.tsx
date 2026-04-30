@@ -51,7 +51,7 @@ export const OCRScanner: React.FC<OCRScannerProps> = ({
       -1,
       true,
     );
-  }, []);
+  }, [scanLineY]);
 
   const animatedLineStyle = useAnimatedStyle(() => ({
     transform: [{ translateY: scanLineY.value }],

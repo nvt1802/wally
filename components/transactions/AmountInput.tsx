@@ -21,12 +21,12 @@ interface AmountInputProps<T extends FieldValues> {
 
 export const AmountInput = <T extends FieldValues>({
   control,
-  errors,
   isLight,
   textColor,
   subTextColor,
   transactionType,
   noPadding,
+  errors = {},
 }: AmountInputProps<T>) => {
   const { t } = useTranslation();
   const getTypeColor = (type: string) => {
@@ -84,7 +84,7 @@ export const AmountInput = <T extends FieldValues>({
             }}
           />
         </View>
-        {errors.amount && (
+        {errors?.amount && (
           <Text className="text-red-500 text-[7px] font-bold uppercase mt-1 text-right">
             {String(errors.amount.message)}
           </Text>

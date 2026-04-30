@@ -91,14 +91,19 @@ export default function RootLayout() {
 
       setUser(user);
       setLoading(false);
-      if (user) {
-        SyncService.sync().catch(console.error);
-      }
     });
 
     checkPinStatus();
     return () => unsubscribe();
   }, [setUser, setLoading, checkPinStatus]);
+
+  // Sync when user is logged in and DB is ready
+  useEffect(() => {
+    const user = auth.currentUser;
+    if (user && isReady) {
+      SyncService.sync().catch(console.error);
+    }
+  }, [isReady]);
 
   useEffect(() => {
     const setup = async () => {

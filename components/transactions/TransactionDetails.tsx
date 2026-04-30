@@ -11,6 +11,7 @@ interface TransactionDetailsProps<T extends FieldValues> {
   textColor: string;
   onShowDatePicker: () => void;
   onNoteBlur?: (note: string) => void;
+  errors: any;
 }
 
 export const TransactionDetails = <T extends FieldValues>({
@@ -19,6 +20,7 @@ export const TransactionDetails = <T extends FieldValues>({
   textColor,
   onShowDatePicker,
   onNoteBlur,
+  errors = {},
 }: TransactionDetailsProps<T>) => {
   const { t, i18n } = useTranslation();
   return (
@@ -53,6 +55,11 @@ export const TransactionDetails = <T extends FieldValues>({
               </TouchableOpacity>
             )}
           />
+          {errors?.date && (
+            <Text className="text-red-500 text-[8px] font-bold uppercase mt-1">
+              {String(errors.date.message)}
+            </Text>
+          )}
         </View>
 
         {/* Note */}

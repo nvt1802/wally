@@ -427,6 +427,7 @@
   },
   "reports": {
     "title": "Phân tích tài chính",
+    "month_prefix": "Tháng",
     "total_income": "Tổng thu",
     "total_expense": "Tổng chi",
     "vs_last_month": "so với tháng trước",

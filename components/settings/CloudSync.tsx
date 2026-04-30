@@ -62,6 +62,7 @@ export const CloudSync: React.FC<CloudSyncProps> = ({
               isLight={isLight}
               text={text}
               subText={subText}
+              imageUri={user.photoURL}
               rightElement={
                 <TouchableOpacity
                   onPress={onLogout}

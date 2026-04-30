@@ -1,8 +1,9 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import * as Haptics from "expo-haptics";
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
+import { useTranslation } from "react-i18next";
 import {
   Alert,
   Modal,
@@ -12,12 +13,10 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
-import { useTranslation } from "react-i18next";
 import * as z from "zod";
 
 import { GlassCard } from "@/components/ui/GlassCard";
 import { OCRResult } from "@/services/OCRService";
-import { Camera } from "lucide-react-native";
 import { AccountSelector } from "./AccountSelector";
 import { AmountInput } from "./AmountInput";
 import { CategorySelector } from "./CategorySelector";
@@ -35,19 +34,39 @@ import { useTransactionStore } from "@/store/useTransactionStore";
 import { SmartCategorization } from "@/utils/SmartCategorization";
 import { isLightTheme } from "@/utils/theme";
 
-const getTransactionSchema = (t: any) => z.object({
-  type: z.enum(["income", "expense", "transfer"]),
-  amount: z.string().refine((val) => !isNaN(Number(val)) && Number(val) > 0, {
-    message: t("transactions.error_amount_zero"),
-  }),
-  accountId: z.string().min(1, t("transactions.error_no_account")),
-  toAccountId: z.string().optional(),
-  categoryId: z.string().optional(),
-  note: z.string().optional(),
-  date: z.string().min(1),
-  isRecurring: z.boolean(),
-  frequency: z.enum(["daily", "weekly", "monthly", "yearly"]),
-});
+const getTransactionSchema = (t: any) =>
+  z
+    .object({
+      type: z.enum(["income", "expense", "transfer"]),
+      amount: z
+        .string()
+        .refine((val) => !isNaN(Number(val)) && Number(val) > 0, {
+          message: t("transactions.error_amount_zero"),
+        }),
+      accountId: z.string().min(1, t("transactions.error_no_account")),
+      toAccountId: z.string().optional(),
+      categoryId: z.string().optional(),
+      note: z.string().optional(),
+      date: z.string().min(1),
+      isRecurring: z.boolean(),
+      frequency: z.enum(["daily", "weekly", "monthly", "yearly"]),
+    })
+    .superRefine((data, ctx) => {
+      if (data.type === "transfer" && !data.toAccountId) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: t("transactions.error_no_to_account"),
+          path: ["toAccountId"],
+        });
+      }
+      if (data.type !== "transfer" && !data.categoryId) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: t("transactions.error_no_category"),
+          path: ["categoryId"],
+        });
+      }
+    });
 
 type FormData = z.infer<ReturnType<typeof getTransactionSchema>>;
 
@@ -85,11 +104,6 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
   const [showDatePicker, setShowDatePicker] = useState(false);
   const [showScanner, setShowScanner] = useState(false);
 
-  useEffect(() => {
-    if (ocrData) {
-      handleScanComplete(ocrData);
-    }
-  }, [ocrData]);
 
   const {
     control,
@@ -111,6 +125,44 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
       frequency: "monthly",
     },
   });
+
+  const handleNoteBlur = useCallback(
+    async (note: string) => {
+      if (!watch("categoryId") || watch("categoryId") === "") {
+        const suggestedId = await SmartCategorization.suggestCategory(note);
+        if (suggestedId) {
+          setValue("categoryId", suggestedId);
+          Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+        }
+      }
+    },
+    [watch, setValue],
+  );
+
+  const handleScanComplete = useCallback(
+    async (result: OCRResult) => {
+      if (result.amount) {
+        setValue("amount", result.amount.toString());
+      }
+      if (result.merchant) {
+        setValue("note", result.merchant);
+        // Trigger smart categorization for the merchant name
+        handleNoteBlur(result.merchant);
+      }
+      if (result.date) {
+        setValue("date", result.date);
+      }
+      setShowScanner(false);
+      showToast(t("transactions.success_extract_ocr"));
+    },
+    [setValue, handleNoteBlur, showToast, t],
+  );
+
+  useEffect(() => {
+    if (ocrData) {
+      handleScanComplete(ocrData);
+    }
+  }, [ocrData, handleScanComplete]);
 
   useEffect(() => {
     fetchCategories();
@@ -143,31 +195,6 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
     reset,
   ]);
 
-  const handleNoteBlur = async (note: string) => {
-    if (!watch("categoryId") || watch("categoryId") === "") {
-      const suggestedId = await SmartCategorization.suggestCategory(note);
-      if (suggestedId) {
-        setValue("categoryId", suggestedId);
-        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-      }
-    }
-  };
-
-  const handleScanComplete = async (result: OCRResult) => {
-    if (result.amount) {
-      setValue("amount", result.amount.toString());
-    }
-    if (result.merchant) {
-      setValue("note", result.merchant);
-      // Trigger smart categorization for the merchant name
-      handleNoteBlur(result.merchant);
-    }
-    if (result.date) {
-      setValue("date", result.date);
-    }
-    setShowScanner(false);
-    showToast(t("transactions.success_extract_ocr"));
-  };
 
   const onSubmit = async (data: FormData) => {
     try {
@@ -203,7 +230,7 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
           date: data.date,
         });
         showToast(t("transactions.success_add"));
- 
+
         // Nếu là giao dịch định kỳ, tạo thêm bản ghi định kỳ
         if (data.isRecurring) {
           await addRecurring({
@@ -232,7 +259,6 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
   return (
     <View>
       <View className="py-4">
-
         <TypeSwitcher
           transactionType={transactionType}
           onTypeChange={(type) => {
@@ -264,6 +290,7 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
               currentAccountId={currentAccountId}
               textColor={textColor}
               isLight={isLight}
+              errors={errors}
             />
 
             <CategorySelector
@@ -274,6 +301,7 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
               subTextColor={subTextColor}
               isLight={isLight}
               iconColor={iconColor}
+              errors={errors}
             />
 
             <TransactionDetails
@@ -282,6 +310,7 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
               textColor={textColor}
               onShowDatePicker={() => setShowDatePicker(true)}
               onNoteBlur={handleNoteBlur}
+              errors={errors}
             />
 
             <SubmitButton
@@ -295,7 +324,9 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
                 onPress={onCancel}
                 className="mt-4 items-center py-3"
               >
-                <Text className={`${subTextColor} font-bold`}>{t("transactions.cancel")}</Text>
+                <Text className={`${subTextColor} font-bold`}>
+                  {t("transactions.cancel")}
+                </Text>
               </TouchableOpacity>
             )}
           </GlassCard>

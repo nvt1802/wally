@@ -14,6 +14,7 @@ interface AccountSelectorProps<T extends FieldValues> {
   currentAccountId: string;
   textColor: string;
   isLight: boolean;
+  errors: any;
 }
 
 export const AccountSelector = <T extends FieldValues>({
@@ -23,6 +24,7 @@ export const AccountSelector = <T extends FieldValues>({
   currentAccountId,
   textColor,
   isLight,
+  errors = {},
 }: AccountSelectorProps<T>) => {
   const { t } = useTranslation();
   return (
@@ -87,6 +89,11 @@ export const AccountSelector = <T extends FieldValues>({
             );
           }}
         />
+        {errors?.accountId && (
+          <Text className="text-red-500 text-[8px] font-bold uppercase mt-1">
+            {String(errors.accountId.message)}
+          </Text>
+        )}
       </View>
 
       {/* Destination for Transfer */}
@@ -149,6 +156,11 @@ export const AccountSelector = <T extends FieldValues>({
               </View>
             )}
           />
+          {errors?.toAccountId && (
+            <Text className="text-red-500 text-[8px] font-bold uppercase mt-1">
+              {String(errors.toAccountId.message)}
+            </Text>
+          )}
         </View>
       )}
     </>

@@ -81,7 +81,15 @@ export const initDb = async () => {
     "ALTER TABLE accounts ADD COLUMN wallet_id TEXT;",
     "ALTER TABLE transactions ADD COLUMN wallet_id TEXT;",
     "ALTER TABLE transactions ADD COLUMN created_by TEXT;",
+    "ALTER TABLE transactions ADD COLUMN owner_id TEXT;",
     "ALTER TABLE categories ADD COLUMN wallet_id TEXT;",
+    "ALTER TABLE categories ADD COLUMN owner_id TEXT;",
+    "ALTER TABLE budgets ADD COLUMN wallet_id TEXT;",
+    "ALTER TABLE budgets ADD COLUMN owner_id TEXT;",
+    "ALTER TABLE goals ADD COLUMN wallet_id TEXT;",
+    "ALTER TABLE goals ADD COLUMN owner_id TEXT;",
+    "ALTER TABLE recurring_transactions ADD COLUMN wallet_id TEXT;",
+    "ALTER TABLE recurring_transactions ADD COLUMN owner_id TEXT;",
   ];
 
   for (const sql of migrations) {
