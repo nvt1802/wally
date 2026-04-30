@@ -2,17 +2,15 @@ import { AppFeatures } from "@/components/settings/AppFeatures";
 import { GlassCard } from "@/components/ui/GlassCard";
 import { useSettingsStore } from "@/store/useSettingsStore";
 import { getAppBackground, useThemeColors } from "@/utils/theme";
+import * as Linking from "expo-linking";
 import { Stack, useRouter } from "expo-router";
+import { FontAwesome5 } from "@expo/vector-icons";
 import {
   ChevronLeft,
   Globe,
   Heart,
   Mail,
-  RefreshCw,
-  Scan,
-  Share2,
   ShieldCheck,
-  Users,
 } from "lucide-react-native";
 import { useTranslation } from "react-i18next";
 import {
@@ -99,19 +97,18 @@ export default function AboutScreen() {
             </View>
           </View>
 
-
           {/* Description */}
           <GlassCard
             intensity={isLight ? 60 : 20}
             className="p-6 mb-8"
             borderRadius={32}
           >
-              <Text className={`${textColor} text-base font-bold mb-3`}>
-                {t("about.about_project_title")}
-              </Text>
-              <Text className={`${subTextColor} text-sm leading-6`}>
-                {t("about.about_project_desc")}
-              </Text>
+            <Text className={`${textColor} text-base font-bold mb-3`}>
+              {t("about.about_project_title")}
+            </Text>
+            <Text className={`${subTextColor} text-sm leading-6`}>
+              {t("about.about_project_desc")}
+            </Text>
           </GlassCard>
 
           {/* Core Features */}
@@ -172,16 +169,31 @@ export default function AboutScreen() {
 
           <View className="flex-row gap-4 mb-10">
             <TouchableOpacity
+              onPress={() =>
+                Linking.openURL(process.env.EXPO_PUBLIC_FACEBOOK_URL || "")
+              }
+              className={`flex-1 h-14 rounded-2xl ${isLight ? "bg-black/5" : "bg-white/5"} items-center justify-center border border-white/5`}
+            >
+              <FontAwesome5
+                name="facebook"
+                size={20}
+                color={isLight ? "#0F172A" : "white"}
+              />
+            </TouchableOpacity>
+            <TouchableOpacity
+              onPress={() =>
+                Linking.openURL(process.env.EXPO_PUBLIC_WEBSITE_URL || "")
+              }
               className={`flex-1 h-14 rounded-2xl ${isLight ? "bg-black/5" : "bg-white/5"} items-center justify-center border border-white/5`}
             >
               <Globe size={20} color={isLight ? "#0F172A" : "white"} />
             </TouchableOpacity>
             <TouchableOpacity
-              className={`flex-1 h-14 rounded-2xl ${isLight ? "bg-black/5" : "bg-white/5"} items-center justify-center border border-white/5`}
-            >
-              <Share2 size={20} color={isLight ? "#0F172A" : "white"} />
-            </TouchableOpacity>
-            <TouchableOpacity
+              onPress={() =>
+                Linking.openURL(
+                  `mailto:${process.env.EXPO_PUBLIC_CONTACT_EMAIL}`,
+                )
+              }
               className={`flex-1 h-14 rounded-2xl ${isLight ? "bg-black/5" : "bg-white/5"} items-center justify-center border border-white/5`}
             >
               <Mail size={20} color={isLight ? "#0F172A" : "white"} />

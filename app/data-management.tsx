@@ -178,11 +178,11 @@ export default function DataManagementScreen() {
             </View>
 
             <GlassCard
-              intensity={isLight ? 60 : 25}
-              className="p-6"
-              borderRadius={32}
+              intensity={isLight ? 70 : 30}
+              className="p-1"
+              borderRadius={28}
             >
-              <View className="flex-row items-center">
+              <View className="p-5 flex-row items-center">
                 <View className="w-14 h-14 rounded-2xl bg-green-500/10 items-center justify-center mr-4">
                   <Database size={28} color="#10B981" />
                 </View>
@@ -208,7 +208,7 @@ export default function DataManagementScreen() {
 
           {/* Export & Backup Actions */}
           <View className="mb-8">
-            <View className="mb-4 flex-row items-center gap-2 ml-1">
+            <View className="mb-6 flex-row items-center gap-2 ml-1">
               <View className="w-1.5 h-1.5 rounded-full bg-blue-500" />
               <Text
                 className={`${subTextColor} text-[10px] font-black uppercase tracking-widest`}
@@ -224,33 +224,34 @@ export default function DataManagementScreen() {
                 activeOpacity={0.7}
               >
                 <GlassCard
-                  intensity={isLight ? 50 : 15}
-                  className="p-5 flex-row items-center"
-                  borderRadius={24}
+                  intensity={isLight ? 70 : 30}
+                  className="p-1"
+                  borderRadius={28}
                 >
-                  <View className="w-12 h-12 rounded-2xl bg-blue-500/10 items-center justify-center mr-4">
-                    <FileText size={24} color="#3B82F6" />
+                  <View className="p-4 flex-row items-center">
+                    <View className={`w-12 h-12 rounded-2xl ${isLight ? "bg-blue-500/10" : "bg-blue-500/20"} items-center justify-center mr-4`}>
+                      <FileText size={22} color="#3B82F6" />
+                    </View>
+                    <View className="flex-1">
+                      <Text className={`${textColor} font-black text-base`}>
+                        {t("data.export_csv")}
+                      </Text>
+                      <Text className={`${subTextColor} text-[10px] font-bold uppercase tracking-wider mt-0.5`}>
+                        {t("data.export_csv_desc")}
+                      </Text>
+                    </View>
+                    <View className={`w-8 h-8 rounded-full ${isLight ? "bg-black/5" : "bg-white/10"} items-center justify-center`}>
+                      {isExporting ? (
+                        <RefreshCw
+                          size={14}
+                          color="#3B82F6"
+                          className="animate-spin"
+                        />
+                      ) : (
+                        <Download size={14} color={isLight ? "#3B82F6" : "#60A5FA"} />
+                      )}
+                    </View>
                   </View>
-                  <View className="flex-1">
-                    <Text className={`${textColor} font-bold text-base`}>
-                      {t("data.export_csv")}
-                    </Text>
-                    <Text className={`${subTextColor} text-xs mt-1`}>
-                      {t("data.export_csv_desc")}
-                    </Text>
-                  </View>
-                  {isExporting ? (
-                    <RefreshCw
-                      size={20}
-                      color="#3B82F6"
-                      className="animate-spin"
-                    />
-                  ) : (
-                    <ChevronRight
-                      size={20}
-                      color={isLight ? "#0F172A30" : "#FFFFFF30"}
-                    />
-                  )}
                 </GlassCard>
               </TouchableOpacity>
 
@@ -262,19 +263,21 @@ export default function DataManagementScreen() {
                   activeOpacity={0.7}
                 >
                   <GlassCard
-                    intensity={isLight ? 50 : 15}
-                    className="p-5"
-                    borderRadius={24}
+                    intensity={isLight ? 70 : 30}
+                    className="p-1"
+                    borderRadius={28}
                   >
-                    <View className="w-12 h-12 rounded-2xl bg-green-500/10 items-center justify-center mb-3">
-                      <Download size={24} color="#10B981" />
+                    <View className="p-4 items-center">
+                      <View className={`w-12 h-12 rounded-2xl ${isLight ? "bg-green-500/10" : "bg-green-500/20"} items-center justify-center mb-3`}>
+                        <Download size={22} color="#10B981" />
+                      </View>
+                      <Text className={`${textColor} font-black text-[13px] text-center`}>
+                        {t("data.backup")}
+                      </Text>
+                      <Text className={`${subTextColor} text-[8px] font-bold uppercase tracking-widest mt-1 text-center`}>
+                        {t("data.backup_desc")}
+                      </Text>
                     </View>
-                    <Text className={`${textColor} font-bold text-sm`}>
-                      {t("data.backup")}
-                    </Text>
-                    <Text className={`${subTextColor} text-[10px] mt-0.5`}>
-                      {t("data.backup_desc")}
-                    </Text>
                   </GlassCard>
                 </TouchableOpacity>
 
@@ -285,19 +288,21 @@ export default function DataManagementScreen() {
                   activeOpacity={0.7}
                 >
                   <GlassCard
-                    intensity={isLight ? 50 : 15}
-                    className="p-5"
-                    borderRadius={24}
+                    intensity={isLight ? 70 : 30}
+                    className="p-1"
+                    borderRadius={28}
                   >
-                    <View className="w-12 h-12 rounded-2xl bg-orange-500/10 items-center justify-center mb-3">
-                      <Upload size={24} color="#F59E0B" />
+                    <View className="p-4 items-center">
+                      <View className={`w-12 h-12 rounded-2xl ${isLight ? "bg-orange-500/10" : "bg-orange-500/20"} items-center justify-center mb-3`}>
+                        <Upload size={22} color="#F59E0B" />
+                      </View>
+                      <Text className={`${textColor} font-black text-[13px] text-center`}>
+                        {t("data.restore")}
+                      </Text>
+                      <Text className={`${subTextColor} text-[8px] font-bold uppercase tracking-widest mt-1 text-center`}>
+                        {t("data.restore_desc")}
+                      </Text>
                     </View>
-                    <Text className={`${textColor} font-bold text-sm`}>
-                      {t("data.restore")}
-                    </Text>
-                    <Text className={`${subTextColor} text-[10px] mt-0.5`}>
-                      {t("data.restore_desc")}
-                    </Text>
                   </GlassCard>
                 </TouchableOpacity>
               </View>
@@ -321,21 +326,23 @@ export default function DataManagementScreen() {
             >
               <GlassCard
                 intensity={10}
-                className="p-6 flex-row items-center border border-red-500/20"
-                borderRadius={32}
+                className="p-1 border border-red-500/20"
+                borderRadius={28}
               >
-                <View className="w-14 h-14 rounded-2xl bg-red-500/10 items-center justify-center mr-4">
-                  <Trash2 size={28} color="#EF4444" />
+                <View className="p-5 flex-row items-center">
+                  <View className="w-14 h-14 rounded-2xl bg-red-500/10 items-center justify-center mr-4">
+                    <Trash2 size={28} color="#EF4444" />
+                  </View>
+                  <View className="flex-1">
+                    <Text className="text-red-500 font-black text-base">
+                      {t("data.clear_all")}
+                    </Text>
+                    <Text className="text-red-500/60 text-[10px] font-bold uppercase tracking-wider mt-1">
+                      {t("data.clear_all_desc")}
+                    </Text>
+                  </View>
+                  <ChevronRight size={20} color="#EF444430" />
                 </View>
-                <View className="flex-1">
-                  <Text className="text-red-500 font-black text-base">
-                    {t("data.clear_all")}
-                  </Text>
-                  <Text className="text-red-500/60 text-xs mt-1">
-                    {t("data.clear_all_desc")}
-                  </Text>
-                </View>
-                <ChevronRight size={20} color="#EF444430" />
               </GlassCard>
             </TouchableOpacity>
           </View>

@@ -53,6 +53,14 @@ const getAccountSchema = (t: any) => z.object({
   assetType: z.string().optional(),
   assetPurchaseDate: z.string().optional(),
   receivingAccountId: z.string().optional(),
+}).refine((data) => {
+  if ((data.type === "savings" || data.type === "investment") && !data.sourceAccountId) {
+    return false;
+  }
+  return true;
+}, {
+  message: t("accounts.error_source_required"),
+  path: ["sourceAccountId"],
 });
 
 type AccountFormData = any; // Dùng any tạm thời để tránh lỗi type sâu với Zod/HookForm khi thêm nhiều trường optional
@@ -69,7 +77,7 @@ export default function AccountsScreen() {
   } = useAccountStore();
   const { goals, fetchGoals } = useGoalStore();
   const { showToast } = useToastStore();
-  const { goldPrice, appTheme, fetchSettings } = useSettingsStore();
+  const { goldPrice, exchangeRates, appTheme, fetchSettings } = useSettingsStore();
   const { t } = useTranslation();
   const { textColor, subTextColor, isLight } = useThemeColors();
   const [modalVisible, setModalVisible] = useState(false);
@@ -192,7 +200,6 @@ export default function AccountsScreen() {
       assetPurchaseDate:
         account.assetPurchaseDate || new Date().toISOString().split("T")[0],
       receivingAccountId: account.receivingAccountId || "",
-      assetUnit: account.assetUnit || t("accounts.asset_unit_gold"),
     });
     setModalVisible(true);
   };
@@ -246,6 +253,10 @@ export default function AccountsScreen() {
         accountData.startDate = data.startDate;
         accountData.sourceAccountId = data.sourceAccountId;
         accountData.receivingAccountId = data.receivingAccountId;
+      }
+
+      if (data.type === "investment") {
+        accountData.sourceAccountId = data.sourceAccountId;
       }
 
       if (editingAccount) {
@@ -335,8 +346,7 @@ export default function AccountsScreen() {
         };
       }
 
-      const currentPrice =
-        type === "gold" ? goldPrice : acc.assetPurchasePrice || 0;
+      const currentPrice = exchangeRates[type] || acc.assetPurchasePrice || 0;
       const currentValue = (acc.assetQuantity || 0) * currentPrice;
 
       groups[type].accounts.push({
@@ -350,7 +360,7 @@ export default function AccountsScreen() {
     });
 
     return Object.values(groups);
-  }, [investmentAccounts, goldPrice]);
+  }, [investmentAccounts, exchangeRates]);
 
   const toggleGroup = (type: string) => {
     LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);

@@ -3,6 +3,7 @@ import { Account, AccountType } from "@/types";
 import * as Crypto from "expo-crypto";
 import { create } from "zustand";
 import { SyncService } from "../services/SyncService";
+import { useToastStore } from "./useToastStore";
 
 interface AccountState {
   accounts: Account[];
@@ -137,9 +138,9 @@ export const useAccountStore = create<AccountState>((set, get) => ({
           ],
         );
 
-        // 2. Nếu là tài khoản tiết kiệm và có nguồn tiền, tạo giao dịch chuyển tiền
+        // 2. Nếu là tài khoản tiết kiệm/tích lũy và có nguồn tiền, tạo giao dịch chuyển tiền
         if (
-          accountData.type === "savings" &&
+          (accountData.type === "savings" || accountData.type === "investment") &&
           accountData.sourceAccountId &&
           accountData.initialBalance > 0
         ) {
@@ -149,6 +150,10 @@ export const useAccountStore = create<AccountState>((set, get) => ({
           );
 
           const transId = Crypto.randomUUID();
+          const note = accountData.type === "savings" 
+            ? `Gửi tiết kiệm: ${accountData.name}`
+            : `Mua tích lũy: ${accountData.name} (${accountData.assetQuantity} ${accountData.assetUnit})`;
+
           await db.runAsync(
             `INSERT INTO transactions (id, type, amount, account_id, to_account_id, note, date, created_at, updated_at) 
              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
@@ -158,7 +163,7 @@ export const useAccountStore = create<AccountState>((set, get) => ({
               accountData.initialBalance,
               accountData.sourceAccountId,
               id,
-              `Gửi tiết kiệm: ${accountData.name}`,
+              note,
               accountData.startDate || now,
               now,
               now,
@@ -306,6 +311,12 @@ export const useAccountStore = create<AccountState>((set, get) => ({
 
         await settleSavingsAccount(acc.id, total);
         console.log(`[Store] Automatically settled ${acc.name}: ${total}`);
+        
+        // Hiển thị thông báo cho người dùng
+        useToastStore.getState().showToast(
+          `Đã tự động tất toán sổ "${acc.name}" về tài khoản nguồn.`,
+          "success"
+        );
       } catch (error) {
         console.error(`[Store] Failed to auto-settle ${acc.name}:`, error);
       }
@@ -319,7 +330,7 @@ export const useAccountStore = create<AccountState>((set, get) => ({
 
       await db.withTransactionAsync(async () => {
         if (
-          account?.type === "savings" &&
+          (account?.type === "savings" || account?.type === "investment") &&
           account.sourceAccountId &&
           account.initialBalance > 0
         ) {

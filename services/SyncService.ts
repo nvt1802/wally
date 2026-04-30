@@ -1,6 +1,8 @@
 import { getDb } from "@/db/client";
 import { auth, db } from "@/lib/firebase";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import i18next from "i18next";
+import { useToastStore } from "@/store/useToastStore";
 import {
   collection,
   doc,
@@ -38,6 +40,9 @@ export class SyncService {
       // 3. Update last sync time
       await AsyncStorage.setItem(SYNC_KEY, currentSyncTime);
       console.log("Sync completed successfully");
+      
+      // Hiển thị toast thông báo
+      useToastStore.getState().showToast(i18next.t("settings.success_sync"), "success");
     } catch (error) {
       console.error("Sync failed:", error);
     }

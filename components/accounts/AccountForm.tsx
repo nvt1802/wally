@@ -3,7 +3,16 @@ import { Account } from "@/types";
 import { formatCurrency } from "@/utils/format";
 import { useThemeColors } from "@/utils/theme";
 import DateTimePicker from "@react-native-community/datetimepicker";
-import { Calendar as CalendarIcon, Check, Trash2 } from "lucide-react-native";
+import { 
+  Calendar as CalendarIcon, 
+  Check, 
+  Trash2,
+  Coins,
+  DollarSign,
+  Euro,
+  Bitcoin,
+  TrendingUp,
+} from "lucide-react-native";
 import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Controller, UseFormReturn } from "react-hook-form";
@@ -139,19 +148,24 @@ export const AccountForm: React.FC<AccountFormProps> = ({
                 render={({ field: { onChange, value } }) => (
                   <View className="flex-row gap-2">
                     {[
-                      { id: "gold", label: t("accounts.asset_gold") },
-                      { id: "stock", label: t("accounts.asset_stock") },
-                      { id: "other", label: t("accounts.asset_other") },
-                    ].map((t) => (
+                      { id: "gold", label: t("accounts.asset_gold"), unit: t("accounts.asset_unit_gold"), icon: "Coins" },
+                      { id: "usd", label: "USD", unit: "USD", icon: "DollarSign" },
+                      { id: "eur", label: "EUR", unit: "EUR", icon: "Euro" },
+                      { id: "btc", label: "BTC", unit: "BTC", icon: "Bitcoin" },
+                    ].map((asset) => (
                       <TouchableOpacity
-                        key={t.id}
-                        onPress={() => onChange(t.id)}
-                        className={`px-3 py-2 rounded-lg border ${value === t.id ? "border-yellow-400 bg-yellow-400/10" : "border-black/10"}`}
+                        key={asset.id}
+                        onPress={() => {
+                          onChange(asset.id);
+                          setValue("assetUnit", asset.unit);
+                          setValue("icon", asset.icon);
+                        }}
+                        className={`px-3 py-2 rounded-lg border ${value === asset.id ? "border-yellow-400 bg-yellow-400/10" : "border-black/10"}`}
                       >
                         <Text
-                          className={`text-[10px] font-bold ${value === t.id ? "text-yellow-400" : subTextColor}`}
+                          className={`text-[10px] font-bold ${value === asset.id ? "text-yellow-400" : subTextColor}`}
                         >
-                          {t.label}
+                          {asset.label}
                         </Text>
                       </TouchableOpacity>
                     ))}
@@ -284,6 +298,42 @@ export const AccountForm: React.FC<AccountFormProps> = ({
                 </View>
               )}
             />
+          </View>
+
+          <View className="mb-4">
+            <Text className={`${subTextColor} text-[10px] mb-1 uppercase tracking-widest`}>
+              {t("accounts.source_account")} <Text className="text-red-400">*</Text>
+            </Text>
+            <Controller
+              control={control}
+              name="sourceAccountId"
+              render={({ field: { onChange, value } }) => (
+                <View className="flex-row flex-wrap gap-2 pt-2">
+                  {accounts
+                    .filter((a) =>
+                      ["cash", "bank", "e-wallet"].includes(a.type),
+                    )
+                    .map((acc) => (
+                      <TouchableOpacity
+                        key={acc.id}
+                        onPress={() => onChange(acc.id)}
+                        className={`px-3 py-2 rounded-xl border ${value === acc.id ? "border-green-400 bg-green-400/10" : "border-black/5 bg-black/5"}`}
+                      >
+                        <Text
+                          className={`text-[10px] ${value === acc.id ? "text-green-400 font-bold" : subTextColor}`}
+                        >
+                          {acc.name}
+                        </Text>
+                      </TouchableOpacity>
+                    ))}
+                </View>
+              )}
+            />
+            {errors.sourceAccountId && (
+              <Text className="text-red-400 text-[10px] mt-1">
+                {String(errors.sourceAccountId.message)}
+              </Text>
+            )}
           </View>
 
           <View className="p-3 rounded-xl bg-black/5 border border-black/10">

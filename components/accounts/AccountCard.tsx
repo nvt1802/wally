@@ -88,6 +88,9 @@ export const AccountCard: React.FC<AccountCardProps> = ({
                 {account.type === "savings" && account.interestRate
                   ? ` • ${account.interestRate}%`
                   : ""}
+                {account.type === "savings" && account.term
+                  ? ` • ${format(new Date(new Date(account.startDate || account.createdAt).setMonth(new Date(account.startDate || account.createdAt).getMonth() + Number(account.term))), "dd/MM/yyyy")}`
+                  : ""}
                 {account.type === "investment" && account.assetQuantity
                   ? ` • ${account.assetQuantity} ${account.assetUnit}`
                   : ""}
@@ -191,6 +194,9 @@ export const AccountCard: React.FC<AccountCardProps> = ({
                   : t(`accounts.type_${account.type}`)}
                 {account.type === "savings" && account.interestRate
                   ? ` • ${account.interestRate}%`
+                  : ""}
+                {account.type === "savings" && account.term
+                  ? ` • ${format(new Date(new Date(account.startDate || account.createdAt).setMonth(new Date(account.startDate || account.createdAt).getMonth() + Number(account.term))), "dd/MM/yyyy")}`
                   : ""}
                 {account.type === "investment" && account.assetQuantity
                   ? ` • ${account.assetQuantity} ${account.assetUnit}`

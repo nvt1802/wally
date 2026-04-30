@@ -3,6 +3,7 @@ import { getDb } from '@/db/client';
 
 interface SettingsState {
   goldPrice: number;
+  exchangeRates: Record<string, number>;
   appTheme: string;
   notificationEnabled: boolean;
   notificationTime: string; // HH:mm format
@@ -10,6 +11,7 @@ interface SettingsState {
   isLoading: boolean;
   fetchSettings: () => Promise<void>;
   updateGoldPrice: (price: number) => Promise<void>;
+  updateExchangeRate: (key: string, price: number) => Promise<void>;
   updateTheme: (theme: string) => Promise<void>;
   updateNotificationEnabled: (enabled: boolean) => Promise<void>;
   updateNotificationTime: (time: string) => Promise<void>;
@@ -18,6 +20,12 @@ interface SettingsState {
 
 export const useSettingsStore = create<SettingsState>((set, get) => ({
   goldPrice: 0,
+  exchangeRates: {
+    gold: 0,
+    usd: 0,
+    eur: 0,
+    btc: 0,
+  },
   appTheme: "ocean",
   notificationEnabled: false,
   notificationTime: "20:00",
@@ -29,45 +37,31 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
     try {
       const db = await getDb();
 
-      const goldResult = await db.getFirstAsync<{ value: string }>(
-        "SELECT value FROM settings WHERE key = ?",
-        ["goldPrice"],
+      // Fetch all settings at once
+      const allSettings = await db.getAllAsync<{ key: string; value: string }>(
+        "SELECT key, value FROM settings"
       );
-      if (goldResult) {
-        set({ goldPrice: parseFloat(goldResult.value) || 0 });
-      }
 
-      const themeResult = await db.getFirstAsync<{ value: string }>(
-        "SELECT value FROM settings WHERE key = ?",
-        ["appTheme"],
-      );
-      if (themeResult) {
-        set({ appTheme: themeResult.value });
-      }
+      const settingsMap = allSettings.reduce((acc, curr) => {
+        acc[curr.key] = curr.value;
+        return acc;
+      }, {} as Record<string, string>);
 
-      const notifyResult = await db.getFirstAsync<{ value: string }>(
-        "SELECT value FROM settings WHERE key = ?",
-        ["notificationEnabled"],
-      );
-      if (notifyResult) {
-        set({ notificationEnabled: notifyResult.value === "true" });
-      }
+      const exchangeRates = {
+        gold: parseFloat(settingsMap["goldPrice"]) || 0,
+        usd: parseFloat(settingsMap["usdPrice"]) || 0,
+        eur: parseFloat(settingsMap["eurPrice"]) || 0,
+        btc: parseFloat(settingsMap["btcPrice"]) || 0,
+      };
 
-      const notifyTimeResult = await db.getFirstAsync<{ value: string }>(
-        "SELECT value FROM settings WHERE key = ?",
-        ["notificationTime"],
-      );
-      if (notifyTimeResult) {
-        set({ notificationTime: notifyTimeResult.value });
-      }
-
-      const hideBalanceResult = await db.getFirstAsync<{ value: string }>(
-        "SELECT value FROM settings WHERE key = ?",
-        ["hideBalance"],
-      );
-      if (hideBalanceResult) {
-        set({ hideBalance: hideBalanceResult.value === "true" });
-      }
+      set({
+        goldPrice: exchangeRates.gold,
+        exchangeRates,
+        appTheme: settingsMap["appTheme"] || "ocean",
+        notificationEnabled: settingsMap["notificationEnabled"] === "true",
+        notificationTime: settingsMap["notificationTime"] || "20:00",
+        hideBalance: settingsMap["hideBalance"] === "true",
+      });
     } catch (error) {
       console.error("Fetch settings error:", error);
     } finally {
@@ -82,9 +76,33 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
         "INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)",
         ["goldPrice", price.toString()],
       );
-      set({ goldPrice: price });
+      set((state) => ({ 
+        goldPrice: price,
+        exchangeRates: { ...state.exchangeRates, gold: price }
+      }));
     } catch (error) {
       console.error("Update gold price error:", error);
+      throw error;
+    }
+  },
+
+  updateExchangeRate: async (key: string, price: number) => {
+    const dbKey = key === 'gold' ? 'goldPrice' : `${key}Price`;
+    try {
+      const db = await getDb();
+      await db.runAsync(
+        "INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)",
+        [dbKey, price.toString()],
+      );
+      set((state) => {
+        const newRates = { ...state.exchangeRates, [key]: price };
+        return {
+          exchangeRates: newRates,
+          goldPrice: key === 'gold' ? price : state.goldPrice,
+        };
+      });
+    } catch (error) {
+      console.error(`Update ${key} rate error:`, error);
       throw error;
     }
   },

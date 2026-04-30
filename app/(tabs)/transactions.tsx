@@ -8,13 +8,12 @@ import { useSettingsStore } from "@/store/useSettingsStore";
 import { useToastStore } from "@/store/useToastStore";
 import { useTransactionStore } from "@/store/useTransactionStore";
 import { Transaction } from "@/types";
+import { formatCurrency } from "@/utils/format";
 import { getIcon } from "@/utils/icons";
 import { getAppBackground, isLightTheme } from "@/utils/theme";
-import { formatCurrency } from "@/utils/format";
 
 import { format } from "date-fns";
-import { vi as viLocale, enUS as enLocale } from "date-fns/locale";
-import { useTranslation } from "react-i18next";
+import { enUS as enLocale, vi as viLocale } from "date-fns/locale";
 import * as Haptics from "expo-haptics";
 import {
   ArrowLeftRight,
@@ -25,6 +24,7 @@ import {
   TrendingUp,
 } from "lucide-react-native";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import {
   ImageBackground,
   RefreshControl,
@@ -40,7 +40,7 @@ export default function TransactionsScreen() {
   const { fetchCategories, getCategoryById } = useCategoryStore();
   const { fetchAccounts, getAccountById } = useAccountStore();
   const { showToast } = useToastStore();
-  const { appTheme, fetchSettings, hideBalance } = useSettingsStore();
+  const { appTheme, fetchSettings } = useSettingsStore();
 
   const { t, i18n } = useTranslation();
   const isLight = isLightTheme(appTheme);
@@ -158,7 +158,9 @@ export default function TransactionsScreen() {
             numberOfLines={1}
           >
             {item.note ||
-              (item.type === "transfer" ? t("transactions.transfer") : category?.name)}
+              (item.type === "transfer"
+                ? t("transactions.transfer")
+                : category?.name)}
           </Text>
           <Text className={`${subTextColor} text-[9px] font-medium`}>
             {item.type === "transfer"
@@ -329,7 +331,9 @@ export default function TransactionsScreen() {
                   <Text
                     className={`${subTextColor} text-[10px] font-black uppercase tracking-[2px]`}
                   >
-                    {format(new Date(date), t("transactions.date_format"), { locale: dateLocale })}
+                    {format(new Date(date), t("transactions.date_format"), {
+                      locale: dateLocale,
+                    })}
                   </Text>
                 </View>
                 <GlassCard intensity={25} borderRadius={24} className="p-1">

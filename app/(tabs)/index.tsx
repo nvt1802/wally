@@ -45,7 +45,7 @@ export default function DashboardScreen() {
     fetchAccounts,
     isLoading: loadingAccounts,
   } = useAccountStore();
-  const { goldPrice, appTheme, fetchSettings, hideBalance, toggleHideBalance } =
+  const { goldPrice, exchangeRates, appTheme, fetchSettings, hideBalance, toggleHideBalance } =
     useSettingsStore();
 
   const isLight = isLightTheme(appTheme);
@@ -78,8 +78,10 @@ export default function DashboardScreen() {
 
   const stats = useMemo(() => {
     const totalAssets = accounts.reduce((sum, acc) => {
-      if (acc.type === "investment" && acc.assetType === "gold") {
-        return sum + (acc.assetQuantity || 0) * goldPrice;
+      if (acc.type === "investment") {
+        const type = acc.assetType || "other";
+        const currentPrice = exchangeRates[type] || acc.assetPurchasePrice || 0;
+        return sum + (acc.assetQuantity || 0) * currentPrice;
       }
       return sum + acc.currentBalance;
     }, 0);
@@ -90,7 +92,7 @@ export default function DashboardScreen() {
       .filter((t) => t.type === "expense")
       .reduce((sum, t) => sum + t.amount, 0);
     return { income, expense, totalAssets };
-  }, [transactions, accounts, goldPrice]);
+  }, [transactions, accounts, exchangeRates]);
 
   const formatCurrency = (amount: number) => {
     if (hideBalance) return "********";
@@ -327,10 +329,11 @@ export default function DashboardScreen() {
               (sum, acc) => sum + (acc.assetQuantity || 0),
               0,
             );
-            const totalValue = investmentAccounts.reduce(
-              (sum, acc) => sum + (acc.assetQuantity || 0) * goldPrice,
-              0,
-            );
+            const totalValue = investmentAccounts.reduce((sum, acc) => {
+              const type = acc.assetType || "other";
+              const currentPrice = exchangeRates[type] || acc.assetPurchasePrice || 0;
+              return sum + (acc.assetQuantity || 0) * currentPrice;
+            }, 0);
             const totalPurchaseValue = investmentAccounts.reduce(
               (sum, acc) =>
                 sum + (acc.assetQuantity || 0) * (acc.assetPurchasePrice || 0),

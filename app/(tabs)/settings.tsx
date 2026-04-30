@@ -4,7 +4,6 @@ import { GlassCard } from "@/components/ui/GlassCard";
 import { clearDb } from "@/db/client";
 import { seedData } from "@/db/seeds";
 import { auth } from "@/lib/firebase";
-import { NotificationService } from "@/services/NotificationService";
 import { SyncService } from "@/services/SyncService";
 import { useAuthStore } from "@/store/useAuthStore";
 import { useSecurityStore } from "@/store/useSecurityStore";
@@ -30,16 +29,11 @@ import {
 import { CloudSync } from "@/components/settings/CloudSync";
 import { QuickActions } from "@/components/settings/QuickActions";
 import { SettingsListItem } from "@/components/settings/SettingsListItem";
-import { GoldPriceModal } from "@/components/settings/modals/GoldPriceModal";
-import { NotifyModal } from "@/components/settings/modals/NotifyModal";
-import { ThemeModal } from "@/components/settings/modals/ThemeModal";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
-  Animated,
   ImageBackground,
   Modal,
-  PanResponder,
   ScrollView,
   Switch,
   Text,
@@ -53,33 +47,8 @@ import { useTranslation } from "react-i18next";
 
 export default function SettingsScreen() {
   const router = useRouter();
-  const {
-    goldPrice,
-    appTheme,
-    notificationEnabled,
-    notificationTime,
-    fetchSettings,
-    updateGoldPrice,
-    updateTheme,
-    updateNotificationEnabled,
-    updateNotificationTime,
-  } = useSettingsStore();
-  const {
-    textColor,
-    subTextColor,
-    iconColor,
-    isLight,
-    borderColor,
-    overlayClass,
-    background,
-    text,
-    subText,
-  } = useThemeColors();
-
-  const [goldPriceInput, setGoldPriceInput] = useState("");
-  const [goldModalVisible, setGoldModalVisible] = useState(false);
-  const [themeModalVisible, setThemeModalVisible] = useState(false);
-  const [notifyModalVisible, setNotifyModalVisible] = useState(false);
+  const { appTheme, fetchSettings } = useSettingsStore();
+  const { textColor, subTextColor, isLight, text, subText } = useThemeColors();
 
   const { user, setUser, logout } = useAuthStore();
   const [isSyncing, setIsSyncing] = useState(false);
@@ -105,64 +74,11 @@ export default function SettingsScreen() {
   const [pinModalVisible, setPinModalVisible] = useState(false);
 
   // Swipe to close logic for drawers
-  const pan = useRef(new Animated.ValueXY()).current;
-  const panResponder = useRef(
-    PanResponder.create({
-      onStartShouldSetPanResponder: () => false,
-      onMoveShouldSetPanResponder: (_, gestureState) => {
-        // Capture movement if it's mostly vertical and downwards
-        return (
-          Math.abs(gestureState.dy) > 5 &&
-          gestureState.dy > 0 &&
-          Math.abs(gestureState.dy) > Math.abs(gestureState.dx)
-        );
-      },
-      onPanResponderMove: Animated.event([null, { dy: pan.y }], {
-        useNativeDriver: false,
-      }),
-      onPanResponderRelease: (_, gestureState) => {
-        if (gestureState.dy > 80 || gestureState.vy > 0.5) {
-          // Swipe down threshold or high velocity
-          Animated.timing(pan, {
-            toValue: { x: 0, y: 600 },
-            duration: 200,
-            useNativeDriver: false,
-          }).start(() => {
-            setGoldModalVisible(false);
-            setThemeModalVisible(false);
-            setNotifyModalVisible(false);
-            pan.setValue({ x: 0, y: 0 });
-          });
-        } else {
-          Animated.spring(pan, {
-            toValue: { x: 0, y: 0 },
-            useNativeDriver: false,
-            friction: 8,
-            tension: 40,
-          }).start();
-        }
-      },
-    }),
-  ).current;
+
   const { t, i18n } = useTranslation();
 
   const [dbSize, setDbSize] = useState("0 B");
   const [pinMode, setPinMode] = useState<"set" | "verify">("set");
-  const [showTimePicker, setShowTimePicker] = useState(false);
-
-  const handleTimeChange = async (event: any, selectedDate?: Date) => {
-    setShowTimePicker(false);
-    if (selectedDate) {
-      const hours = selectedDate.getHours();
-      const minutes = selectedDate.getMinutes();
-      const timeString = `${hours.toString().padStart(2, "0")}:${minutes.toString().padStart(2, "0")}`;
-      await updateNotificationTime(timeString);
-
-      if (notificationEnabled) {
-        await NotificationService.scheduleDailyReminder(hours, minutes);
-      }
-    }
-  };
 
   const showInfo = (
     title: string,
@@ -172,7 +88,7 @@ export default function SettingsScreen() {
     setInfoDialog({ visible: true, title, description, type });
   };
 
-  const loadSyncStatus = async () => {
+  const loadSyncStatus = useCallback(async () => {
     const time = await AsyncStorage.getItem("@last_sync_time");
     if (time) {
       const date = new Date(time);
@@ -180,9 +96,9 @@ export default function SettingsScreen() {
         date.toLocaleString(i18n.language === "vi" ? "vi-VN" : "en-US"),
       );
     }
-  };
+  }, [i18n.language]);
 
-  const getDbSize = async () => {
+  const getDbSize = useCallback(async () => {
     try {
       const docDir = (FileSystem as any).documentDirectory;
       if (!docDir) return;
@@ -199,18 +115,18 @@ export default function SettingsScreen() {
     } catch (error) {
       console.error("Error getting DB size:", error);
     }
-  };
+  }, []);
 
   useFocusEffect(
     useCallback(() => {
       getDbSize();
-    }, []),
+    }, [getDbSize]),
   );
 
   useEffect(() => {
     fetchSettings();
     loadSyncStatus();
-  }, [fetchSettings]);
+  }, [fetchSettings, loadSyncStatus]);
 
   useEffect(() => {
     // Sử dụng Dynamic Import để tránh lỗi trên Expo Go và vượt qua kiểm tra ESLint
@@ -303,34 +219,9 @@ export default function SettingsScreen() {
     }
   };
 
-  useEffect(() => {
-    setGoldPriceInput(goldPrice.toString());
-  }, [goldPrice]);
+  // Removed legacy gold modal effects
 
-  const handleUpdateGoldPrice = async () => {
-    const price = parseFloat(goldPriceInput.replace(/[^0-9.]/g, ""));
-    if (isNaN(price) || price < 0) {
-      showInfo(
-        t("common.error"),
-        t("settings.error_invalid_gold_price"),
-        "warning",
-      );
-      return;
-    }
-
-    try {
-      await updateGoldPrice(price);
-      setGoldModalVisible(false);
-      showInfo(
-        t("common.success"),
-        t("settings.success_gold_price"),
-        "success",
-      );
-    } catch (error) {
-      console.error("Error updating gold price:", error);
-      showInfo(t("common.error"), t("settings.error_db_connection"), "warning");
-    }
-  };
+  // Removed handleUpdateGoldPrice
 
   return (
     <ImageBackground
@@ -359,13 +250,14 @@ export default function SettingsScreen() {
             isLight={isLight}
             textColor={textColor}
             onAction={(action) => {
-              if (action === "gold") setGoldModalVisible(true);
+              if (action === "gold") router.push("/exchange-rates");
               else if (action === "export" || action === "backup")
                 router.push("/data-management");
               else if (action === "language") router.push("/language-settings");
-              else if (action === "theme") setThemeModalVisible(true);
+              else if (action === "theme") router.push("/appearance");
               else if (action === "reports") router.push("/reports" as any);
-              else if (action === "notify") setNotifyModalVisible(true);
+              else if (action === "notify")
+                router.push("/notifications-settings");
             }}
           />
 
@@ -626,66 +518,10 @@ export default function SettingsScreen() {
       </ScrollView>
 
       {/* MODALS */}
-      <GoldPriceModal
-        visible={goldModalVisible}
-        onClose={() => setGoldModalVisible(false)}
-        value={goldPriceInput}
-        onChange={(text) => setGoldPriceInput(text.replace(/\D/g, ""))}
-        onConfirm={handleUpdateGoldPrice}
-        panResponder={panResponder}
-        pan={pan}
-        themeProps={{
-          textColor,
-          subTextColor,
-          iconColor,
-          isLight,
-          borderColor,
-          overlayClass,
-          background,
-        }}
-      />
 
-      <ThemeModal
-        visible={themeModalVisible}
-        onClose={() => setThemeModalVisible(false)}
-        appTheme={appTheme}
-        updateTheme={updateTheme}
-        panResponder={panResponder}
-        pan={pan}
-        themeProps={{
-          textColor,
-          iconColor,
-          isLight,
-          borderColor,
-          overlayClass,
-          background,
-        }}
-      />
+      {/* ThemeModal removed */}
 
-      <NotifyModal
-        visible={notifyModalVisible}
-        onClose={() => setNotifyModalVisible(false)}
-        notificationEnabled={notificationEnabled}
-        notificationTime={notificationTime}
-        updateNotificationEnabled={updateNotificationEnabled}
-        onScheduleReminder={NotificationService.scheduleDailyReminder}
-        onCancelReminders={NotificationService.cancelAllReminders}
-        showTimePicker={showTimePicker}
-        onShowTimePicker={setShowTimePicker}
-        onTimeChange={handleTimeChange}
-        panResponder={panResponder}
-        pan={pan}
-        themeProps={{
-          textColor,
-          subTextColor,
-          isLight,
-          borderColor,
-          overlayClass,
-          background,
-          text,
-          subText,
-        }}
-      />
+      {/* NotifyModal removed */}
 
       {/* REPO DIALOGS */}
       <Dialog

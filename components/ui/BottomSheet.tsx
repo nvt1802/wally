@@ -3,7 +3,7 @@ import { X } from "lucide-react-native";
 import React, { useEffect } from "react";
 import {
   Dimensions,
-  KeyboardAvoidingView,
+  Keyboard,
   Modal,
   Platform,
   Pressable,
@@ -51,6 +51,26 @@ export function BottomSheet({
   const context = useSharedValue({ y: 0 });
   const { textColor, iconColor, bgColor, isLight, borderColor } =
     useThemeColors();
+  const keyboardHeight = useSharedValue(0);
+
+  useEffect(() => {
+    const showEvent = Platform.OS === "ios" ? "keyboardWillShow" : "keyboardDidShow";
+    const hideEvent = Platform.OS === "ios" ? "keyboardWillHide" : "keyboardDidHide";
+
+    const showSubscription = Keyboard.addListener(showEvent, (e) => {
+      keyboardHeight.value = withTiming(e.endCoordinates.height, {
+        duration: 250,
+      });
+    });
+    const hideSubscription = Keyboard.addListener(hideEvent, () => {
+      keyboardHeight.value = withTiming(0, { duration: 250 });
+    });
+
+    return () => {
+      showSubscription.remove();
+      hideSubscription.remove();
+    };
+  }, [keyboardHeight]);
 
   useEffect(() => {
     if (visible) {
@@ -80,7 +100,8 @@ export function BottomSheet({
 
   const rStyle = useAnimatedStyle(() => {
     return {
-      transform: [{ translateY: translateY.value }],
+      transform: [{ translateY: translateY.value - keyboardHeight.value }],
+      maxHeight: SCREEN_HEIGHT - keyboardHeight.value - (insets.top + 20),
     };
   });
 
@@ -104,22 +125,21 @@ export function BottomSheet({
     >
       <GestureHandlerRootView style={{ flex: 1 }}>
         <View style={styles.container}>
-          <Pressable style={StyleSheet.absoluteFill} onPress={onClose}>
-            <Animated.View
-              style={[
-                StyleSheet.absoluteFill,
-                backdropStyle,
-                { backgroundColor: "black" },
-              ]}
-            />
-          </Pressable>
+            <Pressable style={StyleSheet.absoluteFill} onPress={onClose}>
+              <Animated.View
+                style={[
+                  StyleSheet.absoluteFill,
+                  backdropStyle,
+                  { backgroundColor: "black" },
+                ]}
+              />
+            </Pressable>
 
           <Animated.View
             className={`${bgColor} rounded-t-[40px] border-t ${borderColor} overflow-hidden`}
             style={[
               rStyle, 
               styles.sheet, 
-              { maxHeight: SCREEN_HEIGHT - (insets.top + 20) }
             ]}
           >
             {/* Blur background for extra isolation */}
@@ -154,22 +174,16 @@ export function BottomSheet({
               </View>
             </GestureDetector>
 
-            <KeyboardAvoidingView
-              behavior={Platform.OS === "ios" ? "padding" : undefined}
-              keyboardVerticalOffset={Platform.OS === "ios" ? 0 : 0}
-              style={{ flexShrink: 1 }}
+            <ScrollView
+              className="px-6"
+              contentContainerStyle={{
+                paddingBottom: Math.max(insets.bottom, 20) + 20,
+              }}
+              showsVerticalScrollIndicator={false}
+              keyboardShouldPersistTaps="handled"
             >
-              <ScrollView
-                className="px-6"
-                contentContainerStyle={{
-                  paddingBottom: Math.max(insets.bottom, 20) + 20,
-                }}
-                showsVerticalScrollIndicator={false}
-                keyboardShouldPersistTaps="handled"
-              >
-                {children}
-              </ScrollView>
-            </KeyboardAvoidingView>
+              {children}
+            </ScrollView>
           </Animated.View>
         </View>
       </GestureHandlerRootView>
@@ -185,6 +199,7 @@ const styles = StyleSheet.create({
   },
   sheet: {
     width: "100%",
+    flexShrink: 1,
   },
   headerArea: {
     width: "100%",

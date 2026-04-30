@@ -3,7 +3,7 @@ import { View, Text, TouchableOpacity } from "react-native";
 import { useTranslation } from "react-i18next";
 import { GlassCard } from "@/components/ui/GlassCard";
 import {
-  TrendingUp,
+  Coins,
   Languages,
   Cloud,
   Palette,
@@ -70,7 +70,7 @@ export const QuickActions: React.FC<QuickActionsProps> = ({
   return (
     <View className="flex-row flex-wrap justify-between mb-8">
       <QuickTile
-        icon={TrendingUp}
+        icon={Coins}
         title={t("settings.quick_gold")}
         color="#EAB308"
         onPress={() => onAction("gold")}

@@ -113,6 +113,7 @@
     "language_options": "Language Options",
     "language_desc": "Wally supports multiple languages to help you manage your finances more easily. We will add more languages in the future.",
     "quick_language": "Language",
+    "success_sync": "Data synced successfully",
     "cloud_sync": "Cloud Sync",
     "wally_user": "Wally User",
     "sync_now": "Sync Now",
@@ -122,7 +123,20 @@
     "tap_to_sync": "Tap to sync",
     "login_to_sync": "Login to sync",
     "sync_desc": "Your data will be stored securely",
-    "notify": "Notifications"
+    "notify": "Notifications",
+    "exchange_rates": {
+      "title": "Exchange Rates",
+      "subtitle": "Update Asset Prices",
+      "gold": "Gold (VND/Mace)",
+      "usd": "US Dollar (USD/VND)",
+      "eur": "Euro (EUR/VND)",
+      "btc": "Bitcoin (USD/BTC)",
+      "placeholder": "Enter value...",
+      "update_success": "Exchange rate updated successfully",
+      "update_error": "Error updating exchange rate",
+      "current_rate": "Current Rate",
+      "invalid_price": "Invalid price value"
+    }
   },
   "transactions": {
     "title": "History",
@@ -247,6 +261,7 @@
     "btn_create": "Create Account",
     "btn_update": "Update",
     "error_name_required": "Please enter account name",
+    "error_source_required": "Please select a source account",
     "settle_title": "Settle Savings Account",
     "settle_desc": "Enter total amount received (principal + interest)",
     "settle_confirm_btn": "Confirm Settlement"

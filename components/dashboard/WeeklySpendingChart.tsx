@@ -12,6 +12,8 @@ interface WeeklySpendingChartProps {
 export function WeeklySpendingChart({ data, labels, isLight = false }: WeeklySpendingChartProps) {
   const { t } = useTranslation();
   const screenWidth = Dimensions.get('window').width - 40;
+  const cardPadding = 32;
+  const chartWidth = screenWidth - cardPadding;
 
   const chartData = {
     labels: labels,
@@ -46,10 +48,10 @@ export function WeeklySpendingChart({ data, labels, isLight = false }: WeeklySpe
   return (
     <GlassCard className="mb-6 p-4" intensity={isLight ? 70 : 40}>
       <Text className={`${isLight ? 'text-slate-500' : 'text-white/40'} text-[10px] font-black uppercase tracking-widest mb-4`}>{t('dashboard.weekly_spending')}</Text>
-      <View className="items-center -ml-4">
+      <View className="items-center justify-center">
         <BarChart
           data={chartData}
-          width={screenWidth}
+          width={chartWidth}
           height={180}
           yAxisLabel=""
           yAxisSuffix=""
@@ -61,6 +63,8 @@ export function WeeklySpendingChart({ data, labels, isLight = false }: WeeklySpe
           withHorizontalLabels={false}
           style={{
             borderRadius: 16,
+            paddingRight: 0,
+            paddingLeft: 0,
           }}
         />
       </View>
