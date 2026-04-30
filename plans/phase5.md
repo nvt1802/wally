@@ -18,26 +18,12 @@ Giai đoạn cuối cùng tập trung vào việc gia tăng sự gắn kết c�
 - **Kỹ thuật triển khai:**
     - Sử dụng `expo-widgets` (nếu có hỗ trợ) hoặc viết Native Modules cho Widget.
 
-## 🏦 3. Tự động hóa Ngân hàng (Bank Automation)
-- **Mục tiêu:** Giảm bớt gánh nặng nhập liệu thủ công bằng cách kết nối với dữ liệu ngân hàng.
+## ☁️ 3. Trung tâm Điều khiển Đồng bộ (Cloud Sync Control Center)
+- **Mục tiêu:** Giúp người dùng kiểm soát hoàn toàn dữ liệu của họ trên đám mây với giao diện chuyên nghiệp và minh bạch.
 - **Tính năng chi tiết:**
-    - **Đọc thông báo (Android):** Tự động nhận diện biến động số dư từ thông báo của các app ngân hàng (Vietcombank, Techcombank...).
-    - **Nhập sao kê (Import CSV):** Hỗ trợ import file sao kê từ các ngân hàng phổ biến để đối soát hàng loạt.
+    - **Sync Dashboard:** Hiển thị trạng thái đồng bộ thời gian thực (Đang đồng bộ, Đã cập nhật, hoặc Ngoại tuyến). Hiển thị mốc thời gian "Cập nhật lần cuối".
+    - **Quản lý thiết bị (Device Management):** Danh sách các thiết bị đang cùng đăng nhập vào tài khoản. Cho phép "Đăng xuất từ xa" các thiết bị khác.
+    - **Giao diện giải quyết xung đột (Conflict Resolution UI):** Hiển thị màn hình so sánh (Diff view) khi có dữ liệu mâu thuẫn để người dùng chọn phiên bản giữ lại.
 - **Kỹ thuật triển khai:**
-    - Sử dụng `react-native-android-notification-listener` cho Android.
-    - Xây dựng bộ parser dữ liệu CSV linh hoạt.
-
-## 💎 4. Gói Premium & Thanh toán
-- **Mục tiêu:** Triển khai mô hình kinh doanh để duy trì và phát triển ứng dụng lâu dài.
-- **Tính năng chi tiết:**
-    - **Mở khóa tính năng:** Các tính năng như Ví chung không giới hạn, Xuất báo cáo chuyên sâu, Cloud Sync nâng cao.
-    - **Thanh toán nội ứng dụng (In-app Purchase):** Tích hợp qua Apple App Store và Google Play Store.
-- **Kỹ thuật triển khai:**
-    - Sử dụng `expo-in-app-purchases` hoặc `react-native-purchases` (RevenueCat).
-
-## 🏁 5. Hoàn thiện & Phát hành (Final Launch)
-- **Mục tiêu:** Đưa ứng dụng lên các kho ứng dụng chính thức.
-- **Các bước:**
-    - Chụp ảnh màn hình (Store Screenshots).
-    - Viết mô tả ứng dụng (App Store Metadata).
-    - Gửi duyệt (App Store Review).
+    - Sử dụng Firebase Firestore Persistence để theo dõi trạng thái.
+    - Thiết kế giao diện Glassmorphism với các hiệu ứng chuyển động mượt mà.
