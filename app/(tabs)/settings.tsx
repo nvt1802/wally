@@ -151,7 +151,7 @@ export default function SettingsScreen() {
     }
     setIsSyncing(true);
     try {
-      await SyncService.sync();
+      await SyncService.sync(true);
       await loadSyncStatus();
     } catch (error) {
       console.error("Sync failed:", error);

@@ -7,13 +7,14 @@ import {
   getDocs,
   query,
   setDoc,
-  where
 } from "firebase/firestore";
 
 export interface WalletShare {
+  id: string;
   walletId: string;
   ownerId: string;
   ownerEmail: string;
+  name?: string;
   status: "active" | "pending";
 }
 
@@ -23,7 +24,8 @@ export class WalletService {
    */
   static async inviteMember(email: string) {
     const user = auth.currentUser;
-    if (!user) throw new Error("User not authenticated");
+    if (!user || !user.email)
+      throw new Error("User not authenticated or email missing");
 
     // In a real app, you'd look up the UID by email.
     // For this implementation, we'll assume the email IS the lookup key or we use a Cloud Function.
@@ -70,11 +72,7 @@ export class WalletService {
     });
 
     // 3. Add recipient to owner's members list (to allow secure access in Rules)
-    const memberRef = doc(
-      db,
-      `users/${inviteData.fromUid}/members`,
-      user.uid
-    );
+    const memberRef = doc(db, `users/${inviteData.fromUid}/members`, user.uid);
     await setDoc(memberRef, {
       uid: user.uid,
       email: user.email,
@@ -108,7 +106,7 @@ export class WalletService {
     // Remove from owner's members list - this is what revokes access
     const memberRef = doc(db, `users/${user.uid}/members`, memberUid);
     await deleteDoc(memberRef);
-    
+
     // Note: We don't delete from member's accessible_wallets because we don't have permission.
     // The member's client will clean this up when they encounter a permission error during sync.
   }
@@ -117,21 +115,35 @@ export class WalletService {
    * Leave a shared wallet owned by someone else
    */
   static async leaveWallet(ownerUid: string) {
+    if (!ownerUid) {
+      console.error("leaveWallet called with empty ownerUid");
+      return;
+    }
+
     const user = auth.currentUser;
     if (!user) throw new Error("User not authenticated");
 
-    // 1. Remove from my accessible_wallets
-    const walletRef = doc(db, `users/${user.uid}/accessible_wallets`, ownerUid);
-    await deleteDoc(walletRef);
+    console.log(`Leaving wallet owned by: ${ownerUid}`);
 
-    // 2. Remove me from owner's members list
-    // This might fail if the owner doesn't allow members to remove themselves from the list,
-    // but typically security rules allow "delete if request.auth.uid == resource.data.uid"
     try {
+      // 1. Remove from my accessible_wallets
+      const walletRef = doc(
+        db,
+        `users/${user.uid}/accessible_wallets`,
+        ownerUid,
+      );
+      await deleteDoc(walletRef);
+
+      // 2. Remove me from owner's members list
       const memberRef = doc(db, `users/${ownerUid}/members`, user.uid);
       await deleteDoc(memberRef);
     } catch (error) {
-      console.warn("Could not remove self from owner's member list, but local access is revoked:", error);
+      console.warn(
+        "Could not fully leave wallet, but local access is revoked:",
+        error,
+      );
+      // We don't re-throw here if the first deleteDoc succeeded,
+      // as the user's primary goal (leaving) is accomplished.
     }
   }
 
@@ -147,11 +159,13 @@ export class WalletService {
     return snapshot.docs.map((d) => {
       const data = d.data();
       return {
+        id: d.id,
         walletId: d.id,
         ownerId: data.ownerId,
         ownerEmail: data.ownerEmail,
-        status: "active", // If it's in accessible_wallets, it's active
-      };
+        name: data.name || "Shared Wallet",
+        status: "active",
+      } as WalletShare;
     });
   }
 

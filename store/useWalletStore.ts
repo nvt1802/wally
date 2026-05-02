@@ -101,6 +101,28 @@ export const useWalletStore = create<WalletState>((set, get) => ({
   acceptInvitation: async (inviteId: string) => {
     await WalletService.acceptInvitation(inviteId);
     await get().fetchData();
+
+    // Automatically trigger sync to fetch the shared data from the new wallet
+    try {
+      const { SyncService } = await import("../services/SyncService");
+      await SyncService.sync(); // Silent sync
+
+      // Refresh local stores to show the new data
+      const { useAccountStore } = await import("./useAccountStore");
+      const { useTransactionStore } = await import("./useTransactionStore");
+      const { useCategoryStore } = await import("./useCategoryStore");
+      const { useBudgetStore } = await import("./useBudgetStore");
+
+      const currentMonth = new Date().toISOString().substring(0, 7);
+      await Promise.all([
+        useAccountStore.getState().fetchAccounts(),
+        useTransactionStore.getState().fetchTransactions(currentMonth),
+        useCategoryStore.getState().fetchCategories(),
+        useBudgetStore.getState().fetchBudget(currentMonth),
+      ]);
+    } catch (e) {
+      console.warn("Failed to trigger sync after accepting invitation:", e);
+    }
   },
 
   declineInvitation: async (inviteId: string) => {
@@ -121,5 +143,31 @@ export const useWalletStore = create<WalletState>((set, get) => ({
   leaveWallet: async (ownerUid: string) => {
     await WalletService.leaveWallet(ownerUid);
     await get().fetchData();
+
+    // Trigger sync to cleanup local data from the wallet we just left
+    try {
+      const { SyncService } = await import("../services/SyncService");
+      
+      // Explicitly purge local data for this wallet before syncing
+      await SyncService.purgeWalletData(ownerUid);
+      
+      await SyncService.sync(); // Silent sync
+
+      // Refresh local stores to cleanup UI
+      const { useAccountStore } = await import("./useAccountStore");
+      const { useTransactionStore } = await import("./useTransactionStore");
+      const { useCategoryStore } = await import("./useCategoryStore");
+      const { useBudgetStore } = await import("./useBudgetStore");
+
+      const currentMonth = new Date().toISOString().substring(0, 7);
+      await Promise.all([
+        useAccountStore.getState().fetchAccounts(),
+        useTransactionStore.getState().fetchTransactions(currentMonth),
+        useCategoryStore.getState().fetchCategories(),
+        useBudgetStore.getState().fetchBudget(currentMonth),
+      ]);
+    } catch (e) {
+      console.warn("Failed to trigger sync after leaving wallet:", e);
+    }
   },
 }));

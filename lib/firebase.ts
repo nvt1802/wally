@@ -20,15 +20,19 @@ const app = getApps().length === 0 ? initializeApp(firebaseConfig) : getApp();
 // Khởi tạo các dịch vụ
 export const db = getFirestore(app);
 
-// Khởi tạo Auth với AsyncStorage để lưu trữ phiên đăng nhập
-let auth: Auth;
-if (getApps().length > 0) {
-  auth = getAuth(app);
-} else {
-  auth = initializeAuth(app, {
+// Initialize Auth with AsyncStorage persistence
+const auth = (() => {
+  if (getApps().length > 0) {
+    try {
+      return getAuth(app);
+    } catch (e) {
+      // If getAuth fails, it might not be initialized with persistence yet
+    }
+  }
+  return initializeAuth(app, {
     persistence: getReactNativePersistence(AsyncStorage),
   });
-}
+})();
 
 export { auth };
 

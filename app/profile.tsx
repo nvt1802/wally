@@ -79,10 +79,16 @@ export default function ProfileScreen() {
           await import("@react-native-google-signin/google-signin");
         await GoogleSignin.signOut();
       }
-      await SyncService.sync(); // Push final changes before clearing
+      
+      // Clear DB and Sync status
       await clearDb();
       await seedData();
-      await AsyncStorage.removeItem("@last_sync_time");
+      
+      // Clear all sync-related keys for all wallets
+      const keys = await AsyncStorage.getAllKeys();
+      const syncKeys = keys.filter(k => k.startsWith("@last_sync_time"));
+      await AsyncStorage.multiRemove(syncKeys);
+
       await resetSecurity();
       logout();
       router.replace("/"); // Back to home (index.tsx)
@@ -134,7 +140,7 @@ export default function ProfileScreen() {
     setIsSyncing(true);
     startRotation();
     try {
-      await SyncService.sync();
+      await SyncService.sync(true);
       await loadData();
     } catch (error) {
       console.error("Sync failed:", error);

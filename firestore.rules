@@ -1,0 +1,38 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Helper function to check membership
+    function isMemberOf(ownerId) {
+      return exists(/databases/$(database)/documents/users/$(ownerId)/members/$(request.auth.uid));
+    }
+
+    // --- USER DATA ---
+    match /users/{userId} {
+      allow read, write: if request.auth != null && (request.auth.uid == userId || isMemberOf(userId));
+      
+      match /{allPaths=**} {
+        allow read, write: if request.auth != null && (request.auth.uid == userId || isMemberOf(userId));
+      }
+
+      match /members/{memberId} {
+        allow create: if request.auth != null && request.auth.uid == memberId;
+        // Allow a member to remove themselves from the owner's list
+        allow delete: if request.auth != null && request.auth.uid == memberId;
+      }
+    }
+
+    // --- INVITATIONS ---
+    match /invitations/{inviteId} {
+      allow create: if request.auth != null && request.resource.data.fromUid == request.auth.uid;
+      allow read: if request.auth != null && (
+        resource.data.fromUid == request.auth.uid || 
+        request.auth.token.email == resource.data.toEmail
+      );
+      allow update, delete: if request.auth != null && (
+        request.auth.token.email == resource.data.toEmail ||
+        resource.data.fromUid == request.auth.uid
+      );
+    }
+  }
+}

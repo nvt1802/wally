@@ -290,6 +290,7 @@
     "owner": "Owner: {{email}}",
     "switch_wallet_alert": "Wallet switching mode coming soon",
     "success_invite": "Invitation sent to {{email}}",
+    "error_invite": "Could not send invitation. Please try again later.",
     "add_colleague": "Add Collaborator",
     "members_title": "People using your wallet",
     "accessible_title": "Wallets you joined",

@@ -10,6 +10,7 @@ import {
   query,
   where,
   writeBatch,
+  deleteDoc,
 } from "firebase/firestore";
 import { DeviceService } from "./DeviceService";
 import { WalletService } from "./WalletService";
@@ -17,56 +18,64 @@ import { WalletService } from "./WalletService";
 const SYNC_KEY = "@last_sync_time";
 
 export class SyncService {
-  static async sync() {
+  /**
+   * Main sync function
+   * @param showToast Whether to show a success toast after sync (default: false)
+   */
+  static async sync(showToast: boolean = false) {
     const user = auth.currentUser;
-    if (!user) return; // User must be logged in to sync
+    if (!user) return;
 
     try {
       console.log("Starting sync process...");
-      const lastSyncTime =
-        (await AsyncStorage.getItem(SYNC_KEY)) || "1970-01-01T00:00:00.000Z";
       const currentSyncTime = new Date().toISOString();
 
       // Register this device
-      await DeviceService.registerCurrentDevice();
-
-      // 1. PULL remote changes from Firestore (Personal & Shared)
-      await this.pullChanges(user.uid, lastSyncTime);
-
-      // 2. PUSH local changes to Firestore
-      await this.pushChanges(user.uid);
-
-      const sharedWallets = await WalletService.getAccessibleWallets();
-      for (const walletId of sharedWallets) {
-        try {
-          await this.pullChanges(walletId, lastSyncTime);
-        } catch (error: any) {
-          console.warn(`Failed to sync shared wallet ${walletId}:`, error);
-
-          // If permission is denied, it means the user was likely removed from the wallet.
-          // Clean up the local link.
-          if (
-            error.code === "permission-denied" ||
-            error.message?.includes("permissions")
-          ) {
-            console.log(
-              `Permission denied for wallet ${walletId}. Removing local link.`,
-            );
-            await this.cleanupInaccessibleWallet(walletId);
-          }
-        }
+      try {
+        await DeviceService.registerCurrentDevice();
+      } catch (e) {
+        console.warn("Device registration failed:", e);
       }
 
-      // 3. Update last sync time
-      await AsyncStorage.setItem(SYNC_KEY, currentSyncTime);
-      console.log("Sync completed successfully");
+      // 1. Sync personal data
+      const personalSyncKey = `${SYNC_KEY}_${user.uid}`;
+      const lastPersonalSync = (await AsyncStorage.getItem(personalSyncKey)) || "1970-01-01T00:00:00.000Z";
+      
+      console.log(`Syncing personal data since ${lastPersonalSync}`);
+      await this.pullChanges(user.uid, lastPersonalSync);
+      await this.pushChanges(user.uid);
+      await AsyncStorage.setItem(personalSyncKey, currentSyncTime);
 
-      // Hiển thị toast thông báo
-      useToastStore
-        .getState()
-        .showToast(i18n.t("settings.success_sync"), "success");
+      // 2. Sync shared wallets
+      try {
+        const sharedWallets = await WalletService.getAccessibleWallets();
+        for (const walletId of sharedWallets) {
+          try {
+            const sharedSyncKey = `${SYNC_KEY}_${walletId}`;
+            const lastSharedSync = (await AsyncStorage.getItem(sharedSyncKey)) || "1970-01-01T00:00:00.000Z";
+            
+            console.log(`Syncing shared wallet ${walletId} since ${lastSharedSync}`);
+            await this.pullChanges(walletId, lastSharedSync);
+            await AsyncStorage.setItem(sharedSyncKey, currentSyncTime);
+          } catch (error: any) {
+            console.warn(`Failed to sync shared wallet ${walletId}:`, error);
+            if (error.code === "permission-denied" || error.message?.includes("permissions")) {
+              await this.cleanupInaccessibleWallet(walletId);
+            }
+          }
+        }
+      } catch (e) {
+        console.warn("Failed to fetch shared wallets list:", e);
+      }
+
+      console.log("Sync completed");
+      
+      // Only show toast if explicitly requested (e.g. from a button press)
+      if (showToast) {
+        useToastStore.getState().showToast(i18n.t("settings.success_sync"), "success");
+      }
     } catch (error) {
-      console.error("Sync failed:", error);
+      console.error("Global sync failed:", error);
     }
   }
 
@@ -74,60 +83,56 @@ export class SyncService {
     try {
       const user = auth.currentUser;
       if (!user) return;
-
-      // 1. Remove from local SQLite (optional but good for consistency if we track it there)
-      // Actually, accessible_wallets is only in Firestore, so we just need to remove it from Firestore
-      // BUT WAIT, the user sees it in the UI because useWalletStore fetches it from Firestore.
-
-      // So we need to delete the document in users/${user.uid}/accessible_wallets/${walletId}
-      const { deleteDoc } = await import("firebase/firestore");
-      await deleteDoc(
-        doc(db, `users/${user.uid}/accessible_wallets`, walletId),
-      );
-
-      console.log(`Successfully cleaned up inaccessible wallet: ${walletId}`);
+      await deleteDoc(doc(db, `users/${user.uid}/accessible_wallets`, walletId));
+      console.log(`Cleaned up inaccessible wallet: ${walletId}`);
+      // Also purge local data for this wallet
+      await this.purgeWalletData(walletId);
     } catch (error) {
       console.error(`Failed to cleanup wallet ${walletId}:`, error);
+    }
+  }
+
+  /**
+   * Remove all local records belonging to a specific walletId
+   */
+  static async purgeWalletData(walletId: string) {
+    try {
+      const localDb = await getDb();
+      const tables = ["categories", "accounts", "transactions", "budgets"];
+      for (const table of tables) {
+        await localDb.runAsync(`DELETE FROM ${table} WHERE wallet_id = ?`, [walletId]);
+      }
+      console.log(`Purged local data for wallet: ${walletId}`);
+    } catch (error) {
+      console.error(`Failed to purge local data for wallet ${walletId}:`, error);
     }
   }
 
   private static async pushChanges(uid: string) {
     const localDb = await getDb();
     const batch = writeBatch(db);
+    const tables = ["categories", "accounts", "transactions", "budgets", "achievements", "user_progress"];
     let hasChanges = false;
 
-    const tables = [
-      "categories",
-      "accounts",
-      "transactions",
-      "budgets",
-      "achievements",
-      "user_progress",
-    ];
-
     for (const table of tables) {
-      // Get records that were updated after they were last synced, or never synced
       const records = await localDb.getAllAsync<any>(
-        `SELECT * FROM ${table} WHERE synced_at IS NULL OR updated_at > synced_at`,
+        `SELECT * FROM ${table} WHERE synced_at IS NULL OR updated_at > synced_at`
       );
 
       for (const record of records) {
-        const docRef = doc(db, `users/${uid}/${table}`, record.id);
-        const { synced_at, ...dataToSync } = record;
-
-        // Ensure owner_id and wallet_id are set
-        if (!dataToSync.owner_id) dataToSync.owner_id = uid;
-        if (!dataToSync.wallet_id) dataToSync.wallet_id = uid;
-        if (table === "transactions" && !dataToSync.created_by)
-          dataToSync.created_by = uid;
-
-        batch.set(docRef, dataToSync, { merge: true });
         hasChanges = true;
+        const remoteRef = doc(db, `users/${uid}/${table}`, record.id);
+        const { synced_at, ...dataToPush } = record;
+        
+        // Ensure standard fields
+        if (!dataToPush.owner_id) dataToPush.owner_id = uid;
+        if (!dataToPush.wallet_id) dataToPush.wallet_id = uid;
 
-        // Mark as synced locally
+        await batch.set(remoteRef, dataToPush, { merge: true });
+
         await localDb.runAsync(
           `UPDATE ${table} SET synced_at = ? WHERE id = ?`,
-          [new Date().toISOString(), record.id],
+          [new Date().toISOString(), record.id]
         );
       }
     }
@@ -140,56 +145,55 @@ export class SyncService {
 
   private static async pullChanges(uid: string, lastSyncTime: string) {
     const localDb = await getDb();
-    const tables = [
-      "categories",
-      "accounts",
-      "transactions",
-      "budgets",
-      "achievements",
-      "user_progress",
-    ];
+    const tables = ["categories", "accounts", "transactions", "budgets", "achievements", "user_progress"];
     let hasChanges = false;
 
     for (const table of tables) {
-      // 1. Get valid columns for this table from SQLite
-      const tableInfo = await localDb.getAllAsync<any>(
-        `PRAGMA table_info(${table})`,
-      );
-      const validColumns = new Set(tableInfo.map((info) => info.name));
+      try {
+        const tableInfo = await localDb.getAllAsync<any>(`PRAGMA table_info(${table})`);
+        const validColumns = new Set(tableInfo.map((info) => info.name));
 
-      const q = query(
-        collection(db, `users/${uid}/${table}`),
-        where("updated_at", ">", lastSyncTime),
-      );
+        const localCount = await localDb.getFirstAsync<{count: number}>(`SELECT COUNT(*) as count FROM ${table}`);
+        const isTableEmpty = !localCount || localCount.count === 0;
 
-      const querySnapshot = await getDocs(q);
-
-      for (const docSnapshot of querySnapshot.docs) {
-        const data = docSnapshot.data();
-        // Ensure the document ID is preserved as the primary key
-        data.id = docSnapshot.id;
-        hasChanges = true;
-
-        // 2. Filter keys to only include those that exist in the local DB
-        const keys = Object.keys(data).filter((key) => validColumns.has(key));
-        const values = keys.map((key) => data[key]);
-
-        // Add synced_at for local record
-        if (validColumns.has("synced_at")) {
-          keys.push("synced_at");
-          values.push(new Date().toISOString());
+        let q;
+        const collectionRef = collection(db, `users/${uid}/${table}`);
+        
+        // Force full pull if table is empty locally or initial sync
+        if (lastSyncTime === "1970-01-01T00:00:00.000Z" || isTableEmpty) {
+          console.log(`Table ${table} for user ${uid} is empty or new, pulling all records...`);
+          q = query(collectionRef);
+        } else {
+          q = query(collectionRef, where("updated_at", ">", lastSyncTime));
         }
 
-        const placeholders = keys.map(() => "?").join(", ");
-        const columns = keys.join(", ");
+        const querySnapshot = await getDocs(q);
+        if (querySnapshot.docs.length > 0) {
+          console.log(`Pulled ${querySnapshot.docs.length} records from ${table} for ${uid}`);
+        }
 
-        const sql = `INSERT OR REPLACE INTO ${table} (${columns}) VALUES (${placeholders})`;
-        await localDb.runAsync(sql, values);
+        for (const docSnapshot of querySnapshot.docs) {
+          const data = docSnapshot.data();
+          data.id = docSnapshot.id;
+          hasChanges = true;
+
+          const keys = Object.keys(data).filter((key) => validColumns.has(key));
+          const values = keys.map((key) => data[key]);
+
+          if (validColumns.has("synced_at")) {
+            keys.push("synced_at");
+            values.push(new Date().toISOString());
+          }
+
+          const placeholders = keys.map(() => "?").join(", ");
+          const columns = keys.join(", ");
+
+          const sql = `INSERT OR REPLACE INTO ${table} (${columns}) VALUES (${placeholders})`;
+          await localDb.runAsync(sql, values);
+        }
+      } catch (tableError) {
+        console.error(`Error pulling ${table} for ${uid}:`, tableError);
       }
-    }
-
-    if (hasChanges) {
-      console.log("Pulled remote changes to local");
     }
   }
 }

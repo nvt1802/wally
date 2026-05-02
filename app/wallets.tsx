@@ -67,12 +67,19 @@ export default function SharedWalletsScreen() {
 
   const handleInvite = async () => {
     if (!inviteEmail) return;
+
     setIsInviting(true);
+    const { showToast } = (await import("@/store/useToastStore")).useToastStore.getState();
+
     try {
       await inviteMember(inviteEmail);
       setInviteEmail("");
-    } catch (error: any) {
-      console.error(error);
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      showToast(t("wallets.success_invite", { email: inviteEmail }), "success");
+    } catch (error) {
+      console.error("Failed to invite member:", error);
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+      showToast(t("wallets.error_invite"), "error");
     } finally {
       setIsInviting(false);
     }
@@ -98,15 +105,24 @@ export default function SharedWalletsScreen() {
 
   const handleConfirmAction = async () => {
     if (!dialogConfig.type) return;
+    const { showToast } = (await import("@/store/useToastStore")).useToastStore.getState();
 
-    if (dialogConfig.type === "remove") {
-      await removeMember(dialogConfig.targetId);
-    } else {
-      await leaveWallet(dialogConfig.targetId);
+    try {
+      if (dialogConfig.type === "remove") {
+        await removeMember(dialogConfig.targetId);
+        showToast(t("common.success"), "success");
+      } else {
+        await leaveWallet(dialogConfig.targetId);
+        showToast(t("common.success"), "success");
+      }
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    } catch (error) {
+      console.error("Wallet action failed:", error);
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+      showToast(t("common.error"), "error");
+    } finally {
+      setDialogConfig({ ...dialogConfig, visible: false });
     }
-
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    setDialogConfig({ ...dialogConfig, visible: false });
   };
 
   return (
@@ -217,11 +233,11 @@ export default function SharedWalletsScreen() {
                   borderRadius={24}
                 >
                   <View className="flex-row justify-between items-center">
-                    <View className="flex-row items-center gap-3">
+                    <View className="flex-row items-center gap-3 flex-1">
                       <View className="w-10 h-10 rounded-full bg-amber-500/20 items-center justify-center">
                         <Mail size={20} color="#F59E0B" />
                       </View>
-                      <View className="flex-1">
+                      <View className="flex-1 mr-2">
                         <Text
                           className={`${textColor} font-black text-sm`}
                           numberOfLines={1}

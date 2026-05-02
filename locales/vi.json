@@ -295,6 +295,7 @@
     "owner": "Chủ sở hữu: {{email}}",
     "switch_wallet_alert": "Chế độ chuyển ví sẽ sớm ra mắt",
     "success_invite": "Đã gửi lời mời đến {{email}}",
+    "error_invite": "Không thể gửi lời mời. Vui lòng thử lại sau.",
     "add_colleague": "Thêm cộng tác viên",
     "members_title": "Thành viên dùng ví của bạn",
     "accessible_title": "Ví bạn được tham gia",
