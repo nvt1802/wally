@@ -1,8 +1,8 @@
 import { useSettingsStore } from "@/store/useSettingsStore";
-import { getAppBackground, useThemeColors, APP_THEMES } from "@/utils/theme";
+import { APP_THEMES, getAppBackground, useThemeColors } from "@/utils/theme";
 import * as Haptics from "expo-haptics";
 import { Stack, useRouter } from "expo-router";
-import { ChevronLeft, CheckCircle2 } from "lucide-react-native";
+import { CheckCircle2, ChevronLeft } from "lucide-react-native";
 import { useTranslation } from "react-i18next";
 import {
   ImageBackground,
@@ -27,7 +27,7 @@ export default function AppearanceScreen() {
     >
       <Stack.Screen options={{ headerShown: false }} />
       <StatusBar barStyle={isLight ? "dark-content" : "light-content"} />
-      
+
       <View className="px-6 pt-[60px] mb-8">
         <View className="flex-row items-center">
           <TouchableOpacity
@@ -40,7 +40,9 @@ export default function AppearanceScreen() {
             <Text className={`${textColor} text-3xl font-black tracking-tight`}>
               {t("settings.appearance")}
             </Text>
-            <Text className={`${subTextColor} text-[9px] font-black uppercase tracking-[2px]`}>
+            <Text
+              className={`${subTextColor} text-[9px] font-black uppercase tracking-[2px]`}
+            >
               {t("settings.choose_theme")}
             </Text>
           </View>

@@ -1,22 +1,22 @@
-import React from "react";
-import { View, Text } from "react-native";
 import {
-  Wallet,
-  FileText,
-  Database,
-  Cloud,
-  PieChart,
-  Target,
-  ShieldCheck,
-  Zap,
-  Scan,
-  Users,
-  Languages,
-  Fingerprint,
-  RefreshCw,
   Award,
+  Cloud,
+  Database,
+  FileText,
+  Fingerprint,
+  Languages,
+  PieChart,
+  RefreshCw,
+  Scan,
+  ShieldCheck,
+  Target,
+  Users,
+  Wallet,
+  Zap,
 } from "lucide-react-native";
+import React from "react";
 import { useTranslation } from "react-i18next";
+import { Text, View } from "react-native";
 
 interface AppFeaturesProps {
   textColor: string;
@@ -136,9 +136,7 @@ export const AppFeatures: React.FC<AppFeaturesProps> = ({
             <Text className={`${textColor} text-sm font-black`}>
               {item.title}
             </Text>
-            <Text className={`${subTextColor} text-[11px]`}>
-              {item.desc}
-            </Text>
+            <Text className={`${subTextColor} text-[11px]`}>{item.desc}</Text>
           </View>
         </View>
       ))}

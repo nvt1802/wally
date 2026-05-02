@@ -1,11 +1,11 @@
 import { GlassCard } from "@/components/ui/GlassCard";
+import { useAuthStore } from "@/store/useAuthStore";
 import { useSettingsStore } from "@/store/useSettingsStore";
 import { Account } from "@/types";
 import { formatCurrency } from "@/utils/format";
 import { getIcon } from "@/utils/icons";
 import { useThemeColors } from "@/utils/theme";
 import { format } from "date-fns";
-import { useAuthStore } from "@/store/useAuthStore";
 import { Users } from "lucide-react-native";
 import React from "react";
 import { useTranslation } from "react-i18next";
@@ -88,14 +88,16 @@ export const AccountCard: React.FC<AccountCardProps> = ({
                 >
                   {account.name}
                 </Text>
-                {account.walletId && account.ownerId && account.ownerId !== user?.uid && (
-                  <View className="bg-blue-500/20 px-1.5 py-0.5 rounded-md ml-2 flex-row items-center">
-                    <Users size={10} color="#60A5FA" />
-                    <Text className="text-blue-400 text-[8px] font-bold uppercase ml-1">
-                      {t("common.shared") || "Shared"}
-                    </Text>
-                  </View>
-                )}
+                {account.walletId &&
+                  account.ownerId &&
+                  account.ownerId !== user?.uid && (
+                    <View className="bg-blue-500/20 px-1.5 py-0.5 rounded-md ml-2 flex-row items-center">
+                      <Users size={10} color="#60A5FA" />
+                      <Text className="text-blue-400 text-[8px] font-bold uppercase ml-1">
+                        {t("common.shared") || "Shared"}
+                      </Text>
+                    </View>
+                  )}
               </View>
               <Text
                 className={`${subTextColor} text-[10px] font-bold uppercase tracking-wider`}
@@ -214,14 +216,16 @@ export const AccountCard: React.FC<AccountCardProps> = ({
                 >
                   {account.name}
                 </Text>
-                {account.walletId && account.ownerId && account.ownerId !== user?.uid && (
-                  <View className="bg-blue-500/20 px-1.5 py-0.5 rounded-md ml-2 flex-row items-center">
-                    <Users size={10} color="#60A5FA" />
-                    <Text className="text-blue-400 text-[8px] font-bold uppercase ml-1">
-                      {t("common.shared") || "Shared"}
-                    </Text>
-                  </View>
-                )}
+                {account.walletId &&
+                  account.ownerId &&
+                  account.ownerId !== user?.uid && (
+                    <View className="bg-blue-500/20 px-1.5 py-0.5 rounded-md ml-2 flex-row items-center">
+                      <Users size={10} color="#60A5FA" />
+                      <Text className="text-blue-400 text-[8px] font-bold uppercase ml-1">
+                        {t("common.shared") || "Shared"}
+                      </Text>
+                    </View>
+                  )}
               </View>
               <Text
                 className={`${subTextColor} text-[10px] font-bold uppercase tracking-wider`}

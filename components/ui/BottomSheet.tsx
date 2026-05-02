@@ -54,8 +54,10 @@ export function BottomSheet({
   const keyboardHeight = useSharedValue(0);
 
   useEffect(() => {
-    const showEvent = Platform.OS === "ios" ? "keyboardWillShow" : "keyboardDidShow";
-    const hideEvent = Platform.OS === "ios" ? "keyboardWillHide" : "keyboardDidHide";
+    const showEvent =
+      Platform.OS === "ios" ? "keyboardWillShow" : "keyboardDidShow";
+    const hideEvent =
+      Platform.OS === "ios" ? "keyboardWillHide" : "keyboardDidHide";
 
     const showSubscription = Keyboard.addListener(showEvent, (e) => {
       keyboardHeight.value = withTiming(e.endCoordinates.height, {
@@ -125,22 +127,19 @@ export function BottomSheet({
     >
       <GestureHandlerRootView style={{ flex: 1 }}>
         <View style={styles.container}>
-            <Pressable style={StyleSheet.absoluteFill} onPress={onClose}>
-              <Animated.View
-                style={[
-                  StyleSheet.absoluteFill,
-                  backdropStyle,
-                  { backgroundColor: "black" },
-                ]}
-              />
-            </Pressable>
+          <Pressable style={StyleSheet.absoluteFill} onPress={onClose}>
+            <Animated.View
+              style={[
+                StyleSheet.absoluteFill,
+                backdropStyle,
+                { backgroundColor: "black" },
+              ]}
+            />
+          </Pressable>
 
           <Animated.View
             className={`${bgColor} rounded-t-[40px] border-t ${borderColor} overflow-hidden`}
-            style={[
-              rStyle, 
-              styles.sheet, 
-            ]}
+            style={[rStyle, styles.sheet]}
           >
             {/* Blur background for extra isolation */}
             <View style={StyleSheet.absoluteFill}>

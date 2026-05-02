@@ -42,7 +42,9 @@ export const BiometricAuth: React.FC<BiometricAuthProps> = ({
           <Text className={`${textColor} text-3xl font-black text-center mb-3`}>
             {t("security.biometric_unlock_title", "Xác thực sinh trắc học")}
           </Text>
-          <Text className={`${subTextColor} text-base text-center px-6 leading-6`}>
+          <Text
+            className={`${subTextColor} text-base text-center px-6 leading-6`}
+          >
             {t(
               "security.biometric_unlock_desc",
               "Sử dụng vân tay hoặc khuôn mặt để truy cập nhanh vào tài khoản của bạn",

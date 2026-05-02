@@ -39,7 +39,9 @@ export const SubmitButton: React.FC<SubmitButtonProps> = ({
         style={{ backgroundColor: getTypeColor(transactionType) }}
       >
         <Text className="text-white text-base font-black uppercase tracking-[2px]">
-          {isEditing ? t("transactions.update_transaction_btn") : t("transactions.save_transaction")}
+          {isEditing
+            ? t("transactions.update_transaction_btn")
+            : t("transactions.save_transaction")}
         </Text>
         <View className="w-6 h-6 rounded-full bg-white/20 items-center justify-center">
           {isEditing ? (

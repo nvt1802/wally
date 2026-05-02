@@ -1,11 +1,11 @@
 import { GlassCard } from "@/components/ui/GlassCard";
 import { useSettingsStore } from "@/store/useSettingsStore";
 import { Account } from "@/types";
-import { formatCurrency, getAssetTypeLabel } from "@/utils/format";
+import { formatCurrency } from "@/utils/format";
 import { useThemeColors } from "@/utils/theme";
 import { ChevronDown, ChevronUp, TrendingUp } from "lucide-react-native";
-import { useTranslation } from "react-i18next";
 import React from "react";
+import { useTranslation } from "react-i18next";
 import { Text, TouchableOpacity, View } from "react-native";
 import { AccountCard } from "./AccountCard";
 
@@ -96,7 +96,8 @@ export const InvestmentGroup: React.FC<InvestmentGroupProps> = ({
                   className={`text-xs font-black ${profit >= 0 ? "text-green-400" : "text-red-400"}`}
                 >
                   {profit >= 0 ? "+" : ""}
-                  {formatCurrency(profit, hideBalance)} ({profitPercent.toFixed(1)}%)
+                  {formatCurrency(profit, hideBalance)} (
+                  {profitPercent.toFixed(1)}%)
                 </Text>
               </View>
             </View>

@@ -1,5 +1,5 @@
-import { create } from 'zustand';
-import { getDb } from '@/db/client';
+import { getDb } from "@/db/client";
+import { create } from "zustand";
 
 interface SettingsState {
   goldPrice: number;
@@ -39,13 +39,16 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
 
       // Fetch all settings at once
       const allSettings = await db.getAllAsync<{ key: string; value: string }>(
-        "SELECT key, value FROM settings"
+        "SELECT key, value FROM settings",
       );
 
-      const settingsMap = allSettings.reduce((acc, curr) => {
-        acc[curr.key] = curr.value;
-        return acc;
-      }, {} as Record<string, string>);
+      const settingsMap = allSettings.reduce(
+        (acc, curr) => {
+          acc[curr.key] = curr.value;
+          return acc;
+        },
+        {} as Record<string, string>,
+      );
 
       const exchangeRates = {
         gold: parseFloat(settingsMap["goldPrice"]) || 0,
@@ -76,9 +79,9 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
         "INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)",
         ["goldPrice", price.toString()],
       );
-      set((state) => ({ 
+      set((state) => ({
         goldPrice: price,
-        exchangeRates: { ...state.exchangeRates, gold: price }
+        exchangeRates: { ...state.exchangeRates, gold: price },
       }));
     } catch (error) {
       console.error("Update gold price error:", error);
@@ -87,7 +90,7 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
   },
 
   updateExchangeRate: async (key: string, price: number) => {
-    const dbKey = key === 'gold' ? 'goldPrice' : `${key}Price`;
+    const dbKey = key === "gold" ? "goldPrice" : `${key}Price`;
     try {
       const db = await getDb();
       await db.runAsync(
@@ -98,7 +101,7 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
         const newRates = { ...state.exchangeRates, [key]: price };
         return {
           exchangeRates: newRates,
-          goldPrice: key === 'gold' ? price : state.goldPrice,
+          goldPrice: key === "gold" ? price : state.goldPrice,
         };
       });
     } catch (error) {

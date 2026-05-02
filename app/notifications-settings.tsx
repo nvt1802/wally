@@ -1,12 +1,12 @@
-import { GlassCard } from "@/components/ui/GlassCard";
 import { SettingsListItem } from "@/components/settings/SettingsListItem";
+import { GlassCard } from "@/components/ui/GlassCard";
 import { NotificationService } from "@/services/NotificationService";
 import { useSettingsStore } from "@/store/useSettingsStore";
 import { getAppBackground, useThemeColors } from "@/utils/theme";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import { Stack, useRouter } from "expo-router";
 import { Bell, ChevronLeft, RefreshCw } from "lucide-react-native";
-import React, { useState } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   ImageBackground,
@@ -67,7 +67,9 @@ export default function NotificationsSettingsScreen() {
             <Text className={`${textColor} text-3xl font-black tracking-tight`}>
               {t("settings.notify")}
             </Text>
-            <Text className={`${subTextColor} text-[9px] font-black uppercase tracking-[2px]`}>
+            <Text
+              className={`${subTextColor} text-[9px] font-black uppercase tracking-[2px]`}
+            >
               {t("settings.daily_reminder")}
             </Text>
           </View>
@@ -79,7 +81,11 @@ export default function NotificationsSettingsScreen() {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingBottom: 40 }}
       >
-        <GlassCard className="p-1 mb-6" intensity={isLight ? 80 : 30} borderRadius={24}>
+        <GlassCard
+          className="p-1 mb-6"
+          intensity={isLight ? 80 : 30}
+          borderRadius={24}
+        >
           <SettingsListItem
             icon={Bell}
             title={t("settings.daily_reminder")}
@@ -111,11 +117,15 @@ export default function NotificationsSettingsScreen() {
           />
           {notificationEnabled && (
             <>
-              <View className={`h-[1px] ${isLight ? "bg-black/5" : "bg-white/5"} mx-4`} />
+              <View
+                className={`h-[1px] ${isLight ? "bg-black/5" : "bg-white/5"} mx-4`}
+              />
               <SettingsListItem
                 icon={RefreshCw}
                 title={t("settings.change_reminder_time")}
-                subtitle={t("settings.current_time", { time: notificationTime })}
+                subtitle={t("settings.current_time", {
+                  time: notificationTime,
+                })}
                 color="#A855F7"
                 onPress={() => setShowTimePicker(true)}
                 isLight={isLight}

@@ -1,4 +1,4 @@
-import * as FileSystem from 'expo-file-system/legacy';
+import * as FileSystem from "expo-file-system/legacy";
 
 export interface OCRResult {
   amount?: number;
@@ -16,7 +16,7 @@ export class OCRService {
   static async scanReceipt(imageUri: string): Promise<OCRResult> {
     try {
       const base64 = await FileSystem.readAsStringAsync(imageUri, {
-        encoding: 'base64',
+        encoding: "base64",
       });
 
       const prompt = `Trích xuất dữ liệu từ hóa đơn này. Trả về DUY NHẤT một đối tượng JSON với các trường: 
@@ -24,22 +24,24 @@ export class OCRService {
       Nếu không tìm thấy trường nào, hãy để null. Không trả về bất kỳ văn bản nào khác ngoài JSON.`;
 
       const response = await fetch(this.getGeminiUrl(), {
-        method: 'POST',
+        method: "POST",
         headers: {
-          'Content-Type': 'application/json',
+          "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          contents: [{
-            parts: [
-              { text: prompt },
-              {
-                inline_data: {
-                  mime_type: "image/jpeg",
-                  data: base64
-                }
-              }
-            ]
-          }],
+          contents: [
+            {
+              parts: [
+                { text: prompt },
+                {
+                  inline_data: {
+                    mime_type: "image/jpeg",
+                    data: base64,
+                  },
+                },
+              ],
+            },
+          ],
         }),
       });
 
@@ -50,26 +52,26 @@ export class OCRService {
         throw new Error(`Gemini Error: ${data.error.message}`);
       }
 
-      let textResponse = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
-      if (!textResponse) throw new Error('AI không phản hồi dữ liệu');
+      let textResponse = data.candidates?.[0]?.content?.parts?.[0]?.text || "";
+      if (!textResponse) throw new Error("AI không phản hồi dữ liệu");
 
       // Làm sạch textResponse nếu AI trả về kèm markdown ```json ... ```
-      textResponse = textResponse.replace(/```json|```/g, '').trim();
+      textResponse = textResponse.replace(/```json|```/g, "").trim();
 
       try {
         const parsed = JSON.parse(textResponse);
         return {
           amount: parsed.amount || 0,
           date: parsed.date || new Date().toISOString(),
-          merchant: parsed.merchant || 'Unknown',
-          rawText: textResponse
+          merchant: parsed.merchant || "Unknown",
+          rawText: textResponse,
         };
       } catch (e) {
-        console.error("JSON Parse Error:", textResponse);
-        throw new Error('Lỗi phân tích dữ liệu từ AI');
+        console.error("JSON Parse Error:", textResponse, e);
+        throw new Error("Lỗi phân tích dữ liệu từ AI");
       }
     } catch (error) {
-      console.error('OCR Error Details:', error);
+      console.error("OCR Error Details:", error);
       throw error;
     }
   }

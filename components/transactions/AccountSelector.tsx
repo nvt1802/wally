@@ -1,12 +1,11 @@
-import React from "react";
-import { useTranslation } from "react-i18next";
-import { View, Text, TouchableOpacity } from "react-native";
-import { Controller, Control, FieldValues, Path } from "react-hook-form";
-import * as Haptics from "expo-haptics";
-import { CreditCard, ArrowRightLeft, Users } from "lucide-react-native";
-import { getIcon } from "@/utils/icons";
 import { useAuthStore } from "@/store/useAuthStore";
 import { Account } from "@/types";
+import { getIcon } from "@/utils/icons";
+import * as Haptics from "expo-haptics";
+import { ArrowRightLeft, CreditCard, Users } from "lucide-react-native";
+import { Control, Controller, FieldValues, Path } from "react-hook-form";
+import { useTranslation } from "react-i18next";
+import { Text, TouchableOpacity, View } from "react-native";
 
 interface AccountSelectorProps<T extends FieldValues> {
   control: Control<T>;
@@ -38,7 +37,9 @@ export const AccountSelector = <T extends FieldValues>({
           <Text
             className={`${textColor} text-[10px] font-black uppercase tracking-wider`}
           >
-            {transactionType === "transfer" ? t("transactions.source") : t("transactions.account")}
+            {transactionType === "transfer"
+              ? t("transactions.source")
+              : t("transactions.account")}
           </Text>
         </View>
 
@@ -83,9 +84,11 @@ export const AccountSelector = <T extends FieldValues>({
                         >
                           {acc.name}
                         </Text>
-                        {acc.walletId && acc.ownerId && acc.ownerId !== user?.uid && (
-                          <Users size={8} color="#60A5FA" />
-                        )}
+                        {acc.walletId &&
+                          acc.ownerId &&
+                          acc.ownerId !== user?.uid && (
+                            <Users size={8} color="#60A5FA" />
+                          )}
                       </View>
                     </TouchableOpacity>
                   );
@@ -154,9 +157,11 @@ export const AccountSelector = <T extends FieldValues>({
                           >
                             {acc.name}
                           </Text>
-                          {acc.walletId && acc.ownerId && acc.ownerId !== user?.uid && (
-                            <Users size={8} color="#60A5FA" />
-                          )}
+                          {acc.walletId &&
+                            acc.ownerId &&
+                            acc.ownerId !== user?.uid && (
+                              <Users size={8} color="#60A5FA" />
+                            )}
                         </View>
                       </TouchableOpacity>
                     );

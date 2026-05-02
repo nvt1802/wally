@@ -1,9 +1,7 @@
 import { getDb } from "@/db/client";
-import { format } from "date-fns";
 import { auth } from "@/lib/firebase";
-import { Alert } from "react-native";
-import i18n from "@/lib/i18n";
 import { useAchievementStore } from "@/store/useAchievementStore";
+import { format } from "date-fns";
 import { SyncService } from "./SyncService";
 
 export interface Achievement {
@@ -27,8 +25,6 @@ export interface UserProgress {
 }
 
 const XP_PER_TRANSACTION = 10;
-const XP_PER_ACHIEVEMENT = 50;
-const XP_PER_GOAL = 100;
 const XP_FOR_NEXT_LEVEL = (level: number) => level * 100;
 
 export const AchievementService = {
@@ -107,7 +103,7 @@ export const AchievementService = {
     ];
 
     const now = new Date().toISOString();
-    
+
     // 1. Khởi tạo thành tựu cho từng User
     for (const ach of achievements) {
       const compositeId = `${ach.id}@@${currentUid}`;
@@ -126,7 +122,7 @@ export const AchievementService = {
             now,
             now,
             now, // Mark as synced to prevent overwriting cloud with defaults
-            currentUid
+            currentUid,
           ],
         );
       } catch (e) {
@@ -137,14 +133,14 @@ export const AchievementService = {
     // 2. Khởi tạo User Progress theo UID nếu chưa có
     const existingProgress = await db.getFirstAsync<any>(
       "SELECT id FROM user_progress WHERE id = ?",
-      [currentUid]
+      [currentUid],
     );
 
     if (!existingProgress) {
       await db.runAsync(
         `INSERT OR IGNORE INTO user_progress (id, level, experience, checkin_streak, updated_at, synced_at, owner_id)
          VALUES (?, 1, 0, 0, ?, ?, ?)`,
-        [currentUid, now, now, currentUid]
+        [currentUid, now, now, currentUid],
       );
     }
 
@@ -159,7 +155,7 @@ export const AchievementService = {
     for (const m of typeMigrations) {
       await db.runAsync(
         "UPDATE achievements SET criteria_type = ?, updated_at = ? WHERE criteria_type = ? AND owner_id = ?",
-        [m.new, now, m.old, currentUid]
+        [m.new, now, m.old, currentUid],
       );
     }
   },
@@ -171,15 +167,15 @@ export const AchievementService = {
     const db = await getDb();
     let rows = await db.getAllAsync<any>(
       "SELECT * FROM achievements WHERE owner_id = ? ORDER BY is_unlocked DESC, created_at ASC",
-      [uid]
+      [uid],
     );
-    
+
     // Auto-init if empty to handle existing users or new login
     if (rows.length === 0) {
       await AchievementService.initDefaultAchievements(uid);
       rows = await db.getAllAsync<any>(
         "SELECT * FROM achievements WHERE owner_id = ? ORDER BY is_unlocked DESC, created_at ASC",
-        [uid]
+        [uid],
       );
     }
 
@@ -197,11 +193,17 @@ export const AchievementService = {
     if (!uid) return { level: 1, experience: 0, checkin_streak: 0 };
 
     const db = await getDb();
-    const row = await db.getFirstAsync<any>("SELECT * FROM user_progress WHERE id = ?", [uid]);
+    const row = await db.getFirstAsync<any>(
+      "SELECT * FROM user_progress WHERE id = ?",
+      [uid],
+    );
     if (!row) {
       // Thử tạo mới nếu chưa có
       await AchievementService.initDefaultAchievements(uid);
-      const newRow = await db.getFirstAsync<any>("SELECT * FROM user_progress WHERE id = ?", [uid]);
+      const newRow = await db.getFirstAsync<any>(
+        "SELECT * FROM user_progress WHERE id = ?",
+        [uid],
+      );
       if (!newRow) return { level: 1, experience: 0, checkin_streak: 0 };
       return {
         level: newRow.level,
@@ -231,23 +233,29 @@ export const AchievementService = {
     // Tìm các thành tựu chưa mở khóa của user hiện tại
     const pending = await db.getAllAsync<any>(
       "SELECT * FROM achievements WHERE criteria_type = ? AND is_unlocked = 0 AND owner_id = ?",
-      [type, uid]
+      [type, uid],
     );
 
     for (const ach of pending) {
       let newProgress = (ach.progress || 0) + value;
       const isUnlocking = newProgress >= ach.criteria_value;
-      
+
       await db.runAsync(
         "UPDATE achievements SET progress = ?, is_unlocked = ?, unlocked_at = ?, updated_at = ? WHERE id = ?",
-        [isUnlocking ? ach.criteria_value : newProgress, isUnlocking ? 1 : 0, isUnlocking ? now : null, now, ach.id]
+        [
+          isUnlocking ? ach.criteria_value : newProgress,
+          isUnlocking ? 1 : 0,
+          isUnlocking ? now : null,
+          now,
+          ach.id,
+        ],
       );
 
       if (isUnlocking) {
         await AchievementService.addExperience(ach.xp_reward);
       }
     }
-    
+
     // Refresh reactive store & Sync to cloud
     useAchievementStore.getState().fetchData().catch(console.error);
     SyncService.sync().catch(console.error);
@@ -262,21 +270,21 @@ export const AchievementService = {
 
     const db = await getDb();
     const progress = await AchievementService.getUserProgress();
-    
+
     let newExp = progress.experience + amount;
     let newLevel = progress.level;
 
     while (newExp >= XP_FOR_NEXT_LEVEL(newLevel)) {
       newExp -= XP_FOR_NEXT_LEVEL(newLevel);
       newLevel += 1;
-      
+
       // Notify user of level up
       useAchievementStore.getState().showLevelUp(newLevel);
     }
 
     await db.runAsync(
       `UPDATE user_progress SET level = ?, experience = ?, updated_at = ? WHERE id = ?`,
-      [newLevel, newExp, new Date().toISOString(), uid]
+      [newLevel, newExp, new Date().toISOString(), uid],
     );
 
     // Refresh reactive store & Sync to cloud
@@ -306,14 +314,14 @@ export const AchievementService = {
 
     await db.runAsync(
       `UPDATE user_progress SET checkin_streak = ?, last_checkin_date = ?, updated_at = ? WHERE id = ?`,
-      [newStreak, today, new Date().toISOString(), uid]
+      [newStreak, today, new Date().toISOString(), uid],
     );
 
     await AchievementService.updateProgress("checkin_streak", newStreak);
     await AchievementService.addExperience(XP_PER_TRANSACTION); // Thưởng cho việc duy trì thói quen
-    
+
     // Refresh reactive store & Sync to cloud
     useAchievementStore.getState().fetchData().catch(console.error);
     SyncService.sync().catch(console.error);
-  }
+  },
 };

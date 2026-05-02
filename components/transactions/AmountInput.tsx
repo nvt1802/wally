@@ -1,6 +1,5 @@
 import { GlassCard } from "@/components/ui/GlassCard";
 import { formatCurrencyInput } from "@/utils/format";
-import { useTranslation } from "react-i18next";
 import {
   Control,
   Controller,
@@ -8,6 +7,7 @@ import {
   FieldValues,
   Path,
 } from "react-hook-form";
+import { useTranslation } from "react-i18next";
 import { Text, TextInput, View } from "react-native";
 
 interface AmountInputProps<T extends FieldValues> {

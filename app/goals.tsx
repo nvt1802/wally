@@ -5,9 +5,9 @@ import { useGoalStore } from "@/store/useGoalStore";
 import { useSettingsStore } from "@/store/useSettingsStore";
 import { useToastStore } from "@/store/useToastStore";
 import { Goal } from "@/types";
+import { formatCurrency, formatCurrencyInput } from "@/utils/format";
 import { getIcon } from "@/utils/icons";
 import { getAppBackground, isLightTheme } from "@/utils/theme";
-import { formatCurrency, formatCurrencyInput } from "@/utils/format";
 import * as Haptics from "expo-haptics";
 import { useRouter } from "expo-router";
 import {
@@ -17,8 +17,8 @@ import {
   Plus,
   TrendingUp,
 } from "lucide-react-native";
-import { useTranslation } from "react-i18next";
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import {
   ImageBackground,
   ScrollView,
@@ -28,7 +28,6 @@ import {
   View,
 } from "react-native";
 import Animated, { FadeInDown } from "react-native-reanimated";
-
 
 export default function GoalsScreen() {
   const router = useRouter();
@@ -40,7 +39,7 @@ export default function GoalsScreen() {
     deleteGoal,
     completeGoal,
   } = useGoalStore();
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const { appTheme } = useSettingsStore();
   const { showToast } = useToastStore();
 
@@ -65,7 +64,6 @@ export default function GoalsScreen() {
   useEffect(() => {
     fetchGoals();
   }, [fetchGoals]);
-
 
   const handleAddGoal = async () => {
     if (!newGoal.name || !newGoal.targetAmount) {
@@ -217,7 +215,14 @@ export default function GoalsScreen() {
                           <Text className={`${subTextColor} text-xs`}>
                             {goal.status === "completed"
                               ? t("goals.completed")
-                              : t("goals.remaining", { amount: formatCurrency(Math.max(0, goal.targetAmount - goal.currentAmount)) })}
+                              : t("goals.remaining", {
+                                  amount: formatCurrency(
+                                    Math.max(
+                                      0,
+                                      goal.targetAmount - goal.currentAmount,
+                                    ),
+                                  ),
+                                })}
                           </Text>
                         </View>
                         {goal.status === "completed" && (
@@ -251,7 +256,9 @@ export default function GoalsScreen() {
                         <Text
                           className={`${subTextColor} text-[9px] mt-1 text-right font-bold uppercase tracking-widest`}
                         >
-                          {t("goals.target", { amount: formatCurrency(goal.targetAmount) })}
+                          {t("goals.target", {
+                            amount: formatCurrency(goal.targetAmount),
+                          })}
                         </Text>
                       </View>
                     </TouchableOpacity>

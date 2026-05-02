@@ -1,8 +1,8 @@
-import React from 'react';
-import { View, Text, Modal, TextInput, TouchableOpacity } from 'react-native';
-import { useTranslation } from 'react-i18next';
-import { Button } from '@/components/ui/Button';
-import { useThemeColors } from '@/utils/theme';
+import { Button } from "@/components/ui/Button";
+import { useThemeColors } from "@/utils/theme";
+import React from "react";
+import { useTranslation } from "react-i18next";
+import { Modal, Text, TextInput, TouchableOpacity, View } from "react-native";
 
 interface SettlementModalProps {
   visible: boolean;
@@ -20,7 +20,8 @@ export const SettlementModal: React.FC<SettlementModalProps> = ({
   onAmountChange,
 }) => {
   const { t } = useTranslation();
-  const { textColor, subTextColor, isLight, borderColor, bgColor } = useThemeColors();
+  const { textColor, subTextColor, isLight, borderColor, bgColor } =
+    useThemeColors();
 
   return (
     <Modal
@@ -35,9 +36,7 @@ export const SettlementModal: React.FC<SettlementModalProps> = ({
         <View
           className={`w-full p-6 ${bgColor} rounded-3xl border ${borderColor} shadow-2xl`}
         >
-          <Text
-            className={`${textColor} text-xl font-black mb-2 text-center`}
-          >
+          <Text className={`${textColor} text-xl font-black mb-2 text-center`}>
             {t("accounts.settle_title")}
           </Text>
           <Text className="text-red-400 text-xs font-bold text-center">
@@ -72,7 +71,9 @@ export const SettlementModal: React.FC<SettlementModalProps> = ({
               onPress={onClose}
               className="flex-1 py-4 items-center justify-center"
             >
-              <Text className={`${subTextColor} font-bold`}>{t("common.cancel")}</Text>
+              <Text className={`${subTextColor} font-bold`}>
+                {t("common.cancel")}
+              </Text>
             </TouchableOpacity>
             <Button
               title={t("accounts.settle_confirm_btn")}

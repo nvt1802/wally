@@ -1,7 +1,7 @@
 import { useSecurityStore } from "@/store/useSecurityStore";
+import { useThemeColors } from "@/utils/theme";
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
-import { useThemeColors } from "@/utils/theme";
 import * as React from "react";
 import {
   Dimensions,
@@ -34,12 +34,12 @@ export const PinScreen = ({
   const [confirmPin, setConfirmPin] = useState("");
   const [step, setStep] = useState<"enter" | "confirm">("enter");
   const [error, setError] = useState(false);
-  const { 
-    verifyPin, 
-    setUnlocked, 
-    isBiometricEnabled, 
+  const {
+    verifyPin,
+    setUnlocked,
+    isBiometricEnabled,
     isBiometricSupported,
-    authenticateBiometric 
+    authenticateBiometric,
   } = useSecurityStore();
 
   const handleBiometric = React.useCallback(async () => {
@@ -51,12 +51,23 @@ export const PinScreen = ({
 
   useEffect(() => {
     if (mode === "set") setStep("enter");
-    
+
     // Tự động gọi sinh trắc học nếu đang ở chế độ verify và đã bật, và không bị disable
-    if (mode === "verify" && isBiometricEnabled && isBiometricSupported && !disableAutoBiometric) {
+    if (
+      mode === "verify" &&
+      isBiometricEnabled &&
+      isBiometricSupported &&
+      !disableAutoBiometric
+    ) {
       handleBiometric();
     }
-  }, [mode, isBiometricEnabled, isBiometricSupported, disableAutoBiometric, handleBiometric]);
+  }, [
+    mode,
+    isBiometricEnabled,
+    isBiometricSupported,
+    disableAutoBiometric,
+    handleBiometric,
+  ]);
 
   const handlePress = async (num: string) => {
     if (pin.length >= 4) return;
@@ -115,8 +126,17 @@ export const PinScreen = ({
     <View style={[styles.container, { backgroundColor: background }]}>
       <View style={styles.header}>
         <Ionicons name="lock-closed" size={48} color="#10B981" />
-        <Text style={[styles.title, { color: isLight ? textColor : '#FFFFFF' }]}>{getTitle()}</Text>
-        <Text style={[styles.subtitle, { color: isLight ? subTextColor : 'rgba(255,255,255,0.6)' }]}>
+        <Text
+          style={[styles.title, { color: isLight ? textColor : "#FFFFFF" }]}
+        >
+          {getTitle()}
+        </Text>
+        <Text
+          style={[
+            styles.subtitle,
+            { color: isLight ? subTextColor : "rgba(255,255,255,0.6)" },
+          ]}
+        >
           {error
             ? "Mã PIN không đúng, vui lòng thử lại"
             : "Bảo mật dữ liệu của bạn"}
@@ -131,7 +151,11 @@ export const PinScreen = ({
               styles.dot,
               {
                 backgroundColor:
-                  pin.length >= i ? "#10B981" : isLight ? "rgba(0,0,0,0.1)" : "rgba(255,255,255,0.2)",
+                  pin.length >= i
+                    ? "#10B981"
+                    : isLight
+                      ? "rgba(0,0,0,0.1)"
+                      : "rgba(255,255,255,0.2)",
               },
               error && { backgroundColor: "#EF4444" },
             ]}
@@ -143,18 +167,18 @@ export const PinScreen = ({
         {[1, 2, 3, 4, 5, 6, 7, 8, 9, "biometric", 0, "delete"].map(
           (item, index) => {
             if (item === "biometric") {
-              if (mode === "verify" && isBiometricSupported && isBiometricEnabled) {
+              if (
+                mode === "verify" &&
+                isBiometricSupported &&
+                isBiometricEnabled
+              ) {
                 return (
                   <TouchableOpacity
                     key={index}
                     style={styles.key}
                     onPress={handleBiometric}
                   >
-                    <Ionicons
-                      name="finger-print"
-                      size={32}
-                      color="#10B981"
-                    />
+                    <Ionicons name="finger-print" size={32} color="#10B981" />
                   </TouchableOpacity>
                 );
               }
@@ -170,7 +194,7 @@ export const PinScreen = ({
                   <Ionicons
                     name="backspace-outline"
                     size={28}
-                    color={isLight ? textColor : '#FFFFFF'}
+                    color={isLight ? textColor : "#FFFFFF"}
                   />
                 </TouchableOpacity>
               );
@@ -181,7 +205,14 @@ export const PinScreen = ({
                 style={styles.key}
                 onPress={() => handlePress(item.toString())}
               >
-                <Text style={[styles.keyText, { color: isLight ? textColor : '#FFFFFF' }]}>{item}</Text>
+                <Text
+                  style={[
+                    styles.keyText,
+                    { color: isLight ? textColor : "#FFFFFF" },
+                  ]}
+                >
+                  {item}
+                </Text>
               </TouchableOpacity>
             );
           },
@@ -190,7 +221,11 @@ export const PinScreen = ({
 
       {onCancel && (
         <TouchableOpacity style={styles.cancelButton} onPress={onCancel}>
-          <Text style={{ color: isLight ? subTextColor : 'rgba(255,255,255,0.5)' }}>Hủy bỏ</Text>
+          <Text
+            style={{ color: isLight ? subTextColor : "rgba(255,255,255,0.5)" }}
+          >
+            Hủy bỏ
+          </Text>
         </TouchableOpacity>
       )}
     </View>

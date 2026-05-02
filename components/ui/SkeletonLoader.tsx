@@ -31,7 +31,7 @@ export function SkeletonLoader({
         }),
       ]),
     ).start();
-  }, []);
+  }, [opacity]);
 
   return (
     <Animated.View

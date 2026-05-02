@@ -1,21 +1,28 @@
-import { create } from 'zustand';
-import { Transaction, TransactionType } from '../types';
-import { getDb } from '../db/client';
-import * as Crypto from 'expo-crypto';
-import { useAccountStore } from './useAccountStore';
-import { SyncService } from '../services/SyncService';
-import { AchievementService } from '../services/AchievementService';
-import { updateWidgets } from '@/utils/widget-sync';
+import { updateWidgets } from "@/utils/widget-sync";
+import * as Crypto from "expo-crypto";
+import { create } from "zustand";
+import { getDb } from "../db/client";
+import { AchievementService } from "../services/AchievementService";
+import { SyncService } from "../services/SyncService";
+import { Transaction, TransactionType } from "../types";
+import { useAccountStore } from "./useAccountStore";
 
 interface TransactionState {
   transactions: Transaction[];
   isLoading: boolean;
   fetchTransactions: (month?: string) => Promise<void>;
-  addTransaction: (transaction: Omit<Transaction, 'id' | 'createdAt' | 'updatedAt'>) => Promise<void>;
-  updateTransaction: (id: string, transaction: Omit<Transaction, 'id' | 'createdAt' | 'updatedAt'>) => Promise<void>;
+  addTransaction: (
+    transaction: Omit<Transaction, "id" | "createdAt" | "updatedAt">,
+  ) => Promise<void>;
+  updateTransaction: (
+    id: string,
+    transaction: Omit<Transaction, "id" | "createdAt" | "updatedAt">,
+  ) => Promise<void>;
   deleteTransaction: (id: string) => Promise<void>;
   fetchTransactionById: (id: string) => Promise<Transaction | null>;
-  getMonthlyStats: (month: string) => Promise<{ income: number; expense: number }>;
+  getMonthlyStats: (
+    month: string,
+  ) => Promise<{ income: number; expense: number }>;
 }
 
 export const useTransactionStore = create<TransactionState>((set, get) => ({
@@ -26,18 +33,18 @@ export const useTransactionStore = create<TransactionState>((set, get) => ({
     set({ isLoading: true });
     try {
       const db = await getDb();
-      let query = 'SELECT * FROM transactions WHERE is_deleted = 0';
+      let query = "SELECT * FROM transactions WHERE is_deleted = 0";
       let params: any[] = [];
-      
+
       if (month) {
         query += " AND strftime('%Y-%m', date) = ?";
         params.push(month);
       }
-      
-      query += ' ORDER BY date DESC, created_at DESC';
-      
+
+      query += " ORDER BY date DESC, created_at DESC";
+
       const result = await db.getAllAsync(query, params);
-      
+
       const formatted: Transaction[] = result.map((row: any) => ({
         id: row.id,
         type: row.type as TransactionType,
@@ -55,7 +62,7 @@ export const useTransactionStore = create<TransactionState>((set, get) => ({
 
       set({ transactions: formatted });
     } catch (error) {
-      console.error('Failed to fetch transactions:', error);
+      console.error("Failed to fetch transactions:", error);
     } finally {
       set({ isLoading: false });
     }
@@ -66,43 +73,70 @@ export const useTransactionStore = create<TransactionState>((set, get) => ({
       const db = await getDb();
       const id = Crypto.randomUUID();
       const now = new Date().toISOString();
-      
+
       await db.withTransactionAsync(async () => {
         // 1. Insert transaction
         await db.runAsync(
           `INSERT INTO transactions (id, type, amount, account_id, to_account_id, category_id, note, date, wallet_id, created_by, created_at, updated_at) 
            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-          [id, data.type, data.amount, data.accountId, data.toAccountId || null, data.categoryId || null, data.note, data.date, data.walletId || null, data.createdBy || null, now, now]
+          [
+            id,
+            data.type,
+            data.amount,
+            data.accountId,
+            data.toAccountId || null,
+            data.categoryId || null,
+            data.note,
+            data.date,
+            data.walletId || null,
+            data.createdBy || null,
+            now,
+            now,
+          ],
         );
 
         // 2. Update account balance and updated_at (to trigger sync)
         const nowAt = new Date().toISOString();
-        if (data.type === 'income') {
-          await db.runAsync('UPDATE accounts SET current_balance = current_balance + ?, updated_at = ? WHERE id = ?', [data.amount, nowAt, data.accountId]);
-        } else if (data.type === 'expense') {
-          await db.runAsync('UPDATE accounts SET current_balance = current_balance - ?, updated_at = ? WHERE id = ?', [data.amount, nowAt, data.accountId]);
-        } else if (data.type === 'transfer' && data.toAccountId) {
-          await db.runAsync('UPDATE accounts SET current_balance = current_balance - ?, updated_at = ? WHERE id = ?', [data.amount, nowAt, data.accountId]);
-          await db.runAsync('UPDATE accounts SET current_balance = current_balance + ?, updated_at = ? WHERE id = ?', [data.amount, nowAt, data.toAccountId]);
+        if (data.type === "income") {
+          await db.runAsync(
+            "UPDATE accounts SET current_balance = current_balance + ?, updated_at = ? WHERE id = ?",
+            [data.amount, nowAt, data.accountId],
+          );
+        } else if (data.type === "expense") {
+          await db.runAsync(
+            "UPDATE accounts SET current_balance = current_balance - ?, updated_at = ? WHERE id = ?",
+            [data.amount, nowAt, data.accountId],
+          );
+        } else if (data.type === "transfer" && data.toAccountId) {
+          await db.runAsync(
+            "UPDATE accounts SET current_balance = current_balance - ?, updated_at = ? WHERE id = ?",
+            [data.amount, nowAt, data.accountId],
+          );
+          await db.runAsync(
+            "UPDATE accounts SET current_balance = current_balance + ?, updated_at = ? WHERE id = ?",
+            [data.amount, nowAt, data.toAccountId],
+          );
         }
       });
-      
+
       // Refresh current view (filtered by month)
       const month = data.date.substring(0, 7);
       await get().fetchTransactions(month);
       await useAccountStore.getState().fetchAccounts();
-      
+
       // Trigger background sync
       SyncService.sync().catch(console.error);
 
       // Update Achievements & XP
-      AchievementService.updateProgress('count_transactions', 1).catch(console.error);
+      AchievementService.updateProgress("count_transactions", 1).catch(
+        console.error,
+      );
       AchievementService.addExperience(10).catch(console.error);
-      
+
       // Update Widgets
       updateWidgets().catch(console.error);
     } catch (error) {
-      console.error('Failed to add transaction:', error);
+      console.error("Failed to add transaction:", error);
       throw error;
     }
   },
@@ -110,38 +144,78 @@ export const useTransactionStore = create<TransactionState>((set, get) => ({
   updateTransaction: async (id, data) => {
     try {
       const db = await getDb();
-      const oldTransaction = await db.getFirstAsync<any>('SELECT * FROM transactions WHERE id = ?', [id]);
-      if (!oldTransaction) throw new Error('Transaction not found');
+      const oldTransaction = await db.getFirstAsync<any>(
+        "SELECT * FROM transactions WHERE id = ?",
+        [id],
+      );
+      if (!oldTransaction) throw new Error("Transaction not found");
 
       const now = new Date().toISOString();
 
       await db.withTransactionAsync(async () => {
         // 1. Revert OLD balance
         const nowAt = new Date().toISOString();
-        if (oldTransaction.type === 'income') {
-          await db.runAsync('UPDATE accounts SET current_balance = current_balance - ?, updated_at = ? WHERE id = ?', [oldTransaction.amount, nowAt, oldTransaction.account_id]);
-        } else if (oldTransaction.type === 'expense') {
-          await db.runAsync('UPDATE accounts SET current_balance = current_balance + ?, updated_at = ? WHERE id = ?', [oldTransaction.amount, nowAt, oldTransaction.account_id]);
-        } else if (oldTransaction.type === 'transfer' && oldTransaction.to_account_id) {
-          await db.runAsync('UPDATE accounts SET current_balance = current_balance + ?, updated_at = ? WHERE id = ?', [oldTransaction.amount, nowAt, oldTransaction.account_id]);
-          await db.runAsync('UPDATE accounts SET current_balance = current_balance - ?, updated_at = ? WHERE id = ?', [oldTransaction.amount, nowAt, oldTransaction.to_account_id]);
+        if (oldTransaction.type === "income") {
+          await db.runAsync(
+            "UPDATE accounts SET current_balance = current_balance - ?, updated_at = ? WHERE id = ?",
+            [oldTransaction.amount, nowAt, oldTransaction.account_id],
+          );
+        } else if (oldTransaction.type === "expense") {
+          await db.runAsync(
+            "UPDATE accounts SET current_balance = current_balance + ?, updated_at = ? WHERE id = ?",
+            [oldTransaction.amount, nowAt, oldTransaction.account_id],
+          );
+        } else if (
+          oldTransaction.type === "transfer" &&
+          oldTransaction.to_account_id
+        ) {
+          await db.runAsync(
+            "UPDATE accounts SET current_balance = current_balance + ?, updated_at = ? WHERE id = ?",
+            [oldTransaction.amount, nowAt, oldTransaction.account_id],
+          );
+          await db.runAsync(
+            "UPDATE accounts SET current_balance = current_balance - ?, updated_at = ? WHERE id = ?",
+            [oldTransaction.amount, nowAt, oldTransaction.to_account_id],
+          );
         }
 
         // 2. Update transaction record
         await db.runAsync(
           `UPDATE transactions SET type = ?, amount = ?, account_id = ?, to_account_id = ?, category_id = ?, note = ?, date = ?, updated_at = ?
            WHERE id = ?`,
-          [data.type, data.amount, data.accountId, data.toAccountId || null, data.categoryId || null, data.note, data.date, now, id]
+          [
+            data.type,
+            data.amount,
+            data.accountId,
+            data.toAccountId || null,
+            data.categoryId || null,
+            data.note,
+            data.date,
+            now,
+            id,
+          ],
         );
 
         // 3. Apply NEW balance
-        if (data.type === 'income') {
-          await db.runAsync('UPDATE accounts SET current_balance = current_balance + ?, updated_at = ? WHERE id = ?', [data.amount, nowAt, data.accountId]);
-        } else if (data.type === 'expense') {
-          await db.runAsync('UPDATE accounts SET current_balance = current_balance - ?, updated_at = ? WHERE id = ?', [data.amount, nowAt, data.accountId]);
-        } else if (data.type === 'transfer' && data.toAccountId) {
-          await db.runAsync('UPDATE accounts SET current_balance = current_balance - ?, updated_at = ? WHERE id = ?', [data.amount, nowAt, data.accountId]);
-          await db.runAsync('UPDATE accounts SET current_balance = current_balance + ?, updated_at = ? WHERE id = ?', [data.amount, nowAt, data.toAccountId]);
+        if (data.type === "income") {
+          await db.runAsync(
+            "UPDATE accounts SET current_balance = current_balance + ?, updated_at = ? WHERE id = ?",
+            [data.amount, nowAt, data.accountId],
+          );
+        } else if (data.type === "expense") {
+          await db.runAsync(
+            "UPDATE accounts SET current_balance = current_balance - ?, updated_at = ? WHERE id = ?",
+            [data.amount, nowAt, data.accountId],
+          );
+        } else if (data.type === "transfer" && data.toAccountId) {
+          await db.runAsync(
+            "UPDATE accounts SET current_balance = current_balance - ?, updated_at = ? WHERE id = ?",
+            [data.amount, nowAt, data.accountId],
+          );
+          await db.runAsync(
+            "UPDATE accounts SET current_balance = current_balance + ?, updated_at = ? WHERE id = ?",
+            [data.amount, nowAt, data.toAccountId],
+          );
         }
       });
 
@@ -151,7 +225,7 @@ export const useTransactionStore = create<TransactionState>((set, get) => ({
       SyncService.sync().catch(console.error);
       updateWidgets().catch(console.error);
     } catch (error) {
-      console.error('Failed to update transaction:', error);
+      console.error("Failed to update transaction:", error);
       throw error;
     }
   },
@@ -159,36 +233,57 @@ export const useTransactionStore = create<TransactionState>((set, get) => ({
   deleteTransaction: async (id) => {
     try {
       const db = await getDb();
-      
+
       // Get transaction details first to revert balance
-      const transaction = await db.getFirstAsync<any>('SELECT * FROM transactions WHERE id = ?', [id]);
+      const transaction = await db.getFirstAsync<any>(
+        "SELECT * FROM transactions WHERE id = ?",
+        [id],
+      );
       if (!transaction) return;
 
       await db.withTransactionAsync(async () => {
         // 1. Soft Delete transaction
-        await db.runAsync('UPDATE transactions SET is_deleted = 1, updated_at = ? WHERE id = ?', [new Date().toISOString(), id]);
+        await db.runAsync(
+          "UPDATE transactions SET is_deleted = 1, updated_at = ? WHERE id = ?",
+          [new Date().toISOString(), id],
+        );
 
         // 2. Revert balance
         const nowAt = new Date().toISOString();
-        if (transaction.type === 'income') {
-          await db.runAsync('UPDATE accounts SET current_balance = current_balance - ?, updated_at = ? WHERE id = ?', [transaction.amount, nowAt, transaction.account_id]);
-        } else if (transaction.type === 'expense') {
-          await db.runAsync('UPDATE accounts SET current_balance = current_balance + ?, updated_at = ? WHERE id = ?', [transaction.amount, nowAt, transaction.account_id]);
-        } else if (transaction.type === 'transfer' && transaction.to_account_id) {
-          await db.runAsync('UPDATE accounts SET current_balance = current_balance + ?, updated_at = ? WHERE id = ?', [transaction.amount, nowAt, transaction.account_id]);
-          await db.runAsync('UPDATE accounts SET current_balance = current_balance - ?, updated_at = ? WHERE id = ?', [transaction.amount, nowAt, transaction.to_account_id]);
+        if (transaction.type === "income") {
+          await db.runAsync(
+            "UPDATE accounts SET current_balance = current_balance - ?, updated_at = ? WHERE id = ?",
+            [transaction.amount, nowAt, transaction.account_id],
+          );
+        } else if (transaction.type === "expense") {
+          await db.runAsync(
+            "UPDATE accounts SET current_balance = current_balance + ?, updated_at = ? WHERE id = ?",
+            [transaction.amount, nowAt, transaction.account_id],
+          );
+        } else if (
+          transaction.type === "transfer" &&
+          transaction.to_account_id
+        ) {
+          await db.runAsync(
+            "UPDATE accounts SET current_balance = current_balance + ?, updated_at = ? WHERE id = ?",
+            [transaction.amount, nowAt, transaction.account_id],
+          );
+          await db.runAsync(
+            "UPDATE accounts SET current_balance = current_balance - ?, updated_at = ? WHERE id = ?",
+            [transaction.amount, nowAt, transaction.to_account_id],
+          );
         }
       });
 
       const month = transaction.date.substring(0, 7);
       await get().fetchTransactions(month);
       await useAccountStore.getState().fetchAccounts();
-      
+
       // Trigger background sync
       SyncService.sync().catch(console.error);
       updateWidgets().catch(console.error);
     } catch (error) {
-      console.error('Failed to delete transaction:', error);
+      console.error("Failed to delete transaction:", error);
       throw error;
     }
   },
@@ -196,7 +291,10 @@ export const useTransactionStore = create<TransactionState>((set, get) => ({
   fetchTransactionById: async (id) => {
     try {
       const db = await getDb();
-      const row = await db.getFirstAsync<any>('SELECT * FROM transactions WHERE id = ?', [id]);
+      const row = await db.getFirstAsync<any>(
+        "SELECT * FROM transactions WHERE id = ?",
+        [id],
+      );
       if (!row) return null;
 
       return {
@@ -214,27 +312,27 @@ export const useTransactionStore = create<TransactionState>((set, get) => ({
         updatedAt: row.updated_at,
       };
     } catch (error) {
-      console.error('Failed to fetch transaction by id:', error);
+      console.error("Failed to fetch transaction by id:", error);
       return null;
     }
   },
-  
+
   getMonthlyStats: async (month) => {
     try {
       const db = await getDb();
       const result = await db.getAllAsync<any>(
         "SELECT type, SUM(amount) as total FROM transactions WHERE is_deleted = 0 AND strftime('%Y-%m', date) = ? GROUP BY type",
-        [month]
+        [month],
       );
-      
+
       const stats = { income: 0, expense: 0 };
       result.forEach((row: any) => {
-        if (row.type === 'income') stats.income = row.total;
-        if (row.type === 'expense') stats.expense = row.total;
+        if (row.type === "income") stats.income = row.total;
+        if (row.type === "expense") stats.expense = row.total;
       });
       return stats;
     } catch (error) {
-      console.error('Failed to get monthly stats:', error);
+      console.error("Failed to get monthly stats:", error);
       return { income: 0, expense: 0 };
     }
   },

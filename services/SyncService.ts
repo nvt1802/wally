@@ -1,8 +1,8 @@
 import { getDb } from "@/db/client";
 import { auth, db } from "@/lib/firebase";
-import AsyncStorage from "@react-native-async-storage/async-storage";
-import i18next from "i18next";
+import i18n from "@/lib/i18n";
 import { useToastStore } from "@/store/useToastStore";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import {
   collection,
   doc,
@@ -11,8 +11,8 @@ import {
   where,
   writeBatch,
 } from "firebase/firestore";
-import { WalletService } from "./WalletService";
 import { DeviceService } from "./DeviceService";
+import { WalletService } from "./WalletService";
 
 const SYNC_KEY = "@last_sync_time";
 
@@ -26,7 +26,7 @@ export class SyncService {
       const lastSyncTime =
         (await AsyncStorage.getItem(SYNC_KEY)) || "1970-01-01T00:00:00.000Z";
       const currentSyncTime = new Date().toISOString();
-      
+
       // Register this device
       await DeviceService.registerCurrentDevice();
 
@@ -42,11 +42,16 @@ export class SyncService {
           await this.pullChanges(walletId, lastSyncTime);
         } catch (error: any) {
           console.warn(`Failed to sync shared wallet ${walletId}:`, error);
-          
+
           // If permission is denied, it means the user was likely removed from the wallet.
           // Clean up the local link.
-          if (error.code === 'permission-denied' || error.message?.includes('permissions')) {
-            console.log(`Permission denied for wallet ${walletId}. Removing local link.`);
+          if (
+            error.code === "permission-denied" ||
+            error.message?.includes("permissions")
+          ) {
+            console.log(
+              `Permission denied for wallet ${walletId}. Removing local link.`,
+            );
             await this.cleanupInaccessibleWallet(walletId);
           }
         }
@@ -55,9 +60,11 @@ export class SyncService {
       // 3. Update last sync time
       await AsyncStorage.setItem(SYNC_KEY, currentSyncTime);
       console.log("Sync completed successfully");
-      
+
       // Hiển thị toast thông báo
-      useToastStore.getState().showToast(i18next.t("settings.success_sync"), "success");
+      useToastStore
+        .getState()
+        .showToast(i18n.t("settings.success_sync"), "success");
     } catch (error) {
       console.error("Sync failed:", error);
     }
@@ -65,18 +72,19 @@ export class SyncService {
 
   private static async cleanupInaccessibleWallet(walletId: string) {
     try {
-      const localDb = await getDb();
       const user = auth.currentUser;
       if (!user) return;
 
       // 1. Remove from local SQLite (optional but good for consistency if we track it there)
       // Actually, accessible_wallets is only in Firestore, so we just need to remove it from Firestore
       // BUT WAIT, the user sees it in the UI because useWalletStore fetches it from Firestore.
-      
+
       // So we need to delete the document in users/${user.uid}/accessible_wallets/${walletId}
       const { deleteDoc } = await import("firebase/firestore");
-      await deleteDoc(doc(db, `users/${user.uid}/accessible_wallets`, walletId));
-      
+      await deleteDoc(
+        doc(db, `users/${user.uid}/accessible_wallets`, walletId),
+      );
+
       console.log(`Successfully cleaned up inaccessible wallet: ${walletId}`);
     } catch (error) {
       console.error(`Failed to cleanup wallet ${walletId}:`, error);
@@ -88,7 +96,14 @@ export class SyncService {
     const batch = writeBatch(db);
     let hasChanges = false;
 
-    const tables = ["categories", "accounts", "transactions", "budgets", "achievements", "user_progress"];
+    const tables = [
+      "categories",
+      "accounts",
+      "transactions",
+      "budgets",
+      "achievements",
+      "user_progress",
+    ];
 
     for (const table of tables) {
       // Get records that were updated after they were last synced, or never synced
@@ -125,12 +140,21 @@ export class SyncService {
 
   private static async pullChanges(uid: string, lastSyncTime: string) {
     const localDb = await getDb();
-    const tables = ["categories", "accounts", "transactions", "budgets", "achievements", "user_progress"];
+    const tables = [
+      "categories",
+      "accounts",
+      "transactions",
+      "budgets",
+      "achievements",
+      "user_progress",
+    ];
     let hasChanges = false;
 
     for (const table of tables) {
       // 1. Get valid columns for this table from SQLite
-      const tableInfo = await localDb.getAllAsync<any>(`PRAGMA table_info(${table})`);
+      const tableInfo = await localDb.getAllAsync<any>(
+        `PRAGMA table_info(${table})`,
+      );
       const validColumns = new Set(tableInfo.map((info) => info.name));
 
       const q = query(

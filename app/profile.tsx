@@ -1,18 +1,13 @@
-import { GlassCard } from "@/components/ui/GlassCard";
 import { Dialog } from "@/components/ui/Dialog";
+import { GlassCard } from "@/components/ui/GlassCard";
 import { clearDb } from "@/db/client";
 import { seedData } from "@/db/seeds";
 import { auth } from "@/lib/firebase";
-import {
-  Achievement,
-  AchievementService,
-  UserProgress,
-} from "@/services/AchievementService";
+import { DeviceInfo, DeviceService } from "@/services/DeviceService";
 import { SyncService } from "@/services/SyncService";
-import { DeviceService, DeviceInfo } from "@/services/DeviceService";
 import { useAuthStore } from "@/store/useAuthStore";
-import { useSettingsStore } from "@/store/useSettingsStore";
 import { useSecurityStore } from "@/store/useSecurityStore";
+import { useSettingsStore } from "@/store/useSettingsStore";
 import { getAppBackground, useThemeColors } from "@/utils/theme";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import Constants, { ExecutionEnvironment } from "expo-constants";
@@ -20,24 +15,23 @@ import * as Device from "expo-device";
 import { LinearGradient } from "expo-linear-gradient";
 import { Stack, useRouter } from "expo-router";
 import {
+  Award,
   ChevronLeft,
   ChevronRight,
   Cloud,
+  Edit3,
   LogOut,
-  RefreshCw,
-  Smartphone,
-  Trophy,
-  Target,
-  Award,
   PieChart,
   PlusCircle,
-  Edit3,
+  RefreshCw,
+  Smartphone,
+  Target,
+  Trophy,
 } from "lucide-react-native";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   Animated,
-  Alert,
   Image,
   ImageBackground,
   ScrollView,
@@ -54,8 +48,13 @@ export default function ProfileScreen() {
   const { t, i18n } = useTranslation();
   const { logout } = useAuthStore();
   const { appTheme } = useSettingsStore();
-  const { text: textColor, subText: subTextColor, isLight, primary, secondary } =
-    useThemeColors();
+  const {
+    text: textColor,
+    subText: subTextColor,
+    isLight,
+    primary,
+    secondary,
+  } = useThemeColors();
 
   const [isSyncing, setIsSyncing] = useState(false);
   const [lastSync, setLastSync] = useState<string | null>(null);
@@ -76,7 +75,8 @@ export default function ProfileScreen() {
     const { resetSecurity } = useSecurityStore.getState();
     try {
       if (Constants.executionEnvironment !== ExecutionEnvironment.StoreClient) {
-        const { GoogleSignin } = await import("@react-native-google-signin/google-signin");
+        const { GoogleSignin } =
+          await import("@react-native-google-signin/google-signin");
         await GoogleSignin.signOut();
       }
       await SyncService.sync(); // Push final changes before clearing
@@ -116,7 +116,7 @@ export default function ProfileScreen() {
       return;
     }
     loadData();
-  }, [user, loadData]);
+  }, [user, loadData, router]);
 
   const startRotation = () => {
     rotation.setValue(0);
@@ -198,21 +198,31 @@ export default function ProfileScreen() {
                     ]}
                   >
                     <Text style={styles.avatarInitial}>
-                      {(user?.displayName || user?.email || "?")[0].toUpperCase()}
+                      {(user?.displayName ||
+                        user?.email ||
+                        "?")[0].toUpperCase()}
                     </Text>
                   </View>
                 )}
               </LinearGradient>
-              <View style={[styles.levelFloating, { backgroundColor: primary }]}>
+              <View
+                style={[styles.levelFloating, { backgroundColor: primary }]}
+              >
                 <Text style={styles.levelText}>{progress?.level || 1}</Text>
               </View>
             </View>
 
             <View style={styles.identityInfo}>
-              <Text style={[styles.profileName, { color: textColor }]} numberOfLines={1}>
+              <Text
+                style={[styles.profileName, { color: textColor }]}
+                numberOfLines={1}
+              >
                 {user?.displayName || user?.email?.split("@")[0]}
               </Text>
-              <Text style={[styles.profileEmail, { color: subTextColor }]} numberOfLines={1}>
+              <Text
+                style={[styles.profileEmail, { color: subTextColor }]}
+                numberOfLines={1}
+              >
                 {user?.email}
               </Text>
             </View>
@@ -277,14 +287,21 @@ export default function ProfileScreen() {
             </View>
             <View style={{ flex: 1, marginLeft: 16 }}>
               <Text style={{ color: textColor }} className="text-lg font-black">
-                {(isSyncing
-                  ? t("profile.syncing")
-                  : t("profile.cloud_connected")) as string}
+                {
+                  (isSyncing
+                    ? t("profile.syncing")
+                    : t("profile.cloud_connected")) as string
+                }
               </Text>
-              <Text style={{ color: subTextColor }} className="text-[11px] font-medium">
-                {(lastSync
-                  ? t("profile.last_sync", { time: lastSync })
-                  : t("profile.never_synced")) as string}
+              <Text
+                style={{ color: subTextColor }}
+                className="text-[11px] font-medium"
+              >
+                {
+                  (lastSync
+                    ? t("profile.last_sync", { time: lastSync })
+                    : t("profile.never_synced")) as string
+                }
               </Text>
             </View>
             <TouchableOpacity
@@ -303,10 +320,17 @@ export default function ProfileScreen() {
           <View className="gap-4">
             {devices.map((device) => (
               <View key={device.id} style={styles.deviceRow}>
-                <Smartphone size={16} color={device.isCurrent ? primary : subTextColor} />
+                <Smartphone
+                  size={16}
+                  color={device.isCurrent ? primary : subTextColor}
+                />
                 <View className="flex-1 ml-3">
-                  <Text style={{ color: textColor }} className="text-xs font-bold">
-                    {device.name} {device.isCurrent && `(${t("profile.this_device")})`}
+                  <Text
+                    style={{ color: textColor }}
+                    className="text-xs font-bold"
+                  >
+                    {device.name}{" "}
+                    {device.isCurrent && `(${t("profile.this_device")})`}
                   </Text>
                   <Text style={{ color: subTextColor }} className="text-[10px]">
                     {device.model} • {device.os}
@@ -314,20 +338,27 @@ export default function ProfileScreen() {
                 </View>
                 {device.isCurrent && (
                   <View style={styles.activePill}>
-                    <Text style={styles.activePillText}>{t("profile.online")}</Text>
+                    <Text style={styles.activePillText}>
+                      {t("profile.online")}
+                    </Text>
                   </View>
                 )}
               </View>
             ))}
-            
+
             {devices.length === 0 && (
               <View style={styles.deviceRow}>
                 <Smartphone size={16} color={subTextColor} />
-                <Text style={{ color: textColor }} className="text-xs font-bold ml-2 flex-1">
+                <Text
+                  style={{ color: textColor }}
+                  className="text-xs font-bold ml-2 flex-1"
+                >
                   {Device.deviceName || t("profile.this_device")}
                 </Text>
                 <View style={styles.activePill}>
-                  <Text style={styles.activePillText}>{t("profile.online")}</Text>
+                  <Text style={styles.activePillText}>
+                    {t("profile.online")}
+                  </Text>
                 </View>
               </View>
             )}
@@ -409,35 +440,62 @@ export default function ProfileScreen() {
           <View style={styles.xpInfoList}>
             {[
               { label: t("profile.xp_target"), xp: "+100 XP", icon: "Target" },
-              { label: t("profile.xp_badge"), xp: "50 - 1000 XP", icon: "Award" },
-              { label: t("profile.xp_savings"), xp: "+50 XP", icon: "PieChart" },
-              { label: t("profile.xp_account"), xp: "+30 XP", icon: "PlusCircle" },
-              { label: t("profile.xp_transaction"), xp: "+10 XP", icon: "Edit3" },
+              {
+                label: t("profile.xp_badge"),
+                xp: "50 - 1000 XP",
+                icon: "Award",
+              },
+              {
+                label: t("profile.xp_savings"),
+                xp: "+50 XP",
+                icon: "PieChart",
+              },
+              {
+                label: t("profile.xp_account"),
+                xp: "+30 XP",
+                icon: "PlusCircle",
+              },
+              {
+                label: t("profile.xp_transaction"),
+                xp: "+10 XP",
+                icon: "Edit3",
+              },
             ].map((item, index) => (
               <View key={index} style={styles.xpItem}>
                 <View
                   style={[
                     styles.xpIconBox,
-                    { backgroundColor: isLight ? "rgba(0,0,0,0.05)" : "rgba(255,255,255,0.05)" },
+                    {
+                      backgroundColor: isLight
+                        ? "rgba(0,0,0,0.05)"
+                        : "rgba(255,255,255,0.05)",
+                    },
                   ]}
                 >
-                  {item.icon === "Target" && <Target size={16} color={primary} />}
+                  {item.icon === "Target" && (
+                    <Target size={16} color={primary} />
+                  )}
                   {item.icon === "Award" && <Award size={16} color={primary} />}
-                  {item.icon === "PieChart" && <PieChart size={16} color={primary} />}
-                  {item.icon === "PlusCircle" && <PlusCircle size={16} color={primary} />}
+                  {item.icon === "PieChart" && (
+                    <PieChart size={16} color={primary} />
+                  )}
+                  {item.icon === "PlusCircle" && (
+                    <PlusCircle size={16} color={primary} />
+                  )}
                   {item.icon === "Edit3" && <Edit3 size={16} color={primary} />}
                 </View>
-                <Text style={[styles.xpLabel, { color: textColor }]}>{item.label}</Text>
-                <Text style={[styles.xpValue, { color: primary }]}>{item.xp}</Text>
+                <Text style={[styles.xpLabel, { color: textColor }]}>
+                  {item.label}
+                </Text>
+                <Text style={[styles.xpValue, { color: primary }]}>
+                  {item.xp}
+                </Text>
               </View>
             ))}
           </View>
         </GlassCard>
         {/* Account Actions */}
-        <TouchableOpacity
-          style={styles.logoutBtn}
-          onPress={handleLogout}
-        >
+        <TouchableOpacity style={styles.logoutBtn} onPress={handleLogout}>
           <LogOut size={20} color="#EF4444" />
           <Text style={styles.logoutText}>{t("profile.logout")}</Text>
         </TouchableOpacity>
@@ -447,7 +505,10 @@ export default function ProfileScreen() {
           onClose={() => setIsLogoutDialogVisible(false)}
           onConfirm={confirmLogout}
           title={t("settings.logout_confirm_title", "Đăng xuất")}
-          description={t("settings.logout_confirm_desc", "Bạn có chắc chắn muốn đăng xuất? Dữ liệu chưa đồng bộ có thể bị mất.")}
+          description={t(
+            "settings.logout_confirm_desc",
+            "Bạn có chắc chắn muốn đăng xuất? Dữ liệu chưa đồng bộ có thể bị mất.",
+          )}
           confirmLabel={t("auth.logout", "Đăng xuất")}
           isDanger={true}
           icon={LogOut}
@@ -482,7 +543,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     marginBottom: 20,
   },
-  avatarContainer: { 
+  avatarContainer: {
     position: "relative",
     width: 80,
     height: 80,

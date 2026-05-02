@@ -1,5 +1,9 @@
-import { create } from 'zustand';
-import { Achievement, AchievementService, UserProgress } from '../services/AchievementService';
+import { create } from "zustand";
+import {
+  Achievement,
+  AchievementService,
+  UserProgress,
+} from "../services/AchievementService";
 
 interface AchievementState {
   progress: UserProgress | null;
@@ -26,7 +30,7 @@ export const useAchievementStore = create<AchievementState>((set) => ({
       ]);
       set({ progress, achievements, isLoading: false });
     } catch (error) {
-      console.error('Failed to fetch achievement data:', error);
+      console.error("Failed to fetch achievement data:", error);
       set({ isLoading: false });
     }
   },

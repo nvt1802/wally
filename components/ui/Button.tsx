@@ -27,7 +27,7 @@ export const Button = ({
   disabled,
   className,
 }: ButtonProps) => {
-  const { primary, text: textColor, surface, isLight } = useThemeColors();
+  const { primary, text: textColor, isLight } = useThemeColors();
 
   const handlePress = () => {
     Haptics.selectionAsync();

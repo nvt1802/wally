@@ -1,21 +1,10 @@
 import { GlassCard } from "@/components/ui/GlassCard";
-import {
-  AchievementService,
-  UserProgress,
-} from "@/services/AchievementService";
 import { useAchievementStore } from "@/store/useAchievementStore";
 import { useThemeColors } from "@/utils/theme";
 import * as Haptics from "expo-haptics";
 import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
-import {
-  ChevronRight,
-  RefreshCw,
-  Smartphone,
-  Star,
-  Trophy,
-  LogIn,
-} from "lucide-react-native";
+import { ChevronRight, LogIn, Star, Trophy } from "lucide-react-native";
 import * as React from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -48,7 +37,13 @@ export const ProfileHeader = ({
 }: ProfileHeaderProps) => {
   const router = useRouter();
   const { t } = useTranslation();
-  const { primary, secondary, text: textColor, subText: subTextColor, isLight } = useThemeColors();
+  const {
+    primary,
+    secondary,
+    text: textColor,
+    subText: subTextColor,
+    isLight,
+  } = useThemeColors();
   const { progress, achievements, fetchData } = useAchievementStore();
   const animatedWidth = React.useRef(new Animated.Value(0)).current;
 
@@ -56,7 +51,7 @@ export const ProfileHeader = ({
     if (user) {
       fetchData();
     }
-  }, [user]);
+  }, [user, fetchData]);
 
   React.useEffect(() => {
     if (progress) {
@@ -74,16 +69,6 @@ export const ProfileHeader = ({
 
   const badgeCount = achievements.filter((a) => a.is_unlocked).length;
 
-  const handleSyncPress = () => {
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    onSync();
-  };
-
-  const handleManagePress = () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
-    router.push("/profile");
-  };
-
   const handleProfilePress = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     router.push("/profile");
@@ -93,7 +78,11 @@ export const ProfileHeader = ({
 
   if (!user) {
     return (
-      <TouchableOpacity style={styles.loginCard} onPress={onLogin} activeOpacity={0.9}>
+      <TouchableOpacity
+        style={styles.loginCard}
+        onPress={onLogin}
+        activeOpacity={0.9}
+      >
         <LinearGradient
           colors={[primary, secondary]}
           start={{ x: 0, y: 0 }}
@@ -105,8 +94,12 @@ export const ProfileHeader = ({
               <LogIn color="#FFF" size={24} />
             </View>
             <View style={styles.loginTextSection}>
-              <Text style={styles.loginTitleText}>{t("settings.login_to_sync", "Đăng nhập ngay")}</Text>
-              <Text style={styles.loginSubText}>{t("settings.sync_desc", "Sao lưu dữ liệu an toàn trên Cloud")}</Text>
+              <Text style={styles.loginTitleText}>
+                {t("settings.login_to_sync", "Đăng nhập ngay")}
+              </Text>
+              <Text style={styles.loginSubText}>
+                {t("settings.sync_desc", "Sao lưu dữ liệu an toàn trên Cloud")}
+              </Text>
             </View>
             <ChevronRight size={24} color="#FFF" />
           </View>
@@ -117,12 +110,12 @@ export const ProfileHeader = ({
 
   return (
     <View style={styles.outerContainer}>
-      <GlassCard 
-        style={styles.mainCard} 
-        intensity={isLight ? 80 : 30} 
+      <GlassCard
+        style={styles.mainCard}
+        intensity={isLight ? 80 : 30}
         borderRadius={32}
       >
-        <TouchableOpacity 
+        <TouchableOpacity
           onPress={handleProfilePress}
           activeOpacity={0.9}
           style={styles.topSection}
@@ -134,39 +127,74 @@ export const ProfileHeader = ({
               style={styles.avatarRing}
             >
               {user.photoURL ? (
-                <Image source={{ uri: user.photoURL }} style={styles.avatarImage} />
+                <Image
+                  source={{ uri: user.photoURL }}
+                  style={styles.avatarImage}
+                />
               ) : (
-                <View style={[styles.avatarPlaceholderInner, { backgroundColor: isLight ? "#F1F5F9" : "#1e1e1e" }]}>
+                <View
+                  style={[
+                    styles.avatarPlaceholderInner,
+                    { backgroundColor: isLight ? "#F1F5F9" : "#1e1e1e" },
+                  ]}
+                >
                   <Text style={styles.avatarInitial}>
                     {(user.displayName || user.email || "?")[0].toUpperCase()}
                   </Text>
                 </View>
               )}
             </LinearGradient>
-            <View style={[styles.levelBadgeFloating, { backgroundColor: primary }]}>
+            <View
+              style={[styles.levelBadgeFloating, { backgroundColor: primary }]}
+            >
               <Text style={styles.levelBadgeText}>{progress?.level || 1}</Text>
             </View>
           </View>
 
           {/* Info Section */}
           <View style={styles.infoSection}>
-            <Text style={[styles.displayName, { color: textColor }]} numberOfLines={1}>
+            <Text
+              style={[styles.displayName, { color: textColor }]}
+              numberOfLines={1}
+            >
               {user.displayName || user.email?.split("@")[0]}
             </Text>
-            
+
             <View style={styles.statsRow}>
-              <View style={[styles.statPill, { backgroundColor: isLight ? "rgba(0,0,0,0.03)" : "rgba(255,255,255,0.06)" }]}>
+              <View
+                style={[
+                  styles.statPill,
+                  {
+                    backgroundColor: isLight
+                      ? "rgba(0,0,0,0.03)"
+                      : "rgba(255,255,255,0.06)",
+                  },
+                ]}
+              >
                 <Trophy size={10} color="#F59E0B" />
-                <Text style={[styles.statPillText, { color: textColor }]}>{badgeCount}</Text>
+                <Text style={[styles.statPillText, { color: textColor }]}>
+                  {badgeCount}
+                </Text>
               </View>
-              
-              <View style={[styles.statPill, { backgroundColor: isLight ? "rgba(0,0,0,0.03)" : "rgba(255,255,255,0.06)" }]}>
+
+              <View
+                style={[
+                  styles.statPill,
+                  {
+                    backgroundColor: isLight
+                      ? "rgba(0,0,0,0.03)"
+                      : "rgba(255,255,255,0.06)",
+                  },
+                ]}
+              >
                 <Star size={10} color={primary} />
-                <Text style={[styles.statPillText, { color: textColor }]}>{progress?.experience || 0} XP</Text>
+                <Text style={[styles.statPillText, { color: textColor }]}>
+                  {progress?.experience || 0} XP
+                </Text>
               </View>
             </View>
           </View>
-          
+
           <ChevronRight size={20} color={subTextColor} />
         </TouchableOpacity>
 
@@ -180,7 +208,16 @@ export const ProfileHeader = ({
               {Math.round(((progress?.experience || 0) / nextLevelXp) * 100)}%
             </Text>
           </View>
-          <View style={[styles.xpTrack, { backgroundColor: isLight ? "rgba(0,0,0,0.05)" : "rgba(255,255,255,0.05)" }]}>
+          <View
+            style={[
+              styles.xpTrack,
+              {
+                backgroundColor: isLight
+                  ? "rgba(0,0,0,0.05)"
+                  : "rgba(255,255,255,0.05)",
+              },
+            ]}
+          >
             <Animated.View
               style={[
                 styles.xpFill,

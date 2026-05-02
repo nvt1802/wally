@@ -1,6 +1,6 @@
-import { create } from 'zustand';
+import { create } from "zustand";
 
-export type ToastType = 'success' | 'error' | 'info';
+export type ToastType = "success" | "error" | "info";
 
 interface ToastState {
   message: string;
@@ -11,10 +11,10 @@ interface ToastState {
 }
 
 export const useToastStore = create<ToastState>((set) => ({
-  message: '',
-  type: 'success',
+  message: "",
+  type: "success",
   isVisible: false,
-  showToast: (message, type = 'success') => {
+  showToast: (message, type = "success") => {
     set({ message, type, isVisible: true });
     setTimeout(() => {
       set({ isVisible: false });

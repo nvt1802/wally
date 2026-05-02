@@ -1,5 +1,14 @@
 import { Dialog } from "@/components/ui/Dialog";
-import { Fingerprint, Info, Languages, RefreshCw, Scan, Sparkles, Users, Zap } from "lucide-react-native";
+import {
+  Fingerprint,
+  Info,
+  Languages,
+  RefreshCw,
+  Scan,
+  Sparkles,
+  Users,
+  Zap,
+} from "lucide-react-native";
 import React from "react";
 import { useTranslation } from "react-i18next";
 import { ScrollView, Text, View } from "react-native";

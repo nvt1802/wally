@@ -16,8 +16,8 @@ import {
   EyeOff,
   TrendingDown,
   TrendingUp,
-  Wallet,
   Users,
+  Wallet,
 } from "lucide-react-native";
 import { useCallback, useEffect, useMemo } from "react";
 import {
@@ -306,11 +306,13 @@ export default function DashboardScreen() {
                         >
                           {acc.name}
                         </Text>
-                        {acc.walletId && acc.ownerId && acc.ownerId !== user?.uid && (
-                          <View className="ml-1">
-                            <Users size={8} color="#60A5FA" />
-                          </View>
-                        )}
+                        {acc.walletId &&
+                          acc.ownerId &&
+                          acc.ownerId !== user?.uid && (
+                            <View className="ml-1">
+                              <Users size={8} color="#60A5FA" />
+                            </View>
+                          )}
                       </View>
                       <Text className={`${textColor} text-[16px] font-black`}>
                         {formatCurrency(acc.currentBalance)}

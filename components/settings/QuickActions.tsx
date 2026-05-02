@@ -1,16 +1,16 @@
-import * as React from "react";
-import { View, Text, TouchableOpacity } from "react-native";
-import { useTranslation } from "react-i18next";
 import { GlassCard } from "@/components/ui/GlassCard";
 import {
+  Bell,
+  Cloud,
   Coins,
   Languages,
-  Cloud,
   Palette,
   PieChart,
-  Bell,
-  RefreshCw
+  RefreshCw,
 } from "lucide-react-native";
+import * as React from "react";
+import { useTranslation } from "react-i18next";
+import { Text, TouchableOpacity, View } from "react-native";
 
 interface QuickTileProps {
   icon: any;
@@ -48,7 +48,7 @@ const QuickTile: React.FC<QuickTileProps> = ({
       <Text
         className={`${textColor} text-[9px] font-bold text-center opacity-80`}
         numberOfLines={2}
-        style={{ height: 24, textAlignVertical: 'center' }}
+        style={{ height: 24, textAlignVertical: "center" }}
       >
         {title}
       </Text>
@@ -94,7 +94,13 @@ export const QuickActions = ({
       />
       <QuickTile
         icon={isCloudActionSync ? RefreshCw : Cloud}
-        title={isCloudActionSync ? (isSyncing ? t("common.syncing", "Đang đồng bộ...") : t("common.sync", "Đồng bộ")) : t("settings.quick_backup")}
+        title={
+          isCloudActionSync
+            ? isSyncing
+              ? t("common.syncing", "Đang đồng bộ...")
+              : t("common.sync", "Đồng bộ")
+            : t("settings.quick_backup")
+        }
         color="#10B981"
         onPress={() => onAction(isCloudActionSync ? "sync" : "backup")}
         isLight={isLight}

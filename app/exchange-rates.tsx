@@ -1,41 +1,40 @@
 import { GlassCard } from "@/components/ui/GlassCard";
 import { useSettingsStore } from "@/store/useSettingsStore";
+import { useToastStore } from "@/store/useToastStore";
+import { formatCurrencyInput } from "@/utils/format";
 import { getAppBackground, useThemeColors } from "@/utils/theme";
-import { formatCurrency, formatCurrencyInput } from "@/utils/format";
 import * as Haptics from "expo-haptics";
 import { Stack, useRouter } from "expo-router";
 import {
+  Bitcoin,
+  Check,
   ChevronLeft,
   Coins,
   DollarSign,
-  TrendingUp,
-  Bitcoin,
   Edit2,
-  Check,
+  TrendingUp,
   X,
 } from "lucide-react-native";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useToastStore } from "@/store/useToastStore";
-import { useState, useEffect } from "react";
 import {
   ImageBackground,
+  KeyboardAvoidingView,
+  Platform,
   ScrollView,
   StatusBar,
   Text,
   TextInput,
   TouchableOpacity,
   View,
-  KeyboardAvoidingView,
-  Platform,
-  Alert,
 } from "react-native";
 
 export default function ExchangeRatesScreen() {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const router = useRouter();
   const { showToast } = useToastStore();
-  const { appTheme, exchangeRates, updateExchangeRate, fetchSettings } = useSettingsStore();
-  const { textColor, subTextColor, isLight, iconColor, borderColor } = useThemeColors();
+  const { appTheme, exchangeRates, updateExchangeRate } = useSettingsStore();
+  const { textColor, subTextColor, isLight, borderColor } = useThemeColors();
 
   const [editingKey, setEditingKey] = useState<string | null>(null);
 
@@ -45,7 +44,6 @@ export default function ExchangeRatesScreen() {
     eur: "",
     btc: "",
   });
-
 
   useEffect(() => {
     setRates({
@@ -59,7 +57,7 @@ export default function ExchangeRatesScreen() {
   const handleUpdateRate = async (key: string) => {
     const rawValue = rates[key as keyof typeof rates].replace(/[^0-9]/g, "");
     const value = parseFloat(rawValue);
-    
+
     if (isNaN(value) || value < 0) {
       showToast(t("settings.exchange_rates.invalid_price"), "error");
       return;
@@ -71,29 +69,29 @@ export default function ExchangeRatesScreen() {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       showToast(t("common.success"), "success");
     } catch (error) {
+      console.error(error);
       showToast(t("settings.exchange_rates.update_error"), "error");
     }
   };
 
-
-  const RateCard = ({ 
+  const RateCard = ({
     id,
-    label, 
-    value, 
+    label,
+    value,
     currentValue,
-    onChange, 
-    onSave, 
-    icon: Icon, 
-    color 
-  }: { 
-    id: string,
-    label: string, 
-    value: string, 
-    currentValue: number,
-    onChange: (text: string) => void, 
-    onSave: () => void,
-    icon: any,
-    color: string
+    onChange,
+    onSave,
+    icon: Icon,
+    color,
+  }: {
+    id: string;
+    label: string;
+    value: string;
+    currentValue: number;
+    onChange: (text: string) => void;
+    onSave: () => void;
+    icon: any;
+    color: string;
   }) => {
     const isEditing = editingKey === id;
 
@@ -105,11 +103,16 @@ export default function ExchangeRatesScreen() {
       >
         <View className="flex-row items-center justify-between mb-4">
           <View className="flex-row items-center">
-            <View className="w-10 h-10 rounded-xl items-center justify-center mr-3" style={{ backgroundColor: `${color}20` }}>
+            <View
+              className="w-10 h-10 rounded-xl items-center justify-center mr-3"
+              style={{ backgroundColor: `${color}20` }}
+            >
               <Icon size={20} color={color} />
             </View>
             <View>
-              <Text className={`${textColor} font-bold text-base`}>{label}</Text>
+              <Text className={`${textColor} font-bold text-base`}>
+                {label}
+              </Text>
               {!isEditing && (
                 <Text className={`${subTextColor} text-[10px] font-medium`}>
                   {t("settings.exchange_rates.current_rate")}
@@ -117,23 +120,25 @@ export default function ExchangeRatesScreen() {
               )}
             </View>
           </View>
-          
+
           {!isEditing && (
-            <TouchableOpacity 
+            <TouchableOpacity
               onPress={() => {
                 Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
                 setEditingKey(id);
               }}
-              className={`w-8 h-8 rounded-full ${isLight ? 'bg-black/5' : 'bg-white/10'} items-center justify-center`}
+              className={`w-8 h-8 rounded-full ${isLight ? "bg-black/5" : "bg-white/10"} items-center justify-center`}
             >
               <Edit2 size={14} color={color} />
             </TouchableOpacity>
           )}
         </View>
-        
+
         {isEditing ? (
           <View className="flex-row items-center gap-2">
-            <View className={`flex-1 h-12 rounded-xl border ${borderColor} px-4 flex-row items-center ${isLight ? 'bg-black/5' : 'bg-white/5'}`}>
+            <View
+              className={`flex-1 h-12 rounded-xl border ${borderColor} px-4 flex-row items-center ${isLight ? "bg-black/5" : "bg-white/5"}`}
+            >
               <TextInput
                 className={`flex-1 ${textColor} font-bold text-lg`}
                 value={value}
@@ -146,7 +151,7 @@ export default function ExchangeRatesScreen() {
             </View>
             <TouchableOpacity
               onPress={() => setEditingKey(null)}
-              className={`w-12 h-12 rounded-xl ${isLight ? 'bg-black/5' : 'bg-white/10'} items-center justify-center`}
+              className={`w-12 h-12 rounded-xl ${isLight ? "bg-black/5" : "bg-white/10"} items-center justify-center`}
             >
               <X size={20} color={isLight ? "#000" : "#fff"} />
             </TouchableOpacity>
@@ -177,8 +182,8 @@ export default function ExchangeRatesScreen() {
     >
       <Stack.Screen options={{ headerShown: false }} />
       <StatusBar barStyle={isLight ? "dark-content" : "light-content"} />
-      
-      <KeyboardAvoidingView 
+
+      <KeyboardAvoidingView
         behavior={Platform.OS === "ios" ? "padding" : "height"}
         style={{ flex: 1 }}
       >
@@ -191,10 +196,14 @@ export default function ExchangeRatesScreen() {
               <ChevronLeft size={20} color={isLight ? "#0F172A" : "white"} />
             </TouchableOpacity>
             <View>
-              <Text className={`${textColor} text-3xl font-black tracking-tight`}>
+              <Text
+                className={`${textColor} text-3xl font-black tracking-tight`}
+              >
                 {t("settings.exchange_rates.title")}
               </Text>
-              <Text className={`${subTextColor} text-[9px] font-black uppercase tracking-[2px]`}>
+              <Text
+                className={`${subTextColor} text-[9px] font-black uppercase tracking-[2px]`}
+              >
                 {t("settings.exchange_rates.subtitle")}
               </Text>
             </View>
@@ -216,7 +225,7 @@ export default function ExchangeRatesScreen() {
             icon={Coins}
             color="#F59E0B"
           />
-          
+
           <RateCard
             id="usd"
             label={t("settings.exchange_rates.usd")}

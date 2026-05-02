@@ -138,16 +138,21 @@ export class WalletService {
   /**
    * Get all shared wallets this user has access to (with metadata)
    */
-  static async getSharedWallets() {
+  static async getSharedWallets(): Promise<WalletShare[]> {
     const user = auth.currentUser;
     if (!user) return [];
 
     const q = query(collection(db, `users/${user.uid}/accessible_wallets`));
     const snapshot = await getDocs(q);
-    return snapshot.docs.map((d) => ({
-      id: d.id,
-      ...d.data(),
-    }));
+    return snapshot.docs.map((d) => {
+      const data = d.data();
+      return {
+        walletId: d.id,
+        ownerId: data.ownerId,
+        ownerEmail: data.ownerEmail,
+        status: "active", // If it's in accessible_wallets, it's active
+      };
+    });
   }
 
   /**

@@ -1,30 +1,29 @@
 "use no memo";
-import React from 'react';
-import { FlexWidget, TextWidget, SvgWidget } from 'react-native-android-widget';
+import { FlexWidget, TextWidget } from "react-native-android-widget";
 
 export function QuickActionWidget() {
   return (
     <FlexWidget
       style={{
-        height: 'match_parent',
-        width: 'match_parent',
-        backgroundColor: '#0F172A',
+        height: "match_parent",
+        width: "match_parent",
+        backgroundColor: "#0F172A",
         borderRadius: 24,
         padding: 12,
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'space-around',
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "space-around",
       }}
     >
       <FlexWidget
         clickAction="OPEN_ADD_TRANSACTION"
         style={{
-          flexDirection: 'column',
-          alignItems: 'center',
-          backgroundColor: '#1E293B',
+          flexDirection: "column",
+          alignItems: "center",
+          backgroundColor: "#1E293B",
           borderRadius: 16,
           padding: 12,
-          width: 'match_parent',
+          width: "match_parent",
           flex: 1,
           marginRight: 6,
         }}
@@ -32,17 +31,17 @@ export function QuickActionWidget() {
         <TextWidget
           text="+"
           style={{
-            color: '#38BDF8',
+            color: "#38BDF8",
             fontSize: 24,
-            fontWeight: 'bold',
+            fontWeight: "bold",
           }}
         />
         <TextWidget
           text="Ghi chép"
           style={{
-            color: '#F8FAFC',
+            color: "#F8FAFC",
             fontSize: 11,
-            fontWeight: 'bold',
+            fontWeight: "bold",
             marginTop: 4,
           }}
         />
@@ -51,12 +50,12 @@ export function QuickActionWidget() {
       <FlexWidget
         clickAction="OPEN_APP"
         style={{
-          flexDirection: 'column',
-          alignItems: 'center',
-          backgroundColor: '#1E293B',
+          flexDirection: "column",
+          alignItems: "center",
+          backgroundColor: "#1E293B",
           borderRadius: 16,
           padding: 12,
-          width: 'match_parent',
+          width: "match_parent",
           flex: 1,
           marginLeft: 6,
         }}
@@ -64,16 +63,16 @@ export function QuickActionWidget() {
         <TextWidget
           text="🏠"
           style={{
-            color: '#38BDF8',
+            color: "#38BDF8",
             fontSize: 20,
           }}
         />
         <TextWidget
           text="Trang chủ"
           style={{
-            color: '#F8FAFC',
+            color: "#F8FAFC",
             fontSize: 11,
-            fontWeight: 'bold',
+            fontWeight: "bold",
             marginTop: 4,
           }}
         />

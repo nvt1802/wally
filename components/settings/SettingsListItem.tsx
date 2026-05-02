@@ -1,6 +1,6 @@
-import React from "react";
-import { View, Text, TouchableOpacity, Image } from "react-native";
 import { ChevronRight } from "lucide-react-native";
+import React from "react";
+import { Image, Text, TouchableOpacity, View } from "react-native";
 
 interface SettingsListItemProps {
   icon: any;

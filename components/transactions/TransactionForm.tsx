@@ -104,7 +104,6 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
   const [showDatePicker, setShowDatePicker] = useState(false);
   const [showScanner, setShowScanner] = useState(false);
 
-
   const {
     control,
     handleSubmit,
@@ -194,7 +193,6 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
     fetchTransactionById,
     reset,
   ]);
-
 
   const onSubmit = async (data: FormData) => {
     try {

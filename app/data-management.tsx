@@ -19,8 +19,8 @@ import {
   Trash2,
   Upload,
 } from "lucide-react-native";
-import { useTranslation } from "react-i18next";
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import {
   Alert,
   ImageBackground,
@@ -98,11 +98,9 @@ export default function DataManagementScreen() {
       const success = await DataService.restoreDatabase();
       if (success) {
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-        Alert.alert(
-          t("common.success"),
-          t("data.success_restore"),
-          [{ text: "OK", onPress: () => fetchSettings() }],
-        );
+        Alert.alert(t("common.success"), t("data.success_restore"), [
+          { text: "OK", onPress: () => fetchSettings() },
+        ]);
         getDbSize();
       }
     } catch (error: any) {
@@ -229,18 +227,24 @@ export default function DataManagementScreen() {
                   borderRadius={28}
                 >
                   <View className="p-4 flex-row items-center">
-                    <View className={`w-12 h-12 rounded-2xl ${isLight ? "bg-blue-500/10" : "bg-blue-500/20"} items-center justify-center mr-4`}>
+                    <View
+                      className={`w-12 h-12 rounded-2xl ${isLight ? "bg-blue-500/10" : "bg-blue-500/20"} items-center justify-center mr-4`}
+                    >
                       <FileText size={22} color="#3B82F6" />
                     </View>
                     <View className="flex-1">
                       <Text className={`${textColor} font-black text-base`}>
                         {t("data.export_csv")}
                       </Text>
-                      <Text className={`${subTextColor} text-[10px] font-bold uppercase tracking-wider mt-0.5`}>
+                      <Text
+                        className={`${subTextColor} text-[10px] font-bold uppercase tracking-wider mt-0.5`}
+                      >
                         {t("data.export_csv_desc")}
                       </Text>
                     </View>
-                    <View className={`w-8 h-8 rounded-full ${isLight ? "bg-black/5" : "bg-white/10"} items-center justify-center`}>
+                    <View
+                      className={`w-8 h-8 rounded-full ${isLight ? "bg-black/5" : "bg-white/10"} items-center justify-center`}
+                    >
                       {isExporting ? (
                         <RefreshCw
                           size={14}
@@ -248,7 +252,10 @@ export default function DataManagementScreen() {
                           className="animate-spin"
                         />
                       ) : (
-                        <Download size={14} color={isLight ? "#3B82F6" : "#60A5FA"} />
+                        <Download
+                          size={14}
+                          color={isLight ? "#3B82F6" : "#60A5FA"}
+                        />
                       )}
                     </View>
                   </View>
@@ -268,13 +275,19 @@ export default function DataManagementScreen() {
                     borderRadius={28}
                   >
                     <View className="p-4 items-center">
-                      <View className={`w-12 h-12 rounded-2xl ${isLight ? "bg-green-500/10" : "bg-green-500/20"} items-center justify-center mb-3`}>
+                      <View
+                        className={`w-12 h-12 rounded-2xl ${isLight ? "bg-green-500/10" : "bg-green-500/20"} items-center justify-center mb-3`}
+                      >
                         <Download size={22} color="#10B981" />
                       </View>
-                      <Text className={`${textColor} font-black text-[13px] text-center`}>
+                      <Text
+                        className={`${textColor} font-black text-[13px] text-center`}
+                      >
                         {t("data.backup")}
                       </Text>
-                      <Text className={`${subTextColor} text-[8px] font-bold uppercase tracking-widest mt-1 text-center`}>
+                      <Text
+                        className={`${subTextColor} text-[8px] font-bold uppercase tracking-widest mt-1 text-center`}
+                      >
                         {t("data.backup_desc")}
                       </Text>
                     </View>
@@ -293,13 +306,19 @@ export default function DataManagementScreen() {
                     borderRadius={28}
                   >
                     <View className="p-4 items-center">
-                      <View className={`w-12 h-12 rounded-2xl ${isLight ? "bg-orange-500/10" : "bg-orange-500/20"} items-center justify-center mb-3`}>
+                      <View
+                        className={`w-12 h-12 rounded-2xl ${isLight ? "bg-orange-500/10" : "bg-orange-500/20"} items-center justify-center mb-3`}
+                      >
                         <Upload size={22} color="#F59E0B" />
                       </View>
-                      <Text className={`${textColor} font-black text-[13px] text-center`}>
+                      <Text
+                        className={`${textColor} font-black text-[13px] text-center`}
+                      >
                         {t("data.restore")}
                       </Text>
-                      <Text className={`${subTextColor} text-[8px] font-bold uppercase tracking-widest mt-1 text-center`}>
+                      <Text
+                        className={`${subTextColor} text-[8px] font-bold uppercase tracking-widest mt-1 text-center`}
+                      >
                         {t("data.restore_desc")}
                       </Text>
                     </View>

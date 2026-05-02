@@ -105,7 +105,11 @@ export const useWalletStore = create<WalletState>((set, get) => ({
 
   declineInvitation: async (inviteId: string) => {
     const { doc, setDoc } = await import("firebase/firestore");
-    await setDoc(doc(db, "invitations", inviteId), { status: "declined" }, { merge: true });
+    await setDoc(
+      doc(db, "invitations", inviteId),
+      { status: "declined" },
+      { merge: true },
+    );
     await get().fetchData();
   },
 

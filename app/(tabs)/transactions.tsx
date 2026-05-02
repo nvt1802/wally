@@ -12,6 +12,7 @@ import { formatCurrency } from "@/utils/format";
 import { getIcon } from "@/utils/icons";
 import { getAppBackground, isLightTheme } from "@/utils/theme";
 
+import { useAuthStore } from "@/store/useAuthStore";
 import { format } from "date-fns";
 import { enUS as enLocale, vi as viLocale } from "date-fns/locale";
 import * as Haptics from "expo-haptics";
@@ -25,8 +26,7 @@ import {
   TrendingUp,
   Users,
 } from "lucide-react-native";
-import { useAuthStore } from "@/store/useAuthStore";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   ImageBackground,
@@ -78,7 +78,7 @@ export default function TransactionsScreen() {
     useCallback(() => {
       loadData();
       fetchSettings();
-    }, [loadData, fetchSettings])
+    }, [loadData, fetchSettings]),
   );
 
   const filteredTransactions = useMemo(() => {
@@ -241,38 +241,43 @@ export default function TransactionsScreen() {
     >
       <View className="flex-1 px-5 pt-[60px]">
         {/* Header Section */}
-          <View className="flex-row items-center justify-between">
-            <View>
-              <Text className={`${textColor} text-3xl font-black tracking-tight`}>
-                {t("transactions.title")}
-              </Text>
-              <Text
-                className={`${subTextColor} text-[10px] font-black uppercase tracking-[2px] mt-0.5`}
-              >
-                {t("transactions.subtitle")}
-              </Text>
-            </View>
-
-            <TouchableOpacity
-              onPress={() => {
-                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                setShowShared(!showShared);
-              }}
-              className={`flex-row items-center px-3 py-1.5 rounded-full border ${showShared ? "bg-blue-500/10 border-blue-500/30" : "bg-black/5 border-black/10"}`}
-              style={
-                !showShared && !isLight
-                  ? { backgroundColor: "rgba(255,255,255,0.05)", borderColor: "rgba(255,255,255,0.1)" }
-                  : {}
-              }
+        <View className="flex-row items-center justify-between">
+          <View>
+            <Text className={`${textColor} text-3xl font-black tracking-tight`}>
+              {t("transactions.title")}
+            </Text>
+            <Text
+              className={`${subTextColor} text-[10px] font-black uppercase tracking-[2px] mt-0.5`}
             >
-              <Users size={12} color={showShared ? "#60A5FA" : iconColor} />
-              <Text
-                className={`ml-1.5 text-[9px] font-black uppercase tracking-wider ${showShared ? "text-blue-400" : subTextColor}`}
-              >
-                {showShared ? t("transactions.show_shared_on") : t("transactions.show_shared_off")}
-              </Text>
-            </TouchableOpacity>
+              {t("transactions.subtitle")}
+            </Text>
           </View>
+
+          <TouchableOpacity
+            onPress={() => {
+              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+              setShowShared(!showShared);
+            }}
+            className={`flex-row items-center px-3 py-1.5 rounded-full border ${showShared ? "bg-blue-500/10 border-blue-500/30" : "bg-black/5 border-black/10"}`}
+            style={
+              !showShared && !isLight
+                ? {
+                    backgroundColor: "rgba(255,255,255,0.05)",
+                    borderColor: "rgba(255,255,255,0.1)",
+                  }
+                : {}
+            }
+          >
+            <Users size={12} color={showShared ? "#60A5FA" : iconColor} />
+            <Text
+              className={`ml-1.5 text-[9px] font-black uppercase tracking-wider ${showShared ? "text-blue-400" : subTextColor}`}
+            >
+              {showShared
+                ? t("transactions.show_shared_on")
+                : t("transactions.show_shared_off")}
+            </Text>
+          </TouchableOpacity>
+        </View>
 
         <View className="flex-row items-center justify-between mb-5">
           <TouchableOpacity

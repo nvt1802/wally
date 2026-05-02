@@ -3,19 +3,10 @@ import { Account } from "@/types";
 import { formatCurrency, formatCurrencyInput } from "@/utils/format";
 import { useThemeColors } from "@/utils/theme";
 import DateTimePicker from "@react-native-community/datetimepicker";
-import { 
-  Calendar as CalendarIcon, 
-  Check, 
-  Trash2,
-  Coins,
-  DollarSign,
-  Euro,
-  Bitcoin,
-  TrendingUp,
-} from "lucide-react-native";
+import { Calendar as CalendarIcon, Check, Trash2 } from "lucide-react-native";
 import React, { useState } from "react";
-import { useTranslation } from "react-i18next";
 import { Controller, UseFormReturn } from "react-hook-form";
+import { useTranslation } from "react-i18next";
 import {
   Platform,
   ScrollView,
@@ -66,7 +57,9 @@ export const AccountForm: React.FC<AccountFormProps> = ({
     <View>
       <View className="mb-6">
         <Text className={`${subTextColor} text-xs mb-2`}>
-          {selectedType === "savings" ? t("accounts.savings_name") : t("accounts.account_name")}
+          {selectedType === "savings"
+            ? t("accounts.savings_name")
+            : t("accounts.account_name")}
         </Text>
         <Controller
           control={control}
@@ -96,17 +89,35 @@ export const AccountForm: React.FC<AccountFormProps> = ({
 
       {selectedType !== "savings" && (
         <View className="mb-6">
-        <Text className={`${subTextColor} text-xs mb-3`}>{t("accounts.account_type")}</Text>
+          <Text className={`${subTextColor} text-xs mb-3`}>
+            {t("accounts.account_type")}
+          </Text>
           <Controller
             control={control}
             name="type"
             render={({ field: { onChange, value } }) => (
               <View className="flex-row flex-wrap gap-2">
                 {[
-                  { id: "cash", label: t("accounts.type_cash"), icon: "Wallet" },
-                  { id: "bank", label: t("accounts.type_bank"), icon: "Landmark" },
-                  { id: "e-wallet", label: t("accounts.type_ewallet"), icon: "Coins" },
-                  { id: "investment", label: t("accounts.type_investment"), icon: "TrendingUp" },
+                  {
+                    id: "cash",
+                    label: t("accounts.type_cash"),
+                    icon: "Wallet",
+                  },
+                  {
+                    id: "bank",
+                    label: t("accounts.type_bank"),
+                    icon: "Landmark",
+                  },
+                  {
+                    id: "e-wallet",
+                    label: t("accounts.type_ewallet"),
+                    icon: "Coins",
+                  },
+                  {
+                    id: "investment",
+                    label: t("accounts.type_investment"),
+                    icon: "TrendingUp",
+                  },
                 ].map((type) => (
                   <TouchableOpacity
                     key={type.id}
@@ -148,8 +159,18 @@ export const AccountForm: React.FC<AccountFormProps> = ({
                 render={({ field: { onChange, value } }) => (
                   <View className="flex-row gap-2">
                     {[
-                      { id: "gold", label: t("accounts.asset_gold"), unit: t("accounts.asset_unit_gold"), icon: "Coins" },
-                      { id: "usd", label: "USD", unit: "USD", icon: "DollarSign" },
+                      {
+                        id: "gold",
+                        label: t("accounts.asset_gold"),
+                        unit: t("accounts.asset_unit_gold"),
+                        icon: "Coins",
+                      },
+                      {
+                        id: "usd",
+                        label: "USD",
+                        unit: "USD",
+                        icon: "DollarSign",
+                      },
                       { id: "eur", label: "EUR", unit: "EUR", icon: "Euro" },
                       { id: "btc", label: "BTC", unit: "BTC", icon: "Bitcoin" },
                     ].map((asset) => (
@@ -198,7 +219,9 @@ export const AccountForm: React.FC<AccountFormProps> = ({
               />
             </View>
             <View className="flex-1">
-              <Text className={`${subTextColor} text-[10px] mb-1`}>{t("accounts.asset_unit")}</Text>
+              <Text className={`${subTextColor} text-[10px] mb-1`}>
+                {t("accounts.asset_unit")}
+              </Text>
               <Controller
                 control={control}
                 name="assetUnit"
@@ -226,7 +249,9 @@ export const AccountForm: React.FC<AccountFormProps> = ({
               control={control}
               name="assetPurchasePrice"
               render={({ field: { onChange, value } }) => {
-                const displayValue = formatCurrencyInput(value?.toString() || "");
+                const displayValue = formatCurrencyInput(
+                  value?.toString() || "",
+                );
                 const handleTextChange = (text: string) => {
                   const numericValue = text.replace(/[^0-9]/g, "");
                   onChange(numericValue ? parseInt(numericValue, 10) : 0);
@@ -248,7 +273,9 @@ export const AccountForm: React.FC<AccountFormProps> = ({
           </View>
 
           <View className="mb-4">
-            <Text className={`${subTextColor} text-[10px] mb-1`}>{t("accounts.asset_purchase_date")}</Text>
+            <Text className={`${subTextColor} text-[10px] mb-1`}>
+              {t("accounts.asset_purchase_date")}
+            </Text>
             <Controller
               control={control}
               name="assetPurchaseDate"
@@ -270,7 +297,9 @@ export const AccountForm: React.FC<AccountFormProps> = ({
                       />
                       <Text className={`${textColor} text-sm`}>
                         {value
-                          ? new Date(value).toLocaleDateString(i18n.language === "vi" ? "vi-VN" : "en-US")
+                          ? new Date(value).toLocaleDateString(
+                              i18n.language === "vi" ? "vi-VN" : "en-US",
+                            )
                           : t("accounts.select_date")}
                       </Text>
                     </View>
@@ -296,8 +325,11 @@ export const AccountForm: React.FC<AccountFormProps> = ({
           </View>
 
           <View className="mb-4">
-            <Text className={`${subTextColor} text-[10px] mb-1 uppercase tracking-widest`}>
-              {t("accounts.source_account")} <Text className="text-red-400">*</Text>
+            <Text
+              className={`${subTextColor} text-[10px] mb-1 uppercase tracking-widest`}
+            >
+              {t("accounts.source_account")}{" "}
+              <Text className="text-red-400">*</Text>
             </Text>
             <Controller
               control={control}
@@ -467,49 +499,64 @@ export const AccountForm: React.FC<AccountFormProps> = ({
               />
             </View>
           </View>
-          
+
           <View className="mb-4 p-4 rounded-2xl bg-green-500/10 border border-green-500/20">
             <View className="flex-row justify-between items-center mb-1">
-              <Text className={`${subTextColor} text-[10px]`}>{t("accounts.estimated_interest")}</Text>
+              <Text className={`${subTextColor} text-[10px]`}>
+                {t("accounts.estimated_interest")}
+              </Text>
               <Text className="text-green-500 text-sm font-black">
-                +{formatCurrency(
+                +
+                {formatCurrency(
                   (() => {
                     const principal = Number(watch("initialBalance") || 0);
                     const rate = Number(watch("interestRate") || 0) / 100;
                     const termMonths = Number(watch("term") || 0);
-                    const startDate = new Date(watch("startDate") || new Date());
-                    
+                    const startDate = new Date(
+                      watch("startDate") || new Date(),
+                    );
+
                     // Tính ngày đáo hạn
                     const maturityDate = new Date(startDate);
                     maturityDate.setMonth(maturityDate.getMonth() + termMonths);
-                    
+
                     // Tính số ngày thực tế
-                    const diffTime = maturityDate.getTime() - startDate.getTime();
-                    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-                    
+                    const diffTime =
+                      maturityDate.getTime() - startDate.getTime();
+                    const diffDays = Math.ceil(
+                      diffTime / (1000 * 60 * 60 * 24),
+                    );
+
                     return principal * rate * (diffDays / 365);
-                  })()
+                  })(),
                 )}
               </Text>
             </View>
             <View className="flex-row justify-between items-center">
-              <Text className={`${subTextColor} text-[10px]`}>{t("accounts.expected_total")}</Text>
+              <Text className={`${subTextColor} text-[10px]`}>
+                {t("accounts.expected_total")}
+              </Text>
               <Text className={`${textColor} text-base font-black`}>
                 {formatCurrency(
                   (() => {
                     const principal = Number(watch("initialBalance") || 0);
                     const rate = Number(watch("interestRate") || 0) / 100;
                     const termMonths = Number(watch("term") || 0);
-                    const startDate = new Date(watch("startDate") || new Date());
-                    
+                    const startDate = new Date(
+                      watch("startDate") || new Date(),
+                    );
+
                     const maturityDate = new Date(startDate);
                     maturityDate.setMonth(maturityDate.getMonth() + termMonths);
-                    
-                    const diffTime = maturityDate.getTime() - startDate.getTime();
-                    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-                    
-                    return principal + (principal * rate * (diffDays / 365));
-                  })()
+
+                    const diffTime =
+                      maturityDate.getTime() - startDate.getTime();
+                    const diffDays = Math.ceil(
+                      diffTime / (1000 * 60 * 60 * 24),
+                    );
+
+                    return principal + principal * rate * (diffDays / 365);
+                  })(),
                 )}
               </Text>
             </View>
@@ -540,7 +587,9 @@ export const AccountForm: React.FC<AccountFormProps> = ({
                       />
                       <Text className={`${textColor} text-sm`}>
                         {value
-                          ? new Date(value).toLocaleDateString(i18n.language === "vi" ? "vi-VN" : "en-US")
+                          ? new Date(value).toLocaleDateString(
+                              i18n.language === "vi" ? "vi-VN" : "en-US",
+                            )
                           : t("accounts.select_date")}
                       </Text>
                     </View>
@@ -650,7 +699,9 @@ export const AccountForm: React.FC<AccountFormProps> = ({
         )}
 
         <Button
-          title={editingAccount ? t("accounts.btn_update") : t("accounts.btn_create")}
+          title={
+            editingAccount ? t("accounts.btn_update") : t("accounts.btn_create")
+          }
           onPress={handleSubmit(onSubmit, onFormError)}
           className={`rounded-2xl py-4 ${editingAccount && editingAccount.type === "savings" ? "flex-[2]" : "flex-[3]"} bg-blue-500`}
         />

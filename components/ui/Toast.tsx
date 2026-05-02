@@ -1,7 +1,7 @@
 import { useToastStore } from "@/store/useToastStore";
 import { BlurView } from "expo-blur";
 import { AlertCircle, CheckCircle2, Info } from "lucide-react-native";
-import React, { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Animated, StyleSheet, Text, View } from "react-native";
 
 export const Toast = () => {

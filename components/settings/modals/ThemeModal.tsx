@@ -1,18 +1,18 @@
-import React from "react";
-import {
-  View,
-  Text,
-  Modal,
-  TouchableOpacity,
-  ImageBackground,
-  Animated,
-  StyleSheet,
-} from "react-native";
-import { BlurView } from "expo-blur";
-import { X, CheckCircle2 } from "lucide-react-native";
-import { useTranslation } from "react-i18next";
 import { APP_THEMES, getAppBackground } from "@/utils/theme";
+import { BlurView } from "expo-blur";
 import * as Haptics from "expo-haptics";
+import { CheckCircle2, X } from "lucide-react-native";
+import React from "react";
+import { useTranslation } from "react-i18next";
+import {
+  Animated,
+  ImageBackground,
+  Modal,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from "react-native";
 
 interface ThemeModalProps {
   visible: boolean;
@@ -41,8 +41,14 @@ export const ThemeModal: React.FC<ThemeModalProps> = ({
   themeProps,
 }) => {
   const { t } = useTranslation();
-  const { textColor, iconColor, isLight, borderColor, overlayClass, background } =
-    themeProps;
+  const {
+    textColor,
+    iconColor,
+    isLight,
+    borderColor,
+    overlayClass,
+    background,
+  } = themeProps;
 
   return (
     <Modal

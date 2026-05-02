@@ -1,11 +1,11 @@
 import { useSettingsStore } from "@/store/useSettingsStore";
 
 export const APP_THEMES: Record<string, any> = {
-  ocean: require('@/assets/images/wally_bg.jpg'),
-  midnight: require('@/assets/images/bg_midnight.jpg'),
-  forest: require('@/assets/images/bg_forest.jpg'),
-  sunset: require('@/assets/images/bg_sunset.jpg'),
-  light: require('@/assets/images/bg_light.jpg'),
+  ocean: require("@/assets/images/wally_bg.jpg"),
+  midnight: require("@/assets/images/bg_midnight.jpg"),
+  forest: require("@/assets/images/bg_forest.jpg"),
+  sunset: require("@/assets/images/bg_sunset.jpg"),
+  light: require("@/assets/images/bg_light.jpg"),
 };
 
 export type ThemeType = keyof typeof APP_THEMES;
@@ -15,44 +15,44 @@ export const getAppBackground = (theme: string) => {
 };
 
 export const isLightTheme = (theme: string) => {
-  return theme === 'light';
+  return theme === "light";
 };
 
 export function getThemeColors(theme: string) {
   const isLight = isLightTheme(theme);
-  
+
   // Default values (Ocean / General)
   let colors = {
-    background: isLight ? '#F8FAFC' : '#0F172A',
-    surface: isLight ? '#FFFFFF' : '#1A1A1A',
-    text: isLight ? '#0F172A' : '#FFFFFF',
-    subText: isLight ? '#64748B' : 'rgba(255, 255, 255, 0.65)',
-    icon: isLight ? '#0F172A' : '#FFFFFF',
-    border: isLight ? 'rgba(0, 0, 0, 0.05)' : 'rgba(255, 255, 255, 0.1)',
-    tint: isLight ? 'light' : 'dark' as 'light' | 'dark',
-    overlay: isLight ? 'rgba(0, 0, 0, 0.6)' : 'rgba(0, 0, 0, 0.9)',
-    primary: '#6366F1', // Indigo
-    secondary: '#A855F7', // Violet
+    background: isLight ? "#F8FAFC" : "#0F172A",
+    surface: isLight ? "#FFFFFF" : "#1A1A1A",
+    text: isLight ? "#0F172A" : "#FFFFFF",
+    subText: isLight ? "#64748B" : "rgba(255, 255, 255, 0.65)",
+    icon: isLight ? "#0F172A" : "#FFFFFF",
+    border: isLight ? "rgba(0, 0, 0, 0.05)" : "rgba(255, 255, 255, 0.1)",
+    tint: isLight ? "light" : ("dark" as "light" | "dark"),
+    overlay: isLight ? "rgba(0, 0, 0, 0.6)" : "rgba(0, 0, 0, 0.9)",
+    primary: "#6366F1", // Indigo
+    secondary: "#A855F7", // Violet
   };
 
-  if (theme === 'midnight') {
-    colors.surface = '#0D1117';
-    colors.background = '#010409';
-    colors.primary = '#38BDF8'; // Sky Blue
-    colors.secondary = '#818CF8'; // Indigo
-  } else if (theme === 'forest') {
-    colors.surface = '#0B1A12';
-    colors.background = '#05100B';
-    colors.primary = '#10B981'; // Emerald
-    colors.secondary = '#34D399'; // Green
-  } else if (theme === 'sunset') {
-    colors.surface = '#1A0B1A';
-    colors.background = '#100510';
-    colors.primary = '#F43F5E'; // Rose
-    colors.secondary = '#FB923C'; // Orange
-  } else if (theme === 'light') {
-    colors.primary = '#4F46E5'; // Deeper Indigo
-    colors.secondary = '#7C3AED'; // Deeper Violet
+  if (theme === "midnight") {
+    colors.surface = "#0D1117";
+    colors.background = "#010409";
+    colors.primary = "#38BDF8"; // Sky Blue
+    colors.secondary = "#818CF8"; // Indigo
+  } else if (theme === "forest") {
+    colors.surface = "#0B1A12";
+    colors.background = "#05100B";
+    colors.primary = "#10B981"; // Emerald
+    colors.secondary = "#34D399"; // Green
+  } else if (theme === "sunset") {
+    colors.surface = "#1A0B1A";
+    colors.background = "#100510";
+    colors.primary = "#F43F5E"; // Rose
+    colors.secondary = "#FB923C"; // Orange
+  } else if (theme === "light") {
+    colors.primary = "#4F46E5"; // Deeper Indigo
+    colors.secondary = "#7C3AED"; // Deeper Violet
   }
 
   return colors;
@@ -68,10 +68,18 @@ export function useThemeColors() {
     isLight,
     textColor: isLight ? "text-slate-900" : "text-white",
     subTextColor: isLight ? "text-slate-500" : "text-white/60",
-    iconColor: isLight ? '#0F172A' : '#FFFFFF',
-    borderColor: isLight ? 'border-black/5' : 'border-white/10',
-    bgColor: isLight ? 'bg-white' : (appTheme === 'midnight' ? 'bg-[#0D1117]' : appTheme === 'forest' ? 'bg-[#0B1A12]' : appTheme === 'sunset' ? 'bg-[#1A0B1A]' : 'bg-[#1A1A1A]'),
+    iconColor: isLight ? "#0F172A" : "#FFFFFF",
+    borderColor: isLight ? "border-black/5" : "border-white/10",
+    bgColor: isLight
+      ? "bg-white"
+      : appTheme === "midnight"
+        ? "bg-[#0D1117]"
+        : appTheme === "forest"
+          ? "bg-[#0B1A12]"
+          : appTheme === "sunset"
+            ? "bg-[#1A0B1A]"
+            : "bg-[#1A1A1A]",
     surfaceOpacity: isLight ? 1 : 0.95,
-    overlayClass: isLight ? 'bg-black/60' : 'bg-black/95',
+    overlayClass: isLight ? "bg-black/60" : "bg-black/95",
   };
 }

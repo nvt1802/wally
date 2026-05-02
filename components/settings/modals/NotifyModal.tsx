@@ -96,8 +96,8 @@ export const NotifyModal: React.FC<NotifyModalProps> = ({
               title={t("settings.daily_reminder")}
               titleColor="#FFFFFF"
               subtitle={
-                notificationEnabled 
-                  ? t("settings.reminder_on", { time: notificationTime }) 
+                notificationEnabled
+                  ? t("settings.reminder_on", { time: notificationTime })
                   : t("settings.reminder_off")
               }
               subtitleColor="rgba(255,255,255,0.6)"
@@ -129,7 +129,9 @@ export const NotifyModal: React.FC<NotifyModalProps> = ({
                   icon={RefreshCw}
                   title={t("settings.change_reminder_time")}
                   titleColor="#FFFFFF"
-                  subtitle={t("settings.current_time", { time: notificationTime })}
+                  subtitle={t("settings.current_time", {
+                    time: notificationTime,
+                  })}
                   subtitleColor="rgba(255,255,255,0.6)"
                   color="#A855F7"
                   onPress={() => onShowTimePicker(true)}

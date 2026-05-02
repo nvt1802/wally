@@ -15,8 +15,8 @@ import {
   RefreshCw,
   Trash2,
 } from "lucide-react-native";
-import { useTranslation } from "react-i18next";
 import { useEffect } from "react";
+import { useTranslation } from "react-i18next";
 import {
   ImageBackground,
   ScrollView,
@@ -79,13 +79,13 @@ export default function RecurringScreen() {
                 <Text
                   className={`${textColor} text-3xl font-black tracking-tight`}
                 >
-                {t("recurring.title")}
-              </Text>
-              <Text
-                className={`${subTextColor} text-[9px] font-black uppercase tracking-[2px]`}
-              >
-                {t("recurring.subtitle")}
-              </Text>
+                  {t("recurring.title")}
+                </Text>
+                <Text
+                  className={`${subTextColor} text-[9px] font-black uppercase tracking-[2px]`}
+                >
+                  {t("recurring.subtitle")}
+                </Text>
               </View>
             </View>
             <TouchableOpacity
@@ -118,7 +118,10 @@ export default function RecurringScreen() {
                   {t("recurring.tracking_status")}
                 </Text>
                 <Text className={`${textColor} text-2xl font-black`}>
-                  {t("recurring.transactions_count", { count: recurringTransactions.filter((r) => r.isActive).length })}
+                  {t("recurring.transactions_count", {
+                    count: recurringTransactions.filter((r) => r.isActive)
+                      .length,
+                  })}
                 </Text>
               </View>
             </View>
@@ -252,7 +255,9 @@ export default function RecurringScreen() {
                       <Text
                         className={`text-[10px] font-black ${item.isActive ? "text-green-500" : subTextColor + " opacity-30"}`}
                       >
-                        {item.isActive ? t("recurring.active") : t("recurring.paused")}
+                        {item.isActive
+                          ? t("recurring.active")
+                          : t("recurring.paused")}
                       </Text>
                     </View>
                   </View>

@@ -3,9 +3,14 @@ import { BlurView } from "expo-blur";
 import { CameraView, useCameraPermissions } from "expo-camera";
 import * as Haptics from "expo-haptics";
 import * as ImageManipulator from "expo-image-manipulator";
-import { Camera, Image as ImageIcon, X, Zap, AlertCircle } from "lucide-react-native";
+import {
+  AlertCircle,
+  Camera,
+  Image as ImageIcon,
+  X,
+  Zap,
+} from "lucide-react-native";
 import React, { useRef, useState } from "react";
-import { Dialog } from "../ui/Dialog";
 import { useTranslation } from "react-i18next";
 import {
   ActivityIndicator,
@@ -22,6 +27,7 @@ import Animated, {
   withSequence,
   withTiming,
 } from "react-native-reanimated";
+import { Dialog } from "../ui/Dialog";
 
 interface OCRScannerProps {
   onScanComplete: (result: OCRResult) => void;
@@ -74,7 +80,9 @@ export const OCRScanner: React.FC<OCRScannerProps> = ({
           onPress={requestPermission}
           className="bg-blue-500 px-6 py-3 rounded-full"
         >
-          <Text className="text-white font-black">{t("ocr.camera_permission_btn")}</Text>
+          <Text className="text-white font-black">
+            {t("ocr.camera_permission_btn")}
+          </Text>
         </TouchableOpacity>
       </View>
     );
@@ -104,17 +112,17 @@ export const OCRScanner: React.FC<OCRScannerProps> = ({
       console.log("Photo captured:", manipulated.uri);
       const result = await OCRService.scanReceipt(manipulated.uri);
       console.log("OCR Result:", result);
-      
+
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       onScanComplete(result);
     } catch (error: any) {
       console.error("Scan Error Details:", error);
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-      
-      const msg = error.message?.includes("Cloud Vision API") 
+
+      const msg = error.message?.includes("Cloud Vision API")
         ? t("ocr.error_config")
         : t("ocr.error_unrecognized");
-        
+
       setErrorMsg(msg);
       setShowError(true);
     } finally {
@@ -124,8 +132,12 @@ export const OCRScanner: React.FC<OCRScannerProps> = ({
 
   return (
     <View style={styles.container}>
-      <CameraView ref={cameraRef} style={StyleSheet.absoluteFill} facing="back" />
-      
+      <CameraView
+        ref={cameraRef}
+        style={StyleSheet.absoluteFill}
+        facing="back"
+      />
+
       {/* Overlay */}
       <View style={[styles.overlay, StyleSheet.absoluteFill]}>
         {/* Header */}
@@ -184,11 +196,22 @@ export const OCRScanner: React.FC<OCRScannerProps> = ({
 
         {/* Scanning Progress Overlay */}
         {isScanning && (
-          <View style={[StyleSheet.absoluteFill, styles.processingOverlay]} className="items-center justify-center">
-            <BlurView intensity={80} tint="dark" style={StyleSheet.absoluteFill} />
+          <View
+            style={[StyleSheet.absoluteFill, styles.processingOverlay]}
+            className="items-center justify-center"
+          >
+            <BlurView
+              intensity={80}
+              tint="dark"
+              style={StyleSheet.absoluteFill}
+            />
             <ActivityIndicator size="large" color="#3B82F6" />
-            <Text className="text-white mt-4 font-black text-lg">{t("ocr.analyzing")}</Text>
-            <Text className="text-white/60 mt-2 text-sm">{t("ocr.analyzing_desc")}</Text>
+            <Text className="text-white mt-4 font-black text-lg">
+              {t("ocr.analyzing")}
+            </Text>
+            <Text className="text-white/60 mt-2 text-sm">
+              {t("ocr.analyzing_desc")}
+            </Text>
           </View>
         )}
 

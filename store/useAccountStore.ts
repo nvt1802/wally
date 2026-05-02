@@ -1,11 +1,11 @@
 import { getDb } from "@/db/client";
 import { Account, AccountType } from "@/types";
+import { updateWidgets } from "@/utils/widget-sync";
 import * as Crypto from "expo-crypto";
 import { create } from "zustand";
+import { AchievementService } from "../services/AchievementService";
 import { SyncService } from "../services/SyncService";
 import { useToastStore } from "./useToastStore";
-import { AchievementService } from "../services/AchievementService";
-import { updateWidgets } from "@/utils/widget-sync";
 
 interface AccountState {
   accounts: Account[];
@@ -70,7 +70,8 @@ export const useAccountStore = create<AccountState>((set, get) => ({
           term: acc.term !== undefined ? acc.term : acc.term,
           startDate: acc.start_date || acc.startDate,
           sourceAccountId: acc.source_account_id || acc.sourceAccountId,
-          receivingAccountId: acc.receiving_account_id || acc.receivingAccountId,
+          receivingAccountId:
+            acc.receiving_account_id || acc.receivingAccountId,
           bankName: acc.bank_name || acc.bankName,
           assetQuantity:
             acc.asset_quantity !== undefined
@@ -142,7 +143,8 @@ export const useAccountStore = create<AccountState>((set, get) => ({
 
         // 2. Nếu là tài khoản tiết kiệm/tích lũy và có nguồn tiền, tạo giao dịch chuyển tiền
         if (
-          (accountData.type === "savings" || accountData.type === "investment") &&
+          (accountData.type === "savings" ||
+            accountData.type === "investment") &&
           accountData.sourceAccountId &&
           accountData.initialBalance > 0
         ) {
@@ -152,9 +154,10 @@ export const useAccountStore = create<AccountState>((set, get) => ({
           );
 
           const transId = Crypto.randomUUID();
-          const note = accountData.type === "savings" 
-            ? `Gửi tiết kiệm: ${accountData.name}`
-            : `Mua tích lũy: ${accountData.name} (${accountData.assetQuantity} ${accountData.assetUnit})`;
+          const note =
+            accountData.type === "savings"
+              ? `Gửi tiết kiệm: ${accountData.name}`
+              : `Mua tích lũy: ${accountData.name} (${accountData.assetQuantity} ${accountData.assetUnit})`;
 
           await db.runAsync(
             `INSERT INTO transactions (id, type, amount, account_id, to_account_id, note, date, created_at, updated_at) 
@@ -176,10 +179,10 @@ export const useAccountStore = create<AccountState>((set, get) => ({
 
       await get().fetchAccounts();
       SyncService.sync().catch(console.error);
-      
+
       // Reward XP for adding account
       AchievementService.addExperience(30).catch(console.error);
-      
+
       // Update Widgets
       updateWidgets().catch(console.error);
     } catch (error) {
@@ -239,8 +242,9 @@ export const useAccountStore = create<AccountState>((set, get) => ({
       const db = await getDb();
       const account = get().accounts.find((a) => a.id === id);
       if (!account) throw new Error("Tài khoản không tồn tại");
-      
-      const targetAccountId = account.receivingAccountId || account.sourceAccountId;
+
+      const targetAccountId =
+        account.receivingAccountId || account.sourceAccountId;
       if (!targetAccountId) {
         throw new Error("Không xác định được tài khoản nhận tiền");
       }
@@ -273,12 +277,15 @@ export const useAccountStore = create<AccountState>((set, get) => ({
         );
 
         // 3. Soft Delete sổ tiết kiệm
-        await db.runAsync("UPDATE accounts SET is_deleted = 1, updated_at = ? WHERE id = ?", [now, id]);
+        await db.runAsync(
+          "UPDATE accounts SET is_deleted = 1, updated_at = ? WHERE id = ?",
+          [now, id],
+        );
       });
 
       await get().fetchAccounts();
       SyncService.sync().catch(console.error);
-      
+
       // Reward XP for settling savings
       AchievementService.addExperience(50).catch(console.error);
     } catch (error) {
@@ -290,20 +297,22 @@ export const useAccountStore = create<AccountState>((set, get) => ({
   checkMaturity: async () => {
     const { accounts, settleSavingsAccount } = get();
     const now = new Date();
-    
-    const savingsToSettle = accounts.filter(acc => {
-      if (acc.type !== 'savings' || !acc.startDate || !acc.term) return false;
-      
+
+    const savingsToSettle = accounts.filter((acc) => {
+      if (acc.type !== "savings" || !acc.startDate || !acc.term) return false;
+
       const startDate = new Date(acc.startDate);
       const maturityDate = new Date(startDate);
       maturityDate.setMonth(maturityDate.getMonth() + acc.term);
-      
+
       return maturityDate <= now;
     });
 
     if (savingsToSettle.length === 0) return;
 
-    console.log(`[Store] Found ${savingsToSettle.length} mature savings accounts. Settling...`);
+    console.log(
+      `[Store] Found ${savingsToSettle.length} mature savings accounts. Settling...`,
+    );
 
     for (const acc of savingsToSettle) {
       try {
@@ -311,7 +320,7 @@ export const useAccountStore = create<AccountState>((set, get) => ({
         const principal = acc.initialBalance;
         const rate = acc.interestRate || 0;
         const term = acc.term || 0;
-        
+
         const startDate = new Date(acc.startDate || now);
         const maturityDate = new Date(startDate);
         maturityDate.setMonth(maturityDate.getMonth() + term);
@@ -323,12 +332,14 @@ export const useAccountStore = create<AccountState>((set, get) => ({
 
         await settleSavingsAccount(acc.id, total);
         console.log(`[Store] Automatically settled ${acc.name}: ${total}`);
-        
+
         // Hiển thị thông báo cho người dùng
-        useToastStore.getState().showToast(
-          `Đã tự động tất toán sổ "${acc.name}" về tài khoản nguồn.`,
-          "success"
-        );
+        useToastStore
+          .getState()
+          .showToast(
+            `Đã tự động tất toán sổ "${acc.name}" về tài khoản nguồn.`,
+            "success",
+          );
       } catch (error) {
         console.error(`[Store] Failed to auto-settle ${acc.name}:`, error);
       }
@@ -358,7 +369,10 @@ export const useAccountStore = create<AccountState>((set, get) => ({
           [now, id, id],
         );
 
-        await db.runAsync("UPDATE accounts SET is_deleted = 1, updated_at = ? WHERE id = ?", [now, id]);
+        await db.runAsync(
+          "UPDATE accounts SET is_deleted = 1, updated_at = ? WHERE id = ?",
+          [now, id],
+        );
       });
 
       await get().fetchAccounts();

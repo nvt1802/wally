@@ -7,30 +7,29 @@ import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import * as React from "react";
 import { useEffect } from "react";
+import { useTranslation } from "react-i18next";
 import "react-native-reanimated";
 import "../global.css";
 import "./../lib/i18n";
-import { useTranslation } from "react-i18next";
 
-import { PinScreen } from "@/components/security/PinScreen";
 import { BiometricAuth } from "@/components/security/BiometricAuth";
-import { Toast } from "@/components/ui/Toast";
+import { PinScreen } from "@/components/security/PinScreen";
 import { Dialog } from "@/components/ui/Dialog";
-import { Trophy } from "lucide-react-native";
+import { Toast } from "@/components/ui/Toast";
 import { initDb } from "@/db/client";
 import { seedData } from "@/db/seeds";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import { auth } from "@/lib/firebase";
+import { AchievementService } from "@/services/AchievementService";
 import { RecurringService } from "@/services/RecurringService";
 import { SyncService } from "@/services/SyncService";
-import { AchievementService } from "@/services/AchievementService";
 import { useAccountStore } from "@/store/useAccountStore";
 import { useAchievementStore } from "@/store/useAchievementStore";
 import { useAuthStore } from "@/store/useAuthStore";
+import { useBudgetStore } from "@/store/useBudgetStore";
+import { useCategoryStore } from "@/store/useCategoryStore";
 import { useSecurityStore } from "@/store/useSecurityStore";
 import { useTransactionStore } from "@/store/useTransactionStore";
-import { useCategoryStore } from "@/store/useCategoryStore";
-import { useBudgetStore } from "@/store/useBudgetStore";
 import { useWalletStore } from "@/store/useWalletStore";
 import { updateWidgets } from "@/utils/widget-sync";
 import Constants, { ExecutionEnvironment } from "expo-constants";
@@ -39,6 +38,7 @@ import {
   onAuthStateChanged,
   signInWithCredential,
 } from "firebase/auth";
+import { Trophy } from "lucide-react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 
 export const unstable_settings = {
@@ -49,26 +49,33 @@ export default function RootLayout() {
   const [isReady, setIsReady] = React.useState(false);
   const colorScheme = useColorScheme();
   const { checkMaturity } = useAccountStore();
-  const { user, setUser, setLoading, isLoading: isAuthLoading } = useAuthStore();
-  const { 
-    checkPinStatus, 
-    isPinEnabled, 
-    isUnlocked, 
-    isBiometricEnabled, 
+  const {
+    user,
+    setUser,
+    setLoading,
+    isLoading: isAuthLoading,
+  } = useAuthStore();
+  const {
+    checkPinStatus,
+    isPinEnabled,
+    isUnlocked,
+    isBiometricEnabled,
     isBiometricSupported,
-    setUnlocked 
+    setUnlocked,
   } = useSecurityStore();
   const { newLevelData, hideLevelUp } = useAchievementStore();
   const { t } = useTranslation();
-  
-  const [authMode, setAuthMode] = React.useState<"biometric" | "pin">("biometric");
+
+  const [authMode, setAuthMode] = React.useState<"biometric" | "pin">(
+    "biometric",
+  );
 
   useEffect(() => {
     // Reset authMode khi pinEnabled được check
     if (isPinEnabled && isBiometricEnabled && isBiometricSupported) {
-        setAuthMode("biometric");
+      setAuthMode("biometric");
     } else {
-        setAuthMode("pin");
+      setAuthMode("pin");
     }
   }, [isPinEnabled, isBiometricEnabled, isBiometricSupported]);
 
@@ -135,7 +142,7 @@ export default function RootLayout() {
         }
       }
     };
-    
+
     handleInitialSync();
   }, [isReady, user]);
 
@@ -179,29 +186,39 @@ export default function RootLayout() {
             name="modal"
             options={{ presentation: "modal", title: "Details" }}
           />
-          <Stack.Screen name="achievements" options={{ headerShown: false, animation: "slide_from_right" }} />
-          <Stack.Screen name="profile" options={{ headerShown: false, animation: "slide_from_right" }} />
+          <Stack.Screen
+            name="achievements"
+            options={{ headerShown: false, animation: "slide_from_right" }}
+          />
+          <Stack.Screen
+            name="profile"
+            options={{ headerShown: false, animation: "slide_from_right" }}
+          />
         </Stack>
         <StatusBar style="light" />
         <Toast />
         {/* Security Overlays */}
-        {isPinEnabled && !isUnlocked && (
-          authMode === "biometric" && isBiometricEnabled && isBiometricSupported ? (
-            <BiometricAuth 
-              onSuccess={() => setUnlocked(true)} 
-              onUsePin={() => setAuthMode("pin")} 
+        {isPinEnabled &&
+          !isUnlocked &&
+          (authMode === "biometric" &&
+          isBiometricEnabled &&
+          isBiometricSupported ? (
+            <BiometricAuth
+              onSuccess={() => setUnlocked(true)}
+              onUsePin={() => setAuthMode("pin")}
             />
           ) : (
             <PinScreen mode="verify" disableAutoBiometric={true} />
-          )
-        )}
-        
+          ))}
+
         <Dialog
           visible={!!newLevelData}
           onClose={hideLevelUp}
           onConfirm={hideLevelUp}
           title={t("achievements.level_up_title", "Chúc mừng!")}
-          description={t("achievements.level_up_desc", { level: newLevelData?.level })}
+          description={t("achievements.level_up_desc", {
+            level: newLevelData?.level,
+          })}
           confirmLabel={t("achievements.level_up_btn", "Tuyệt vời")}
           hideCancel={true}
           isDanger={false}

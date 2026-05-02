@@ -1,9 +1,8 @@
 "use no memo";
-import React from 'react';
-import { requestWidgetUpdate } from 'react-native-android-widget';
-import { BalanceWidget } from '../widgets/BalanceWidget';
-import { QuickActionWidget } from '../widgets/QuickActionWidget';
-import { getWidgetData } from '../widgets/widget-utils';
+import { requestWidgetUpdate } from "react-native-android-widget";
+import { BalanceWidget } from "../widgets/BalanceWidget";
+import { QuickActionWidget } from "../widgets/QuickActionWidget";
+import { getWidgetData } from "../widgets/widget-utils";
 
 export async function updateWidgets() {
   try {
@@ -11,24 +10,24 @@ export async function updateWidgets() {
 
     // Update Balance Widget
     await requestWidgetUpdate({
-      widgetName: 'BalanceWidget',
+      widgetName: "BalanceWidget",
       renderWidget: () => (
-        <BalanceWidget 
-          totalBalance={data.totalBalance} 
-          currency={data.currency} 
-          lastUpdate={data.lastUpdate} 
+        <BalanceWidget
+          totalBalance={data.totalBalance}
+          currency={data.currency}
+          lastUpdate={data.lastUpdate}
         />
       ),
     });
 
     // Update Quick Action Widget
     await requestWidgetUpdate({
-      widgetName: 'QuickActionWidget',
+      widgetName: "QuickActionWidget",
       renderWidget: () => <QuickActionWidget />,
     });
-    
-    console.log('[WidgetSync] Update requested for all widgets');
+
+    console.log("[WidgetSync] Update requested for all widgets");
   } catch (error) {
-    console.error('[WidgetSync] Failed to request update:', error);
+    console.error("[WidgetSync] Failed to request update:", error);
   }
 }

@@ -1,9 +1,9 @@
 import { Category } from "@/types";
 import { getIcon } from "@/utils/icons";
 import * as Haptics from "expo-haptics";
-import { useTranslation } from "react-i18next";
 import { Tag } from "lucide-react-native";
 import { Control, Controller, FieldValues, Path } from "react-hook-form";
+import { useTranslation } from "react-i18next";
 import { Text, TouchableOpacity, View } from "react-native";
 
 interface CategorySelectorProps<T extends FieldValues> {

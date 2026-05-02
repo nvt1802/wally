@@ -1,7 +1,7 @@
-import { useTranslation } from 'react-i18next';
-import { View, Text, useWindowDimensions } from 'react-native';
-import { BarChart } from 'react-native-chart-kit';
-import { GlassCard } from '../ui/GlassCard';
+import { useTranslation } from "react-i18next";
+import { Text, useWindowDimensions, View } from "react-native";
+import { BarChart } from "react-native-chart-kit";
+import { GlassCard } from "../ui/GlassCard";
 
 interface WeeklySpendingChartProps {
   data: number[];
@@ -9,10 +9,14 @@ interface WeeklySpendingChartProps {
   isLight?: boolean;
 }
 
-export function WeeklySpendingChart({ data, labels, isLight = false }: WeeklySpendingChartProps) {
+export function WeeklySpendingChart({
+  data,
+  labels,
+  isLight = false,
+}: WeeklySpendingChartProps) {
   const { t } = useTranslation();
   const { width } = useWindowDimensions();
-  
+
   // Restore to full width
   const containerWidth = width - 40;
   const cardPadding = 32;
@@ -28,29 +32,39 @@ export function WeeklySpendingChart({ data, labels, isLight = false }: WeeklySpe
   };
 
   const chartConfig = {
-    backgroundGradientFrom: '#121212',
+    backgroundGradientFrom: "#121212",
     backgroundGradientFromOpacity: 0,
-    backgroundGradientTo: '#121212',
+    backgroundGradientTo: "#121212",
     backgroundGradientToOpacity: 0,
-    color: (opacity = 1) => isLight ? `rgba(15, 23, 42, ${opacity})` : `rgba(255, 255, 255, ${opacity})`,
+    color: (opacity = 1) =>
+      isLight
+        ? `rgba(15, 23, 42, ${opacity})`
+        : `rgba(255, 255, 255, ${opacity})`,
     strokeWidth: 2,
     barPercentage: 0.6,
     useShadowColorFromDataset: false,
     decimalPlaces: 0,
-    labelColor: (opacity = 1) => isLight ? `rgba(15, 23, 42, ${opacity * 0.4})` : `rgba(255, 255, 255, ${opacity * 0.4})`,
+    labelColor: (opacity = 1) =>
+      isLight
+        ? `rgba(15, 23, 42, ${opacity * 0.4})`
+        : `rgba(255, 255, 255, ${opacity * 0.4})`,
     propsForLabels: {
       fontSize: 10,
-      fontWeight: 'bold',
+      fontWeight: "bold",
     },
-    fillShadowGradientFrom: isLight ? '#3B82F6' : '#5B7FFF',
+    fillShadowGradientFrom: isLight ? "#3B82F6" : "#5B7FFF",
     fillShadowGradientFromOpacity: 1,
-    fillShadowGradientTo: isLight ? '#3B82F6' : '#5B7FFF',
+    fillShadowGradientTo: isLight ? "#3B82F6" : "#5B7FFF",
     fillShadowGradientToOpacity: 0.3,
   };
 
   return (
     <GlassCard className="mb-6 p-4" intensity={isLight ? 70 : 40}>
-      <Text className={`${isLight ? 'text-slate-500' : 'text-white/40'} text-[10px] font-black uppercase tracking-widest mb-4`}>{t('dashboard.weekly_spending')}</Text>
+      <Text
+        className={`${isLight ? "text-slate-500" : "text-white/40"} text-[10px] font-black uppercase tracking-widest mb-4`}
+      >
+        {t("dashboard.weekly_spending")}
+      </Text>
       <View className="items-center justify-center">
         <BarChart
           data={chartData}

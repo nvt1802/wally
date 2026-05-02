@@ -185,6 +185,7 @@ export const TransactionEditForm: React.FC<TransactionEditFormProps> = ({
               currentAccountId={currentAccountId}
               textColor={textColor}
               isLight={isLight}
+              errors={errors}
             />
 
             <View
@@ -199,6 +200,7 @@ export const TransactionEditForm: React.FC<TransactionEditFormProps> = ({
               subTextColor={subTextColor}
               isLight={isLight}
               iconColor={iconColor}
+              errors={errors}
             />
           </View>
 
@@ -211,6 +213,7 @@ export const TransactionEditForm: React.FC<TransactionEditFormProps> = ({
             isLight={isLight}
             textColor={textColor}
             onShowDatePicker={() => setShowDatePicker(true)}
+            errors={errors}
           />
 
           {/* Action Buttons - Compact */}

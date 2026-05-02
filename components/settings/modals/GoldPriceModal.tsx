@@ -1,19 +1,19 @@
-import React from "react";
-import {
-  View,
-  Text,
-  Modal,
-  TouchableOpacity,
-  TextInput,
-  KeyboardAvoidingView,
-  Platform,
-  Animated,
-  StyleSheet,
-} from "react-native";
+import { Button } from "@/components/ui/Button";
 import { BlurView } from "expo-blur";
 import { X } from "lucide-react-native";
+import React from "react";
 import { useTranslation } from "react-i18next";
-import { Button } from "@/components/ui/Button";
+import {
+  Animated,
+  KeyboardAvoidingView,
+  Modal,
+  Platform,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from "react-native";
 
 interface GoldPriceModalProps {
   visible: boolean;

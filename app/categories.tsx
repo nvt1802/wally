@@ -9,8 +9,8 @@ import { getAppBackground, useThemeColors } from "@/utils/theme";
 import * as Haptics from "expo-haptics";
 import { useRouter } from "expo-router";
 import { Check, ChevronLeft, Edit2, Plus, Trash2 } from "lucide-react-native";
-import { useTranslation } from "react-i18next";
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import {
   Alert,
   ImageBackground,
@@ -290,7 +290,11 @@ export default function CategoriesScreen() {
       <BottomSheet
         visible={modalVisible}
         onClose={() => setModalVisible(false)}
-        title={editingCategory ? t("categories.edit_title") : t("categories.add_title")}
+        title={
+          editingCategory
+            ? t("categories.edit_title")
+            : t("categories.add_title")
+        }
       >
         <ScrollView
           showsVerticalScrollIndicator={false}
@@ -363,7 +367,9 @@ export default function CategoriesScreen() {
           </View>
 
           <Button
-            title={editingCategory ? t("categories.update") : t("categories.create")}
+            title={
+              editingCategory ? t("categories.update") : t("categories.create")
+            }
             onPress={handleSave}
             className="bg-blue-500 rounded-2xl py-4 mb-6"
           />

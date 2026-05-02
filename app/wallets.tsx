@@ -1,25 +1,23 @@
-import { GlassCard } from "@/components/ui/GlassCard";
 import { Dialog } from "@/components/ui/Dialog";
+import { GlassCard } from "@/components/ui/GlassCard";
 import { useSettingsStore } from "@/store/useSettingsStore";
 import { useWalletStore } from "@/store/useWalletStore";
 import { getAppBackground, useThemeColors } from "@/utils/theme";
-import { Stack, useRouter } from "expo-router";
 import * as Haptics from "expo-haptics";
+import { Stack, useRouter } from "expo-router";
 import {
   CheckCircle2,
   ChevronLeft,
+  LogOut,
   Mail,
-  QrCode,
   Share2,
-  Shield,
+  UserMinus,
   UserPlus,
   Users,
   XCircle,
-  LogOut,
-  UserMinus
 } from "lucide-react-native";
-import { useTranslation } from "react-i18next";
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import {
   ActivityIndicator,
   ImageBackground,
@@ -65,7 +63,7 @@ export default function SharedWalletsScreen() {
 
   useEffect(() => {
     fetchData();
-  }, []);
+  }, [fetchData]);
 
   const handleInvite = async () => {
     if (!inviteEmail) return;
@@ -175,9 +173,7 @@ export default function SharedWalletsScreen() {
               >
                 <Mail
                   size={16}
-                  color={
-                    isLight ? "rgba(0,0,0,0.3)" : "rgba(255,255,255,0.3)"
-                  }
+                  color={isLight ? "rgba(0,0,0,0.3)" : "rgba(255,255,255,0.3)"}
                 />
                 <TextInput
                   className={`flex-1 h-12 ml-2 ${textColor} text-sm`}
@@ -209,7 +205,9 @@ export default function SharedWalletsScreen() {
           {invitations.length > 0 && (
             <View className="mb-8">
               <Text className="text-amber-500 text-xs font-black uppercase tracking-widest mb-4 ml-2">
-                {t("wallets.pending_invitations", { count: invitations.length })}
+                {t("wallets.pending_invitations", {
+                  count: invitations.length,
+                })}
               </Text>
               {invitations.map((item) => (
                 <GlassCard
@@ -224,7 +222,10 @@ export default function SharedWalletsScreen() {
                         <Mail size={20} color="#F59E0B" />
                       </View>
                       <View className="flex-1">
-                        <Text className={`${textColor} font-black text-sm`} numberOfLines={1}>
+                        <Text
+                          className={`${textColor} font-black text-sm`}
+                          numberOfLines={1}
+                        >
                           {item.fromEmail}
                         </Text>
                         <Text className={`${subTextColor} text-[10px]`}>
@@ -257,12 +258,18 @@ export default function SharedWalletsScreen() {
 
           {/* Members (Shared BY me) */}
           <View className="mb-8">
-            <Text className={`${subTextColor} text-xs font-black uppercase tracking-widest mb-4 ml-2`}>
+            <Text
+              className={`${subTextColor} text-xs font-black uppercase tracking-widest mb-4 ml-2`}
+            >
               {t("wallets.members_title")}
             </Text>
             {members.length === 0 ? (
-              <View className={`p-6 rounded-3xl border border-dashed ${isLight ? "border-black/10" : "border-white/10"} items-center`}>
-                <Text className={`${subTextColor} text-[10px] font-bold text-center`}>
+              <View
+                className={`p-6 rounded-3xl border border-dashed ${isLight ? "border-black/10" : "border-white/10"} items-center`}
+              >
+                <Text
+                  className={`${subTextColor} text-[10px] font-bold text-center`}
+                >
                   {t("wallets.no_members")}
                 </Text>
               </View>
@@ -276,18 +283,28 @@ export default function SharedWalletsScreen() {
                 >
                   <View className="flex-row justify-between items-center">
                     <View className="flex-row items-center gap-3">
-                      <View className={`w-10 h-10 rounded-xl ${isLight ? "bg-black/5" : "bg-white/5"} items-center justify-center`}>
-                        <Users size={18} color={isLight ? "#0F172A" : "white"} />
+                      <View
+                        className={`w-10 h-10 rounded-xl ${isLight ? "bg-black/5" : "bg-white/5"} items-center justify-center`}
+                      >
+                        <Users
+                          size={18}
+                          color={isLight ? "#0F172A" : "white"}
+                        />
                       </View>
                       <View>
-                        <Text className={`${textColor} font-bold text-sm`}>{member.email}</Text>
+                        <Text className={`${textColor} font-bold text-sm`}>
+                          {member.email}
+                        </Text>
                         <Text className={`${subTextColor} text-[9px]`}>
-                          {t("wallets.joined")} {new Date(member.joinedAt).toLocaleDateString()}
+                          {t("wallets.joined")}{" "}
+                          {new Date(member.joinedAt).toLocaleDateString()}
                         </Text>
                       </View>
                     </View>
                     <TouchableOpacity
-                      onPress={() => confirmRemoveMember(member.uid, member.email)}
+                      onPress={() =>
+                        confirmRemoveMember(member.uid, member.email)
+                      }
                       className="w-8 h-8 rounded-lg bg-red-500/10 items-center justify-center"
                     >
                       <XCircle size={16} color="#EF4444" />
@@ -300,12 +317,18 @@ export default function SharedWalletsScreen() {
 
           {/* Shared Wallets (Shared WITH me) */}
           <View className="mb-8">
-            <Text className={`${subTextColor} text-xs font-black uppercase tracking-widest mb-4 ml-2`}>
+            <Text
+              className={`${subTextColor} text-xs font-black uppercase tracking-widest mb-4 ml-2`}
+            >
               {t("wallets.accessible_title")}
             </Text>
             {sharedWallets.length === 0 ? (
-              <View className={`p-6 rounded-3xl border border-dashed ${isLight ? "border-black/10" : "border-white/10"} items-center`}>
-                <Text className={`${subTextColor} text-[10px] font-bold text-center`}>
+              <View
+                className={`p-6 rounded-3xl border border-dashed ${isLight ? "border-black/10" : "border-white/10"} items-center`}
+              >
+                <Text
+                  className={`${subTextColor} text-[10px] font-bold text-center`}
+                >
                   {t("wallets.no_accessible")}
                 </Text>
               </View>
@@ -323,14 +346,18 @@ export default function SharedWalletsScreen() {
                         <Share2 size={18} color="#3B82F6" />
                       </View>
                       <View>
-                        <Text className={`${textColor} font-bold text-sm`}>{item.name}</Text>
+                        <Text className={`${textColor} font-bold text-sm`}>
+                          {item.name}
+                        </Text>
                         <Text className={`${subTextColor} text-[9px]`}>
                           {t("wallets.owner", { email: item.ownerEmail })}
                         </Text>
                       </View>
                     </View>
                     <TouchableOpacity
-                      onPress={() => confirmLeaveWallet(item.id, item.ownerEmail)}
+                      onPress={() =>
+                        confirmLeaveWallet(item.id, item.ownerEmail)
+                      }
                       className="px-3 py-1.5 rounded-lg bg-slate-500/10 border border-slate-500/20"
                     >
                       <Text className="text-slate-400 text-[10px] font-black uppercase">
@@ -358,8 +385,12 @@ export default function SharedWalletsScreen() {
         }
         description={
           dialogConfig.type === "remove"
-            ? t("wallets.remove_member_desc", { email: dialogConfig.targetEmail })
-            : t("wallets.leave_wallet_desc", { email: dialogConfig.targetEmail })
+            ? t("wallets.remove_member_desc", {
+                email: dialogConfig.targetEmail,
+              })
+            : t("wallets.leave_wallet_desc", {
+                email: dialogConfig.targetEmail,
+              })
         }
         confirmLabel={
           dialogConfig.type === "remove"

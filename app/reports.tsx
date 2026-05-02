@@ -2,9 +2,9 @@ import { GlassCard } from "@/components/ui/GlassCard";
 import { useCategoryStore } from "@/store/useCategoryStore";
 import { useSettingsStore } from "@/store/useSettingsStore";
 import { useTransactionStore } from "@/store/useTransactionStore";
+import { formatCurrency } from "@/utils/format";
 import { getIcon } from "@/utils/icons";
 import { getAppBackground, isLightTheme } from "@/utils/theme";
-import { formatCurrency } from "@/utils/format";
 import {
   eachDayOfInterval,
   endOfMonth,
@@ -13,7 +13,7 @@ import {
   startOfMonth,
   subMonths,
 } from "date-fns";
-import { vi as viLocale, enUS as enLocale } from "date-fns/locale";
+import { enUS as enLocale, vi as viLocale } from "date-fns/locale";
 import { useRouter } from "expo-router";
 import {
   ArrowLeft,
@@ -23,8 +23,8 @@ import {
   TrendingDown,
   TrendingUp,
 } from "lucide-react-native";
-import { useTranslation } from "react-i18next";
 import { useEffect, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import {
   Dimensions,
   ImageBackground,
@@ -55,7 +55,9 @@ export default function ReportsScreen() {
 
   const monthString = format(currentDate, "yyyy-MM");
   const currentLocale = i18n.language === "vi" ? viLocale : enLocale;
-  const monthDisplay = format(currentDate, "MMMM yyyy", { locale: currentLocale });
+  const monthDisplay = format(currentDate, "MMMM yyyy", {
+    locale: currentLocale,
+  });
 
   useEffect(() => {
     const loadStats = async () => {
@@ -373,7 +375,8 @@ export default function ReportsScreen() {
                     {cat.name}
                   </Text>
                   <Text className={`${subTextColor} text-[10px]`}>
-                    {((cat.amount / stats.expense) * 100).toFixed(1)}% {t("reports.of_total")}
+                    {((cat.amount / stats.expense) * 100).toFixed(1)}%{" "}
+                    {t("reports.of_total")}
                   </Text>
                 </View>
                 <Text className={`${textColor} font-black`}>
