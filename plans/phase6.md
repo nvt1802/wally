@@ -1,25 +1,41 @@
-# Phase 6: Tiện ích Mua sắm & Quản lý Nợ (Shopping & Debt Management) - Tuần 6
+# Phase 6: Hệ thống Phần thưởng & Đặc quyền (User Rewards & Gamification) - Tuần 6
 
-Giai đoạn này tập trung vào các tính năng thực dụng giúp người dùng quản lý kế hoạch chi tiêu từ khâu dự định và giải quyết các vấn đề tài chính cá nhân trong các mối quan hệ xã hội.
+Giai đoạn này tập trung vào việc hiện thực hóa các nỗ lực của người dùng bằng những phần thưởng cụ thể, giúp tăng tỷ lệ giữ chân người dùng (retention) và tạo ra trải nghiệm sử dụng thú vị hơn.
 
-## 🛒 1. Danh sách mua sắm thông minh (Smart Shopping List)
+## 🎁 1. Hệ thống Quà tặng thăng cấp (Level-up Milestones)
 
-- **Mục tiêu:** Chuyển đổi từ dự định mua sắm sang giao dịch thực tế một cách nhanh chóng.
+- **Mục tiêu:** Tạo ra các cột mốc quan trọng để người dùng phấn đấu.
 - **Tính năng chi tiết:**
-  - **Lập danh sách:** Tạo danh sách các món đồ cần mua (Gạo, Sữa, Trứng...).
-  - **Ước tính ngân sách:** Nhập giá dự kiến để xem tổng số tiền cần mang theo.
-  - **Chuyển đổi giao dịch:** Sau khi mua xong, nhấn "Hoàn thành" để tự động tạo một giao dịch chi tiêu trong ví đã chọn, đính kèm danh sách món đồ vào phần ghi chú.
+  - **Mốc cấp độ:** Định nghĩa phần thưởng cho các mốc: 5, 10, 25, 50, 100.
+  - **Thông báo thăng cấp:** Một Modal rực rỡ với hiệu ứng pháo hoa (Confetti) khi người dùng đạt cấp độ mới.
+  - **Tự động mở khóa:** Khi đạt cấp độ, hệ thống tự động mở khóa các tính năng hoặc vật phẩm tương ứng.
+
+## 🎨 2. Kho phần thưởng độc quyền (Exclusive Rewards Store)
+
+- **Mục tiêu:** Cung cấp các giá trị thẩm mỹ và chức năng cao cấp.
+- **Các loại phần thưởng:**
+  - **Premium Themes:** Các giao diện Glassmorphism đặc biệt (Gold Luxury, Cyberpunk, Forest Zen) chỉ mở khóa khi đạt Level 10+.
+  - **Icon Sets:** Bộ icon 3D hoặc bộ icon màu sắc cho tài khoản và danh mục.
+  - **Huy hiệu Danh dự (Status Badges):** Hiển thị bên cạnh tên người dùng (Vd: "Tỷ phú tập sự", "Bậc thầy quản lý").
 - **Kỹ thuật triển khai:**
-  - Tạo bảng `shopping_lists` và `shopping_items`.
-  - Logic chuyển đổi trạng thái từ `List` sang `Transaction`.
+  - Thêm bảng `user_rewards` để theo dõi các vật phẩm đã mở khóa.
+  - Cập nhật `useSettingsStore` để hỗ trợ các theme bị khóa.
 
-## 🏦 2. Quản lý Nợ & Cho vay (Advanced Debt Tracker)
+## 🏆 3. Hệ thống Danh hiệu & Đặc quyền (Titles & Perks)
 
-- **Mục tiêu:** Theo dõi chi tiết các khoản vay mượn với bạn bè và người thân.
+- **Mục tiêu:** Tăng tính cá nhân hóa và vị thế của người dùng trong ứng dụng.
 - **Tính năng chi tiết:**
-  - **Phân loại nợ:** "Ai nợ tôi" (Phải thu) và "Tôi nợ ai" (Phải trả).
-  - **Quản lý đối tượng:** Lưu tên và thông tin liên lạc của người nợ/chủ nợ.
-  - **Nhắc nợ thông minh:** Tích hợp nút gửi tin nhắn nhanh qua Zalo/SMS với nội dung soạn sẵn: "Chào [Tên], đừng quên khoản nợ [Số tiền] cho [Lý do] nhé. Số tài khoản của mình là...".
+  - **Chọn danh hiệu:** Người dùng có thể chọn 1 danh hiệu đã mở khóa để hiển thị trên Profile.
+  - **Đặc quyền chức năng:** Ví dụ: Level 20 được mở khóa tính năng "Dự báo chi tiêu AI" hoặc "Xuất báo cáo PDF nâng cao".
 - **Kỹ thuật triển khai:**
-  - Tạo bảng `debts` liên kết với danh bạ hoặc bảng `contacts` riêng.
-  - Tích hợp `react-native-share` hoặc Linking để gửi tin nhắn.
+  - Logic kiểm tra điều kiện thăng cấp và tặng thưởng trong `AchievementService`.
+  - UI quản lý danh hiệu trong trang Profile.
+
+## 📊 4. Kỹ thuật & Đồng bộ
+
+- **Cơ sở dữ liệu:**
+  - `ALTER TABLE user_progress ADD COLUMN unlocked_rewards TEXT;` (Lưu dưới dạng JSON string).
+- **Đồng bộ Cloud:**
+  - Đảm bảo trạng thái phần thưởng được đồng bộ để người dùng không bị mất khi đổi thiết bị.
+- **Localization:**
+  - Bổ sung các phím dịch cho tên phần thưởng và danh hiệu trong `vi.json` và `en.json`.
