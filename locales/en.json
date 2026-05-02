@@ -18,7 +18,8 @@
     "back": "Back",
     "total": "Total",
     "sync": "Sync",
-    "syncing": "Syncing..."
+    "syncing": "Syncing...",
+    "shared": "Shared"
   },
   "tabs": {
     "overview": "Overview",
@@ -187,7 +188,9 @@
     "success_extract_ocr": "Invoice data extracted successfully",
     "error_save_transaction": "Could not save transaction. Please try again.",
     "success_add": "New transaction added",
-    "success_update": "Transaction updated successfully"
+    "success_update": "Transaction updated successfully",
+    "show_shared_on": "Shared: Shown",
+    "show_shared_off": "Shared: Hidden"
   },
   "ocr": {
     "camera_permission_title": "Wally needs camera access to scan receipts",
@@ -286,7 +289,18 @@
     "no_shared_wallets": "You haven't joined any shared wallets.\nInvite your loved ones to start!",
     "owner": "Owner: {{email}}",
     "switch_wallet_alert": "Wallet switching mode coming soon",
-    "success_invite": "Invitation sent to {{email}}"
+    "success_invite": "Invitation sent to {{email}}",
+    "add_colleague": "Add Collaborator",
+    "members_title": "People using your wallet",
+    "accessible_title": "Wallets you joined",
+    "no_members": "You haven't shared your wallet with anyone",
+    "no_accessible": "You haven't joined any shared wallets",
+    "leave_btn": "Leave Wallet",
+    "joined": "Joined:",
+    "remove_member_title": "Remove member?",
+    "remove_member_desc": "This person will no longer have access to your wallet.",
+    "leave_wallet_title": "Leave wallet?",
+    "leave_wallet_desc": "You will no longer be able to see or add transactions to {{email}}'s wallet."
   },
   "recurring": {
     "title": "Recurring",

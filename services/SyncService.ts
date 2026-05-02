@@ -30,15 +30,26 @@ export class SyncService {
       // Register this device
       await DeviceService.registerCurrentDevice();
 
-      // 1. PUSH local changes to Firestore
-      await this.pushChanges(user.uid);
-
-      // 2. PULL remote changes from Firestore (Personal & Shared)
+      // 1. PULL remote changes from Firestore (Personal & Shared)
       await this.pullChanges(user.uid, lastSyncTime);
+
+      // 2. PUSH local changes to Firestore
+      await this.pushChanges(user.uid);
 
       const sharedWallets = await WalletService.getAccessibleWallets();
       for (const walletId of sharedWallets) {
-        await this.pullChanges(walletId, lastSyncTime);
+        try {
+          await this.pullChanges(walletId, lastSyncTime);
+        } catch (error: any) {
+          console.warn(`Failed to sync shared wallet ${walletId}:`, error);
+          
+          // If permission is denied, it means the user was likely removed from the wallet.
+          // Clean up the local link.
+          if (error.code === 'permission-denied' || error.message?.includes('permissions')) {
+            console.log(`Permission denied for wallet ${walletId}. Removing local link.`);
+            await this.cleanupInaccessibleWallet(walletId);
+          }
+        }
       }
 
       // 3. Update last sync time
@@ -49,6 +60,26 @@ export class SyncService {
       useToastStore.getState().showToast(i18next.t("settings.success_sync"), "success");
     } catch (error) {
       console.error("Sync failed:", error);
+    }
+  }
+
+  private static async cleanupInaccessibleWallet(walletId: string) {
+    try {
+      const localDb = await getDb();
+      const user = auth.currentUser;
+      if (!user) return;
+
+      // 1. Remove from local SQLite (optional but good for consistency if we track it there)
+      // Actually, accessible_wallets is only in Firestore, so we just need to remove it from Firestore
+      // BUT WAIT, the user sees it in the UI because useWalletStore fetches it from Firestore.
+      
+      // So we need to delete the document in users/${user.uid}/accessible_wallets/${walletId}
+      const { deleteDoc } = await import("firebase/firestore");
+      await deleteDoc(doc(db, `users/${user.uid}/accessible_wallets`, walletId));
+      
+      console.log(`Successfully cleaned up inaccessible wallet: ${walletId}`);
+    } catch (error) {
+      console.error(`Failed to cleanup wallet ${walletId}:`, error);
     }
   }
 
@@ -111,6 +142,8 @@ export class SyncService {
 
       for (const docSnapshot of querySnapshot.docs) {
         const data = docSnapshot.data();
+        // Ensure the document ID is preserved as the primary key
+        data.id = docSnapshot.id;
         hasChanges = true;
 
         // 2. Filter keys to only include those that exist in the local DB

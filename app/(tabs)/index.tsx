@@ -1,6 +1,7 @@
 import { WeeklySpendingChart } from "@/components/dashboard/WeeklySpendingChart";
 import { GlassCard } from "@/components/ui/GlassCard";
 import { useAccountStore } from "@/store/useAccountStore";
+import { useAuthStore } from "@/store/useAuthStore";
 import { useCategoryStore } from "@/store/useCategoryStore";
 import { useSettingsStore } from "@/store/useSettingsStore";
 import { useTransactionStore } from "@/store/useTransactionStore";
@@ -16,6 +17,7 @@ import {
   TrendingDown,
   TrendingUp,
   Wallet,
+  Users,
 } from "lucide-react-native";
 import { useCallback, useEffect, useMemo } from "react";
 import {
@@ -53,6 +55,7 @@ export default function DashboardScreen() {
     hideBalance,
     toggleHideBalance,
   } = useSettingsStore();
+  const { user } = useAuthStore();
 
   const isLight = isLightTheme(appTheme);
   const textColor = isLight ? "text-slate-900" : "text-white";
@@ -108,7 +111,7 @@ export default function DashboardScreen() {
     >
       <ScrollView
         className="flex-1 px-5 pt-[60px]"
-        contentContainerStyle={{ paddingBottom: 120 }}
+        contentContainerStyle={{ paddingBottom: 160 }}
         showsVerticalScrollIndicator={false}
         refreshControl={
           <RefreshControl
@@ -296,12 +299,19 @@ export default function DashboardScreen() {
                     </View>
 
                     <View>
-                      <Text
-                        className={`${subTextColor} text-[8px] font-black uppercase tracking-widest mb-0.5`}
-                        numberOfLines={1}
-                      >
-                        {acc.name}
-                      </Text>
+                      <View className="flex-row items-center mb-0.5">
+                        <Text
+                          className={`${subTextColor} text-[8px] font-black uppercase tracking-widest`}
+                          numberOfLines={1}
+                        >
+                          {acc.name}
+                        </Text>
+                        {acc.walletId && acc.ownerId && acc.ownerId !== user?.uid && (
+                          <View className="ml-1">
+                            <Users size={8} color="#60A5FA" />
+                          </View>
+                        )}
+                      </View>
                       <Text className={`${textColor} text-[16px] font-black`}>
                         {formatCurrency(acc.currentBalance)}
                       </Text>

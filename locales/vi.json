@@ -18,7 +18,8 @@
     "back": "Quay lại",
     "total": "Tổng",
     "sync": "Đồng bộ",
-    "syncing": "Đang đồng bộ..."
+    "syncing": "Đang đồng bộ...",
+    "shared": "Dùng chung"
   },
   "tabs": {
     "overview": "Tổng quan",
@@ -192,7 +193,9 @@
     "success_extract_ocr": "Đã trích xuất dữ liệu hóa đơn thành công",
     "error_save_transaction": "Không thể lưu giao dịch. Vui lòng thử lại.",
     "success_add": "Đã thêm giao dịch mới",
-    "success_update": "Đã cập nhật giao dịch thành công"
+    "success_update": "Đã cập nhật giao dịch thành công",
+    "show_shared_on": "Ví chung: Đang hiện",
+    "show_shared_off": "Ví chung: Đang ẩn"
   },
   "ocr": {
     "camera_permission_title": "Wally cần quyền truy cập camera để quét hóa đơn",
@@ -291,7 +294,18 @@
     "no_shared_wallets": "Bạn chưa tham gia ví chung nào.\nHãy mời người thân để bắt đầu!",
     "owner": "Chủ sở hữu: {{email}}",
     "switch_wallet_alert": "Chế độ chuyển ví sẽ sớm ra mắt",
-    "success_invite": "Đã gửi lời mời đến {{email}}"
+    "success_invite": "Đã gửi lời mời đến {{email}}",
+    "add_colleague": "Thêm cộng tác viên",
+    "members_title": "Thành viên dùng ví của bạn",
+    "accessible_title": "Ví bạn được tham gia",
+    "no_members": "Bạn chưa chia sẻ ví cho ai",
+    "no_accessible": "Bạn chưa tham gia ví chung nào",
+    "leave_btn": "Rời khỏi ví",
+    "joined": "Đã tham gia:",
+    "remove_member_title": "Xóa thành viên?",
+    "remove_member_desc": "Người này sẽ không còn quyền truy cập vào ví của bạn nữa.",
+    "leave_wallet_title": "Rời khỏi ví?",
+    "leave_wallet_desc": "Bạn sẽ không thể xem hoặc thêm giao dịch vào ví của {{email}} nữa."
   },
   "recurring": {
     "title": "Định kỳ",

@@ -79,6 +79,7 @@ export default function ProfileScreen() {
         const { GoogleSignin } = await import("@react-native-google-signin/google-signin");
         await GoogleSignin.signOut();
       }
+      await SyncService.sync(); // Push final changes before clearing
       await clearDb();
       await seedData();
       await AsyncStorage.removeItem("@last_sync_time");

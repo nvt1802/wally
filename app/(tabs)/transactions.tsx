@@ -15,6 +15,7 @@ import { getAppBackground, isLightTheme } from "@/utils/theme";
 import { format } from "date-fns";
 import { enUS as enLocale, vi as viLocale } from "date-fns/locale";
 import * as Haptics from "expo-haptics";
+import { useFocusEffect } from "expo-router";
 import {
   ArrowLeftRight,
   ChevronLeft,
@@ -22,7 +23,9 @@ import {
   Trash2,
   TrendingDown,
   TrendingUp,
+  Users,
 } from "lucide-react-native";
+import { useAuthStore } from "@/store/useAuthStore";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -43,6 +46,7 @@ export default function TransactionsScreen() {
   const { appTheme, fetchSettings } = useSettingsStore();
 
   const { t, i18n } = useTranslation();
+  const { user } = useAuthStore();
   const isLight = isLightTheme(appTheme);
   const textColor = isLight ? "text-slate-900" : "text-white";
   const subTextColor = isLight ? "text-slate-500" : "text-white/40";
@@ -59,6 +63,7 @@ export default function TransactionsScreen() {
   const [editingTransactionId, setEditingTransactionId] = useState<
     string | null
   >(null);
+  const [showShared, setShowShared] = useState(false);
 
   const monthString = format(currentDate, "yyyy-MM");
   const monthDisplay = format(currentDate, t("transactions.month_format"));
@@ -69,20 +74,29 @@ export default function TransactionsScreen() {
     fetchCategories();
   }, [fetchTransactions, monthString, fetchAccounts, fetchCategories]);
 
-  useEffect(() => {
-    loadData();
-    fetchSettings();
-  }, [loadData, fetchSettings]);
+  useFocusEffect(
+    useCallback(() => {
+      loadData();
+      fetchSettings();
+    }, [loadData, fetchSettings])
+  );
+
+  const filteredTransactions = useMemo(() => {
+    return transactions.filter((t) => {
+      if (showShared) return true;
+      return !t.walletId || t.walletId === user?.uid;
+    });
+  }, [transactions, showShared, user?.uid]);
 
   const stats = useMemo(() => {
-    const income = transactions
+    const income = filteredTransactions
       .filter((t) => t.type === "income")
       .reduce((sum, t) => sum + t.amount, 0);
-    const expense = transactions
+    const expense = filteredTransactions
       .filter((t) => t.type === "expense")
       .reduce((sum, t) => sum + t.amount, 0);
     return { income, expense };
-  }, [transactions]);
+  }, [filteredTransactions]);
 
   const changeMonth = (offset: number) => {
     const newDate = new Date(currentDate);
@@ -162,12 +176,18 @@ export default function TransactionsScreen() {
                 ? t("transactions.transfer")
                 : category?.name)}
           </Text>
-          <Text className={`${subTextColor} text-[9px] font-medium`}>
-            {item.type === "transfer"
-              ? `${account?.name} → ${toAccount?.name}`
-              : account?.name}{" "}
-            • {format(new Date(item.date), "HH:mm")}
-          </Text>
+          <View className="flex-row items-center gap-1">
+            <Text className={`${subTextColor} text-[9px] font-medium`}>
+              {item.type === "transfer"
+                ? `${account?.name}${account?.walletId && account?.ownerId !== user?.uid ? " (S)" : ""} → ${toAccount?.name}${toAccount?.walletId && toAccount?.ownerId !== user?.uid ? " (S)" : ""}`
+                : account?.name}
+              {" • "}
+              {format(new Date(item.date), "HH:mm")}
+            </Text>
+            {account?.walletId && account?.ownerId !== user?.uid && (
+              <Users size={8} color="#60A5FA" />
+            )}
+          </View>
         </View>
 
         <View className="items-end mr-3">
@@ -204,13 +224,14 @@ export default function TransactionsScreen() {
 
   const groupedTransactions = useMemo(() => {
     const groups: Record<string, Transaction[]> = {};
-    transactions.forEach((t) => {
+
+    filteredTransactions.forEach((t) => {
       const dateKey = format(new Date(t.date), "yyyy-MM-dd");
       if (!groups[dateKey]) groups[dateKey] = [];
       groups[dateKey].push(t);
     });
     return Object.entries(groups).sort((a, b) => b[0].localeCompare(a[0]));
-  }, [transactions]);
+  }, [filteredTransactions]);
 
   return (
     <ImageBackground
@@ -220,16 +241,38 @@ export default function TransactionsScreen() {
     >
       <View className="flex-1 px-5 pt-[60px]">
         {/* Header Section */}
-        <View className="mb-5 px-1">
-          <Text className={`${textColor} text-3xl font-black tracking-tight`}>
-            {t("transactions.title")}
-          </Text>
-          <Text
-            className={`${subTextColor} text-[10px] font-black uppercase tracking-[2px] mt-0.5`}
-          >
-            {t("transactions.subtitle")}
-          </Text>
-        </View>
+          <View className="flex-row items-center justify-between">
+            <View>
+              <Text className={`${textColor} text-3xl font-black tracking-tight`}>
+                {t("transactions.title")}
+              </Text>
+              <Text
+                className={`${subTextColor} text-[10px] font-black uppercase tracking-[2px] mt-0.5`}
+              >
+                {t("transactions.subtitle")}
+              </Text>
+            </View>
+
+            <TouchableOpacity
+              onPress={() => {
+                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                setShowShared(!showShared);
+              }}
+              className={`flex-row items-center px-3 py-1.5 rounded-full border ${showShared ? "bg-blue-500/10 border-blue-500/30" : "bg-black/5 border-black/10"}`}
+              style={
+                !showShared && !isLight
+                  ? { backgroundColor: "rgba(255,255,255,0.05)", borderColor: "rgba(255,255,255,0.1)" }
+                  : {}
+              }
+            >
+              <Users size={12} color={showShared ? "#60A5FA" : iconColor} />
+              <Text
+                className={`ml-1.5 text-[9px] font-black uppercase tracking-wider ${showShared ? "text-blue-400" : subTextColor}`}
+              >
+                {showShared ? t("transactions.show_shared_on") : t("transactions.show_shared_off")}
+              </Text>
+            </TouchableOpacity>
+          </View>
 
         <View className="flex-row items-center justify-between mb-5">
           <TouchableOpacity
@@ -304,7 +347,7 @@ export default function TransactionsScreen() {
 
         <ScrollView
           showsVerticalScrollIndicator={false}
-          contentContainerStyle={{ paddingBottom: 120 }}
+          contentContainerStyle={{ paddingBottom: 160 }}
           refreshControl={
             <RefreshControl
               refreshing={isLoading}

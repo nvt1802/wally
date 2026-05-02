@@ -1,12 +1,14 @@
 import { GlassCard } from "@/components/ui/GlassCard";
 import { useSettingsStore } from "@/store/useSettingsStore";
 import { Account } from "@/types";
-import { formatCurrency, getAccountTypeLabel } from "@/utils/format";
+import { formatCurrency } from "@/utils/format";
 import { getIcon } from "@/utils/icons";
 import { useThemeColors } from "@/utils/theme";
 import { format } from "date-fns";
-import { useTranslation } from "react-i18next";
+import { useAuthStore } from "@/store/useAuthStore";
+import { Users } from "lucide-react-native";
 import React from "react";
+import { useTranslation } from "react-i18next";
 import { Text, TouchableOpacity, View } from "react-native";
 
 interface AccountCardProps {
@@ -25,6 +27,7 @@ export const AccountCard: React.FC<AccountCardProps> = ({
   const { t } = useTranslation();
   const { textColor, subTextColor } = useThemeColors();
   const { hideBalance } = useSettingsStore();
+  const { user } = useAuthStore();
 
   if (noCard) {
     return (
@@ -42,7 +45,8 @@ export const AccountCard: React.FC<AccountCardProps> = ({
                 )}
               </Text>
               <Text className={`${subTextColor} text-[10px] font-bold`}>
-                {t("accounts.asset_buy_price")}: {formatCurrency(account.assetPurchasePrice || 0)} /{" "}
+                {t("accounts.asset_buy_price")}:{" "}
+                {formatCurrency(account.assetPurchasePrice || 0)} /{" "}
                 {account.assetUnit}
               </Text>
             </View>
@@ -60,7 +64,11 @@ export const AccountCard: React.FC<AccountCardProps> = ({
                   account.currentBalance - (account.initialBalance || 0),
                   hideBalance,
                 )}{" "}
-                ({((account.currentBalance / (account.initialBalance || 1) - 1) * 100).toFixed(1)}
+                (
+                {(
+                  (account.currentBalance / (account.initialBalance || 1) - 1) *
+                  100
+                ).toFixed(1)}
                 %)
               </Text>
             </View>
@@ -74,11 +82,21 @@ export const AccountCard: React.FC<AccountCardProps> = ({
               {getIcon(account.icon, isSmall ? 20 : 24, account.color)}
             </View>
             <View className="flex-1">
-              <Text
-                className={`${textColor} ${isSmall ? "text-sm" : "text-base"} font-bold mb-1`}
-              >
-                {account.name}
-              </Text>
+              <View className="flex-row items-center mb-1">
+                <Text
+                  className={`${textColor} ${isSmall ? "text-sm" : "text-base"} font-bold`}
+                >
+                  {account.name}
+                </Text>
+                {account.walletId && account.ownerId && account.ownerId !== user?.uid && (
+                  <View className="bg-blue-500/20 px-1.5 py-0.5 rounded-md ml-2 flex-row items-center">
+                    <Users size={10} color="#60A5FA" />
+                    <Text className="text-blue-400 text-[8px] font-bold uppercase ml-1">
+                      {t("common.shared") || "Shared"}
+                    </Text>
+                  </View>
+                )}
+              </View>
               <Text
                 className={`${subTextColor} text-[10px] font-bold uppercase tracking-wider`}
               >
@@ -110,16 +128,20 @@ export const AccountCard: React.FC<AccountCardProps> = ({
                       const principal = Number(account.initialBalance || 0);
                       const rate = Number(account.interestRate || 0) / 100;
                       const termMonths = Number(account.term || 0);
-                      const start = new Date(account.startDate || account.createdAt);
-                      
+                      const start = new Date(
+                        account.startDate || account.createdAt,
+                      );
+
                       // Tính ngày đáo hạn
                       const maturity = new Date(start);
                       maturity.setMonth(start.getMonth() + termMonths);
-                      
+
                       // Tính số ngày thực tế trong kỳ hạn
                       const diffTime = maturity.getTime() - start.getTime();
-                      const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-                      
+                      const diffDays = Math.ceil(
+                        diffTime / (1000 * 60 * 60 * 24),
+                      );
+
                       return principal * rate * (diffDays / 365);
                     })(),
                     hideBalance,
@@ -149,7 +171,8 @@ export const AccountCard: React.FC<AccountCardProps> = ({
                 )}
               </Text>
               <Text className={`${subTextColor} text-[10px] font-bold`}>
-                {t("accounts.asset_buy_price")}: {formatCurrency(account.assetPurchasePrice || 0)} /{" "}
+                {t("accounts.asset_buy_price")}:{" "}
+                {formatCurrency(account.assetPurchasePrice || 0)} /{" "}
                 {account.assetUnit}
               </Text>
             </View>
@@ -167,7 +190,11 @@ export const AccountCard: React.FC<AccountCardProps> = ({
                   account.currentBalance - (account.initialBalance || 0),
                   hideBalance,
                 )}{" "}
-                ({((account.currentBalance / (account.initialBalance || 1) - 1) * 100).toFixed(1)}
+                (
+                {(
+                  (account.currentBalance / (account.initialBalance || 1) - 1) *
+                  100
+                ).toFixed(1)}
                 %)
               </Text>
             </View>
@@ -181,11 +208,21 @@ export const AccountCard: React.FC<AccountCardProps> = ({
               {getIcon(account.icon, isSmall ? 20 : 24, account.color)}
             </View>
             <View className="flex-1">
-              <Text
-                className={`${textColor} ${isSmall ? "text-sm" : "text-base"} font-bold mb-1`}
-              >
-                {account.name}
-              </Text>
+              <View className="flex-row items-center mb-1">
+                <Text
+                  className={`${textColor} ${isSmall ? "text-sm" : "text-base"} font-bold`}
+                >
+                  {account.name}
+                </Text>
+                {account.walletId && account.ownerId && account.ownerId !== user?.uid && (
+                  <View className="bg-blue-500/20 px-1.5 py-0.5 rounded-md ml-2 flex-row items-center">
+                    <Users size={10} color="#60A5FA" />
+                    <Text className="text-blue-400 text-[8px] font-bold uppercase ml-1">
+                      {t("common.shared") || "Shared"}
+                    </Text>
+                  </View>
+                )}
+              </View>
               <Text
                 className={`${subTextColor} text-[10px] font-bold uppercase tracking-wider`}
               >
@@ -217,16 +254,20 @@ export const AccountCard: React.FC<AccountCardProps> = ({
                       const principal = Number(account.initialBalance || 0);
                       const rate = Number(account.interestRate || 0) / 100;
                       const termMonths = Number(account.term || 0);
-                      const start = new Date(account.startDate || account.createdAt);
-                      
+                      const start = new Date(
+                        account.startDate || account.createdAt,
+                      );
+
                       // Tính ngày đáo hạn
                       const maturity = new Date(start);
                       maturity.setMonth(start.getMonth() + termMonths);
-                      
+
                       // Tính số ngày thực tế trong kỳ hạn
                       const diffTime = maturity.getTime() - start.getTime();
-                      const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-                      
+                      const diffDays = Math.ceil(
+                        diffTime / (1000 * 60 * 60 * 24),
+                      );
+
                       return principal * rate * (diffDays / 365);
                     })(),
                     hideBalance,

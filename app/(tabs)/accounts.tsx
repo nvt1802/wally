@@ -394,7 +394,7 @@ export default function AccountsScreen() {
     >
       <ScrollView
         className="flex-1 px-5 pt-[60px]"
-        contentContainerStyle={{ paddingBottom: 120 }}
+        contentContainerStyle={{ paddingBottom: 160 }}
       >
         <View className="flex-row justify-between items-center mb-8">
           <View>

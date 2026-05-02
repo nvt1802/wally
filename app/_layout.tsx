@@ -28,6 +28,10 @@ import { useAccountStore } from "@/store/useAccountStore";
 import { useAchievementStore } from "@/store/useAchievementStore";
 import { useAuthStore } from "@/store/useAuthStore";
 import { useSecurityStore } from "@/store/useSecurityStore";
+import { useTransactionStore } from "@/store/useTransactionStore";
+import { useCategoryStore } from "@/store/useCategoryStore";
+import { useBudgetStore } from "@/store/useBudgetStore";
+import { useWalletStore } from "@/store/useWalletStore";
 import { updateWidgets } from "@/utils/widget-sync";
 import Constants, { ExecutionEnvironment } from "expo-constants";
 import {
@@ -108,11 +112,31 @@ export default function RootLayout() {
 
   // Sync and Init achievements when user is logged in and DB is ready
   useEffect(() => {
-    if (user && isReady) {
-      SyncService.sync().catch(console.error);
-      AchievementService.initDefaultAchievements().catch(console.error);
-      AchievementService.handleDailyCheckin().catch(console.error);
-    }
+    const handleInitialSync = async () => {
+      if (user && isReady) {
+        try {
+          await SyncService.sync();
+          // After sync, refresh all stores to reflect new data
+          const currentMonth = new Date().toISOString().substring(0, 7);
+          await Promise.all([
+            useAccountStore.getState().fetchAccounts(),
+            useTransactionStore.getState().fetchTransactions(currentMonth),
+            useCategoryStore.getState().fetchCategories(),
+            useBudgetStore.getState().fetchBudget(currentMonth),
+            useWalletStore.getState().fetchData(),
+            useAchievementStore.getState().fetchData(),
+          ]);
+
+          // Run initialization and checkin sequentially after data is loaded
+          await AchievementService.initDefaultAchievements();
+          await AchievementService.handleDailyCheckin();
+        } catch (error) {
+          console.error("Initial sync/refresh failed:", error);
+        }
+      }
+    };
+    
+    handleInitialSync();
   }, [isReady, user]);
 
   useEffect(() => {

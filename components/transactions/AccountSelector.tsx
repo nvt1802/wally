@@ -3,8 +3,9 @@ import { useTranslation } from "react-i18next";
 import { View, Text, TouchableOpacity } from "react-native";
 import { Controller, Control, FieldValues, Path } from "react-hook-form";
 import * as Haptics from "expo-haptics";
-import { CreditCard, ArrowRightLeft } from "lucide-react-native";
+import { CreditCard, ArrowRightLeft, Users } from "lucide-react-native";
 import { getIcon } from "@/utils/icons";
+import { useAuthStore } from "@/store/useAuthStore";
 import { Account } from "@/types";
 
 interface AccountSelectorProps<T extends FieldValues> {
@@ -27,6 +28,7 @@ export const AccountSelector = <T extends FieldValues>({
   errors = {},
 }: AccountSelectorProps<T>) => {
   const { t } = useTranslation();
+  const { user } = useAuthStore();
   return (
     <>
       {/* Source Account */}
@@ -81,6 +83,9 @@ export const AccountSelector = <T extends FieldValues>({
                         >
                           {acc.name}
                         </Text>
+                        {acc.walletId && acc.ownerId && acc.ownerId !== user?.uid && (
+                          <Users size={8} color="#60A5FA" />
+                        )}
                       </View>
                     </TouchableOpacity>
                   );
@@ -149,6 +154,9 @@ export const AccountSelector = <T extends FieldValues>({
                           >
                             {acc.name}
                           </Text>
+                          {acc.walletId && acc.ownerId && acc.ownerId !== user?.uid && (
+                            <Users size={8} color="#60A5FA" />
+                          )}
                         </View>
                       </TouchableOpacity>
                     );

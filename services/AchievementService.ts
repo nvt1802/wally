@@ -4,6 +4,7 @@ import { auth } from "@/lib/firebase";
 import { Alert } from "react-native";
 import i18n from "@/lib/i18n";
 import { useAchievementStore } from "@/store/useAchievementStore";
+import { SyncService } from "./SyncService";
 
 export interface Achievement {
   id: string;
@@ -109,13 +110,11 @@ export const AchievementService = {
     
     // 1. Khởi tạo thành tựu cho từng User
     for (const ach of achievements) {
-      // Sử dụng ID kết hợp để tránh collision giữa các account trên cùng thiết bị
-      // Dùng @@ làm separator để an toàn hơn khi split
       const compositeId = `${ach.id}@@${currentUid}`;
       try {
         await db.runAsync(
-          `INSERT OR IGNORE INTO achievements (id, title, description, criteria_value, criteria_type, xp_reward, icon_name, is_unlocked, created_at, updated_at, owner_id) 
-           VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?)`,
+          `INSERT OR IGNORE INTO achievements (id, title, description, criteria_value, criteria_type, xp_reward, icon_name, is_unlocked, created_at, updated_at, synced_at, owner_id) 
+           VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?)`,
           [
             compositeId,
             ach.title,
@@ -126,6 +125,7 @@ export const AchievementService = {
             ach.icon_name,
             now,
             now,
+            now, // Mark as synced to prevent overwriting cloud with defaults
             currentUid
           ],
         );
@@ -134,26 +134,21 @@ export const AchievementService = {
       }
     }
 
-    // 2. Khởi tạo User Progress theo UID
-    await db.runAsync(
-      `INSERT OR IGNORE INTO user_progress (id, level, experience, checkin_streak, updated_at, owner_id)
-       VALUES (?, 1, 0, 0, ?, ?)`,
-      [currentUid, now, currentUid]
+    // 2. Khởi tạo User Progress theo UID nếu chưa có
+    const existingProgress = await db.getFirstAsync<any>(
+      "SELECT id FROM user_progress WHERE id = ?",
+      [currentUid]
     );
 
-    // 3. Migration từ các format cũ
-    // - Từ 'global' cũ
-    // - Từ format id_uid cũ (nếu đã lỡ chạy code trước đó)
-    const globalProgress = await db.getFirstAsync<any>("SELECT * FROM user_progress WHERE id = 'global'");
-    if (globalProgress) {
+    if (!existingProgress) {
       await db.runAsync(
-        `UPDATE user_progress SET level = ?, experience = ?, checkin_streak = ?, last_checkin_date = ?, updated_at = ? WHERE id = ?`,
-        [globalProgress.level, globalProgress.experience, globalProgress.checkin_streak, globalProgress.last_checkin_date, now, currentUid]
+        `INSERT OR IGNORE INTO user_progress (id, level, experience, checkin_streak, updated_at, synced_at, owner_id)
+         VALUES (?, 1, 0, 0, ?, ?, ?)`,
+        [currentUid, now, now, currentUid]
       );
-      await db.runAsync("DELETE FROM user_progress WHERE id = 'global'");
     }
 
-    // 4. Migration criteria_type cũ sang mới cho các record đã tồn tại
+    // 3. Migration criteria_type cũ sang mới cho các record đã tồn tại
     const typeMigrations = [
       { old: "transaction_count", new: "count_transactions" },
       { old: "savings_total", new: "total_savings" },
@@ -253,8 +248,9 @@ export const AchievementService = {
       }
     }
     
-    // Refresh reactive store
+    // Refresh reactive store & Sync to cloud
     useAchievementStore.getState().fetchData().catch(console.error);
+    SyncService.sync().catch(console.error);
   },
 
   /**
@@ -283,8 +279,9 @@ export const AchievementService = {
       [newLevel, newExp, new Date().toISOString(), uid]
     );
 
-    // Refresh reactive store
+    // Refresh reactive store & Sync to cloud
     useAchievementStore.getState().fetchData().catch(console.error);
+    SyncService.sync().catch(console.error);
   },
 
   /**
@@ -315,7 +312,8 @@ export const AchievementService = {
     await AchievementService.updateProgress("checkin_streak", newStreak);
     await AchievementService.addExperience(XP_PER_TRANSACTION); // Thưởng cho việc duy trì thói quen
     
-    // Refresh reactive store
+    // Refresh reactive store & Sync to cloud
     useAchievementStore.getState().fetchData().catch(console.error);
+    SyncService.sync().catch(console.error);
   }
 };

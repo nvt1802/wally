@@ -14,6 +14,7 @@ Hệ thống được chia thành các module chính sau:
 7. **[⚙️ Cài đặt & Tùy biến](settings.md)**: Quản lý danh mục, tùy chỉnh giao diện, hỗ trợ Đa ngôn ngữ (Việt/Anh) và thông báo nhắc nhở.
 8. **[🏆 Thành tựu & Cấp độ](achievements.md)**: Hệ thống Gamification, tích lũy XP và mở khóa huy hiệu thử thách.
 9. **[📱 Widget màn hình chính](widgets.md)**: Theo dõi số dư và thao tác nhanh từ Home Screen (Android).
+10. **[👥 Ví dùng chung](shared_wallets.md)**: Cộng tác quản lý tài chính, mời thành viên và quản lý quyền truy cập tập trung.
 
 ## 🛠 Kiến trúc công nghệ (Tech Stack)
 - **Framework:** React Native với Expo SDK 52.
