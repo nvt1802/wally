@@ -13,6 +13,9 @@ import {
   Users,
   Wallet,
   Zap,
+  Palette,
+  Brain,
+  UserCircle,
 } from "lucide-react-native";
 import React from "react";
 import { useTranslation } from "react-i18next";
@@ -119,6 +122,24 @@ export const AppFeatures: React.FC<AppFeaturesProps> = ({
       title: t("about.features.widgets_title"),
       desc: t("about.features.widgets_desc"),
       color: "#6366F1",
+    },
+    {
+      icon: UserCircle,
+      title: t("about.features.identity_title"),
+      desc: t("about.features.identity_desc"),
+      color: "#F59E0B",
+    },
+    {
+      icon: Brain,
+      title: t("about.features.ai_forecast_title"),
+      desc: t("about.features.ai_forecast_desc"),
+      color: "#8B5CF6",
+    },
+    {
+      icon: Palette,
+      title: t("about.features.premium_themes_title"),
+      desc: t("about.features.premium_themes_desc"),
+      color: "#EC4899",
     },
   ];
 

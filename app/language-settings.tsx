@@ -18,7 +18,7 @@ import {
 export default function LanguageSettingsScreen() {
   const { t, i18n } = useTranslation();
   const router = useRouter();
-  const { appTheme } = useSettingsStore();
+  const { appTheme, updateLanguage } = useSettingsStore();
   const { textColor, subTextColor, isLight } = useThemeColors();
 
   const languages = [
@@ -28,7 +28,7 @@ export default function LanguageSettingsScreen() {
 
   const handleSelect = (code: string) => {
     Haptics.selectionAsync();
-    i18n.changeLanguage(code);
+    updateLanguage(code);
   };
 
   return (

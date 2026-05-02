@@ -11,13 +11,16 @@ import { format, isSameDay, subDays } from "date-fns";
 import * as Haptics from "expo-haptics";
 import { useRouter } from "expo-router";
 import {
+  Brain,
   CreditCard,
   Eye,
   EyeOff,
+  Lock,
   TrendingDown,
   TrendingUp,
   Users,
   Wallet,
+  Zap,
 } from "lucide-react-native";
 import { useCallback, useEffect, useMemo } from "react";
 import {
@@ -31,11 +34,15 @@ import {
 
 import { getAppBackground, isLightTheme } from "@/utils/theme";
 
+import { useAchievementStore } from "@/store/useAchievementStore";
+import { LinearGradient } from "expo-linear-gradient";
 import { useTranslation } from "react-i18next";
 
 export default function DashboardScreen() {
   const { t } = useTranslation();
   const router = useRouter();
+  const { progress } = useAchievementStore();
+  const isAILocked = (progress?.level || 1) < 20;
 
   const {
     transactions,
@@ -61,6 +68,7 @@ export default function DashboardScreen() {
   const textColor = isLight ? "text-slate-900" : "text-white";
   const subTextColor = isLight ? "text-slate-500" : "text-white/40";
   const iconColor = isLight ? "#0F172A" : "#FFFFFF";
+  const primary = "#6366F1";
 
   const currentMonth = format(new Date(), "yyyy-MM");
 
@@ -247,6 +255,65 @@ export default function DashboardScreen() {
             </TouchableOpacity>
           );
         })()}
+
+        {/* AI Insights Card */}
+        <TouchableOpacity
+          activeOpacity={0.9}
+          onPress={() => {
+            if (isAILocked) {
+              Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+            } else {
+              router.push("/reports" as any);
+            }
+          }}
+          className="mb-4"
+        >
+          <GlassCard intensity={isLight ? 80 : 30} borderRadius={32} className="overflow-hidden">
+            {isAILocked ? (
+              <View className="p-5 flex-row items-center">
+                <View className="w-12 h-12 rounded-2xl bg-black/5 items-center justify-center mr-4">
+                  <Brain size={24} color={subTextColor} />
+                  <View className="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-slate-500 items-center justify-center border-2 border-white">
+                    <Lock size={10} color="white" />
+                  </View>
+                </View>
+                <View className="flex-1">
+                  <Text className={`${textColor} text-sm font-black mb-1`}>
+                    {t("dashboard.ai_insight_locked", "Dự báo tài chính AI")}
+                  </Text>
+                  <Text className={`${subTextColor} text-[10px] font-bold`}>
+                    {t("dashboard.ai_unlock_hint", "Đạt Cấp 20 để mở khóa tính năng phân tích thông minh")}
+                  </Text>
+                </View>
+                <View className="bg-slate-500/10 px-2 py-1 rounded-lg">
+                  <Text className="text-slate-500 text-[9px] font-black">LVL 20</Text>
+                </View>
+              </View>
+            ) : (
+              <LinearGradient
+                colors={isLight ? ["#6366F110", "#A855F710"] : ["#6366F120", "#A855F720"]}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 0 }}
+                className="p-5 flex-row items-center"
+              >
+                <View className="w-12 h-12 rounded-2xl bg-indigo-500 items-center justify-center mr-4 shadow-lg shadow-indigo-500/50">
+                  <Zap size={24} color="white" fill="white" />
+                </View>
+                <View className="flex-1">
+                  <Text className={`${textColor} text-sm font-black mb-1`}>
+                    {t("dashboard.ai_insight_ready", "AI đã sẵn sàng phân tích")}
+                  </Text>
+                  <Text className="text-indigo-400 text-[10px] font-bold">
+                    {t("dashboard.ai_ready_hint", "Chạm để xem dự báo chi tiêu tháng tới của bạn")}
+                  </Text>
+                </View>
+                <View className="bg-indigo-500/20 px-2 py-1 rounded-lg">
+                  <Text className="text-indigo-400 text-[9px] font-black">PRO</Text>
+                </View>
+              </LinearGradient>
+            )}
+          </GlassCard>
+        </TouchableOpacity>
 
         {/* Accounts & Assets Section */}
         <View className="flex-row justify-between items-center mb-3 px-1">

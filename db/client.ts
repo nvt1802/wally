@@ -105,6 +105,12 @@ export const initDb = async () => {
     "ALTER TABLE user_progress ADD COLUMN wallet_id TEXT;",
     "UPDATE achievements SET title = name WHERE title IS NULL AND name IS NOT NULL;",
     "UPDATE achievements SET icon_name = icon WHERE icon_name IS NULL AND icon IS NOT NULL;",
+    "ALTER TABLE user_progress ADD COLUMN unlocked_rewards TEXT DEFAULT '[]';",
+    "DROP TABLE IF EXISTS settings_old;",
+    "ALTER TABLE settings RENAME TO settings_old;",
+    "CREATE TABLE settings (key TEXT, value TEXT, owner_id TEXT, PRIMARY KEY (key, owner_id));",
+    "INSERT OR IGNORE INTO settings (key, value) SELECT key, value FROM settings_old;",
+    "DROP TABLE settings_old;",
   ];
 
   for (const sql of migrations) {

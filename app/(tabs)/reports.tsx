@@ -54,13 +54,15 @@ export default function ReportsScreen() {
     return Object.entries(categoryTotals)
       .map(([catId, total]) => {
         const category = categories.find((c) => c.id === catId);
+        const baseName = category?.name || t("dashboard.unclassified");
         return {
-          name: category?.name || t("dashboard.unclassified"),
+          name: `${baseName} (${formatCurrency(total)})`,
+          displayName: baseName,
           amount: total,
           color: category?.color || "#eee",
           legendFontColor: isLight
             ? "rgba(15, 23, 42, 0.6)"
-            : "rgba(255,255,255,0.6)",
+            : "rgba(255, 255, 255, 0.6)",
           legendFontSize: 10,
         };
       })
@@ -137,7 +139,7 @@ export default function ReportsScreen() {
                 </Text>
                 <PieChart
                   data={chartData}
-                  width={screenWidth - 80}
+                  width={screenWidth - 40}
                   height={220}
                   chartConfig={{
                     color: (opacity = 1) =>
@@ -147,9 +149,25 @@ export default function ReportsScreen() {
                   }}
                   accessor="amount"
                   backgroundColor="transparent"
-                  paddingLeft="15"
+                  paddingLeft={(screenWidth / 4).toString()}
                   absolute
+                  hasLegend={false}
                 />
+
+                {/* Custom Legend for Vertical Layout */}
+                <View className="flex-row flex-wrap justify-center gap-x-4 gap-y-2 mt-4 px-4">
+                  {chartData.map((item, index) => (
+                    <View key={index} className="flex-row items-center gap-1.5">
+                      <View
+                        className="w-2 h-2 rounded-full"
+                        style={{ backgroundColor: item.color }}
+                      />
+                      <Text className={`${subTextColor} text-[10px] font-bold`}>
+                        {item.name}
+                      </Text>
+                    </View>
+                  ))}
+                </View>
                 <View
                   className={`mt-6 pt-6 border-t ${isLight ? "border-black/5" : "border-white/5"} w-full items-center`}
                 >
@@ -176,29 +194,52 @@ export default function ReportsScreen() {
               </Text>
             </View>
 
-            {chartData.map((item, index) => (
-              <GlassCard key={index} className="mb-4 p-0">
-                <View className="flex-row justify-between items-center p-4">
-                  <View className="flex-row items-center gap-3">
+            {chartData.map((item, index) => {
+              const percentage = (item.amount / totalExpense) * 100;
+              return (
+                <GlassCard key={index} className="mb-4 p-0" borderRadius={24}>
+                  <View className="p-4">
+                    <View className="flex-row justify-between items-center mb-3">
+                      <View className="flex-row items-center gap-3">
+                        <View
+                          className="w-10 h-10 rounded-xl items-center justify-center"
+                          style={{ backgroundColor: item.color + "15" }}
+                        >
+                          <View
+                            className="w-3 h-3 rounded-full"
+                            style={{ backgroundColor: item.color }}
+                          />
+                        </View>
+                        <View>
+                          <Text className={`${textColor} text-sm font-black`}>
+                            {item.displayName}
+                          </Text>
+                          <Text className={`${subTextColor} text-[10px] font-bold`}>
+                            {percentage.toFixed(1)}% {t("reports.of_total")}
+                          </Text>
+                        </View>
+                      </View>
+                      <Text className={`${textColor} text-sm font-black`}>
+                        {formatCurrency(item.amount)}
+                      </Text>
+                    </View>
+
+                    {/* Progress Bar */}
                     <View
-                      className="w-3 h-3 rounded-full"
-                      style={{ backgroundColor: item.color }}
-                    />
-                    <Text className={`${textColor} text-base font-bold`}>
-                      {item.name}
-                    </Text>
+                      className={`h-1.5 w-full rounded-full ${isLight ? "bg-black/5" : "bg-white/5"} overflow-hidden`}
+                    >
+                      <View
+                        className="h-full rounded-full"
+                        style={{
+                          backgroundColor: item.color,
+                          width: `${percentage}%`,
+                        }}
+                      />
+                    </View>
                   </View>
-                  <View className="items-end">
-                    <Text className={`${textColor} text-base font-black`}>
-                      {formatCurrency(item.amount)}
-                    </Text>
-                    <Text className={`${subTextColor} text-[10px] font-bold`}>
-                      {((item.amount / totalExpense) * 100).toFixed(1)}%
-                    </Text>
-                  </View>
-                </View>
-              </GlassCard>
-            ))}
+                </GlassCard>
+              );
+            })}
           </View>
         ) : (
           <View className="items-center justify-center py-20">

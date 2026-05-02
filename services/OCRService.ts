@@ -10,6 +10,7 @@ export interface OCRResult {
 export class OCRService {
   private static getGeminiUrl() {
     const apiKey = process.env.EXPO_PUBLIC_GEMINI_API_KEY;
+    // Using Gemini 3 Flash for fast receipt scanning
     return `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
   }
 

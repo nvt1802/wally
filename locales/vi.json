@@ -19,7 +19,9 @@
     "total": "Tổng",
     "sync": "Đồng bộ",
     "syncing": "Đang đồng bộ...",
-    "shared": "Dùng chung"
+    "shared": "Dùng chung",
+    "awesome": "Tuyệt vời!",
+    "maybe_later": "Để sau"
   },
   "tabs": {
     "overview": "Tổng quan",
@@ -44,7 +46,11 @@
     "unclassified": "Chưa phân loại",
     "account": "Tài khoản",
     "weekly_spending": "Chi tiêu hàng tuần",
-    "level_progress": "Tiến độ cấp độ"
+    "level_progress": "Tiến độ cấp độ",
+    "ai_insight_locked": "Dự báo tài chính AI",
+    "ai_unlock_hint": "Đạt Cấp 20 để mở khóa tính năng phân tích thông minh",
+    "ai_insight_ready": "AI đã sẵn sàng phân tích",
+    "ai_ready_hint": "Chạm để xem dự báo chi tiêu tháng tới của bạn"
   },
   "settings": {
     "title": "Cài đặt",
@@ -105,6 +111,7 @@
     "theme_forest": "Rừng xanh",
     "theme_sunset": "Hoàng hôn",
     "theme_light": "Sáng",
+    "theme_gold": "Vàng Kim",
     "daily_reminder": "Nhắc nhở hằng ngày",
     "reminder_on": "Bật lúc {{time}}",
     "reminder_off": "Đang tắt",
@@ -148,7 +155,10 @@
       "update_error": "Lỗi khi cập nhật tỉ giá",
       "current_rate": "Tỉ giá hiện tại",
       "invalid_price": "Giá trị không hợp lệ"
-    }
+    },
+    "logout_confirm_title": "Đăng xuất",
+    "logout_confirm_desc": "Bạn có chắc chắn muốn đăng xuất? Dữ liệu của bạn đã được đồng bộ an toàn trên Cloud.",
+    "logout": "Đăng xuất tài khoản"
   },
   "transactions": {
     "title": "Lịch sử",
@@ -435,7 +445,13 @@
       "widgets_title": "Widget màn hình chính",
       "widgets_desc": "Xem số dư và thêm giao dịch cực nhanh từ màn hình chính Android.",
       "gamification_title": "Thành tựu & Cấp độ",
-      "gamification_desc": "Tích lũy XP, tăng cấp và mở khóa các huy hiệu thử thách thú vị."
+      "gamification_desc": "Tích lũy XP, tăng cấp và mở khóa các huy hiệu thử thách thú vị.",
+      "identity_title": "Nhận diện Cá nhân",
+      "identity_desc": "Vòng bo avatar và biểu tượng thứ hạng thay đổi động theo cấp độ (Member, Star, Pro, Legend).",
+      "ai_forecast_title": "Dự báo Tài chính AI",
+      "ai_forecast_desc": "Mở khóa tại Cấp 20: Hệ thống Gemini AI phân tích thói quen và dự báo chi tiêu tháng tới.",
+      "premium_themes_title": "Chủ đề Cao cấp",
+      "premium_themes_desc": "Mở khóa các giao diện độc quyền Gold Luxury (Cấp 10) và Midnight Deep (Cấp 30)."
     }
   },
   "goals": {
@@ -486,7 +502,10 @@
     "no_data": "Không có dữ liệu chi tiêu trong tháng",
     "category_detail": "Chi tiết hạng mục",
     "of_total": "% tổng chi tiêu",
-    "empty": "Trống"
+    "empty": "Trống",
+    "ai_analyzing": "AI đang phân tích thói quen...",
+    "ai_insights_title": "Nhận xét từ Wally AI",
+    "ai_error_fallback": "Tiếp tục duy trì thói quen ghi chép để AI phân tích chính xác hơn."
   },
   "shared_wallet": {
     "title": "Ví Dùng Chung",
@@ -503,16 +522,21 @@
   },
   "achievements": {
     "title": "Thành tựu",
-    "badge_list": "Danh sách huy hiệu",
     "level": "Cấp độ {{level}}",
+    "level_up": "Thăng cấp!",
+    "level_up_title": "Chúc mừng!",
+    "level_up_desc": "Bạn đã đạt Cấp độ {{level}}! Tiếp tục duy trì thói quen ghi chép để nhận thêm nhiều phần thưởng hấp dẫn nhé.",
+    "level_up_btn": "Tuyệt vời",
+    "apply_now": "Sử dụng ngay",
+    "reward_unlocked": "Đã mở khóa phần thưởng",
+    "rewards_title": "Lộ trình phần thưởng",
+    "claimed": "Đã nhận",
+    "locked": "Chưa mở khóa",
+    "badge_list": "Danh sách huy hiệu",
+    "unlocked": "Đã đạt được",
     "xp": "{{current}} / {{target}} XP",
-    "unlocked": "Mở khóa",
-    "locked": "Chưa đạt",
     "streak": "Chuỗi",
     "badges": "Huy hiệu",
-    "level_up_title": "🎉 CHÚC MỪNG LÊN CẤP!",
-    "level_up_desc": "Bạn đã đạt Cấp độ {{level}}! Tiếp tục duy trì thói quen ghi chép nhé.",
-    "level_up_btn": "Tuyệt vời!",
     "items": {
       "first_transaction": {
         "title": "Giao dịch đầu tiên",
@@ -542,6 +566,48 @@
         "title": "Thói quen bền bỉ",
         "description": "Duy trì ghi chép liên tục trong 30 ngày"
       }
+    },
+    "rewards": {
+      "type": {
+        "theme": "Chủ đề",
+        "icon_pack": "Biểu tượng",
+        "effect": "Hiệu ứng",
+        "feature": "Tính năng"
+      },
+      "items": {
+        "reward_lvl_2": {
+          "name": "Vòng bo Sơ cấp",
+          "description": "Avatar của bạn bắt đầu có màu sắc riêng biệt theo cấp độ."
+        },
+        "reward_lvl_5": {
+          "name": "Bộ Icon Màu sắc",
+          "description": "Mở khóa bộ icon đa dạng màu sắc cho các tài khoản."
+        },
+        "reward_lvl_10": {
+          "name": "Hào quang Rạng rỡ",
+          "description": "Mở khóa hiệu ứng tỏa sáng (Glow) quanh avatar."
+        },
+        "reward_lvl_15": {
+          "name": "Giao diện Gold Luxury",
+          "description": "Trải nghiệm giao diện vàng sang trọng dành cho người dùng tích cực."
+        },
+        "reward_lvl_20": {
+          "name": "Dự báo Chi tiêu AI",
+          "description": "Mở khóa tính năng dự báo chi tiêu thông minh dựa trên lịch sử."
+        },
+        "reward_lvl_25": {
+          "name": "Nhịp thở Năng lượng",
+          "description": "Avatar của bạn bắt đầu chuyển động nhịp nhàng (Pulse)."
+        },
+        "reward_lvl_30": {
+          "name": "Hào quang Huyền thoại",
+          "description": "Hiệu ứng tỏa sáng rực rỡ và nhịp thở đẳng cấp nhất."
+        },
+        "reward_lvl_50": {
+          "name": "Giao diện Midnight Deep",
+          "description": "Giao diện tối huyền bí và đẳng cấp nhất dành cho VIP."
+        }
+      }
     }
   },
   "profile": {
@@ -563,6 +629,12 @@
     "cloud_connected": "Đã kết nối Cloud",
     "syncing": "Đang đồng bộ...",
     "last_sync": "Đồng bộ lần cuối: {{time}}",
-    "never_synced": "Chưa từng đồng bộ"
+    "never_synced": "Chưa từng đồng bộ",
+    "level_milestones": "Bảng yêu cầu XP",
+    "xp_formula_note": "Mỗi cấp độ yêu cầu thêm 100 XP so với cấp trước.",
+    "view_roadmap": "Lộ trình",
+    "earned": "đã đạt",
+    "levels_to_go": "cấp nữa",
+    "locked": "Cần cấp"
   }
 }

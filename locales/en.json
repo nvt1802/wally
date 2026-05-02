@@ -19,7 +19,9 @@
     "total": "Total",
     "sync": "Sync",
     "syncing": "Syncing...",
-    "shared": "Shared"
+    "shared": "Shared",
+    "awesome": "Awesome!",
+    "maybe_later": "Maybe Later"
   },
   "tabs": {
     "overview": "Overview",
@@ -43,7 +45,11 @@
     "unit_gold": "unit",
     "unclassified": "Unclassified",
     "account": "Account",
-    "weekly_spending": "Weekly Spending"
+    "weekly_spending": "Weekly Spending",
+    "ai_insight_locked": "AI Financial Forecast",
+    "ai_unlock_hint": "Reach Level 20 to unlock smart analysis features",
+    "ai_insight_ready": "AI Insight Ready",
+    "ai_ready_hint": "Tap to see your spending forecast for next month"
   },
   "settings": {
     "title": "Settings",
@@ -102,6 +108,7 @@
     "theme_forest": "Forest",
     "theme_sunset": "Sunset",
     "theme_light": "Light",
+    "theme_gold": "Gold Luxury",
     "daily_reminder": "Daily Reminder",
     "reminder_on": "On at {{time}}",
     "reminder_off": "Off",
@@ -143,7 +150,10 @@
       "update_error": "Error updating exchange rate",
       "current_rate": "Current Rate",
       "invalid_price": "Invalid price value"
-    }
+    },
+    "logout_confirm_title": "Log Out",
+    "logout_confirm_desc": "Are you sure you want to log out? Your data is securely synced to the Cloud.",
+    "logout": "Log Out"
   },
   "transactions": {
     "title": "History",
@@ -429,7 +439,13 @@
       "i18n_title": "Multi-language",
       "i18n_desc": "Support English & Vietnamese.",
       "gamification_title": "Achievements & Levels",
-      "gamification_desc": "Earn XP, level up, and unlock exciting challenge badges."
+      "gamification_desc": "Earn XP, level up, and unlock exciting challenge badges.",
+      "identity_title": "Personal Identity",
+      "identity_desc": "Avatar rings and rank icons change dynamically based on level (Member, Star, Pro, Legend).",
+      "ai_forecast_title": "AI Financial Forecast",
+      "ai_forecast_desc": "Unlock at Level 20: Gemini AI analyzes habits and forecasts next month's spending.",
+      "premium_themes_title": "Premium Themes",
+      "premium_themes_desc": "Unlock exclusive themes: Gold Luxury (Level 10) and Midnight Deep (Level 30)."
     }
   },
   "goals": {
@@ -502,6 +518,52 @@
     "xp": "{{current}} / {{target}} XP",
     "unlocked": "Unlocked",
     "locked": "Locked",
+    "reward_unlocked": "Reward Unlocked",
+    "apply_now": "Apply Now",
+    "rewards_title": "Rewards Roadmap",
+    "claimed": "Unlocked",
+    "rewards": {
+      "type": {
+        "theme": "Theme",
+        "icon_pack": "Icon Pack",
+        "effect": "Effect",
+        "feature": "Feature"
+      },
+      "items": {
+        "reward_lvl_2": {
+          "name": "Level Ring",
+          "description": "Your avatar starts having its own level-based color ring."
+        },
+        "reward_lvl_5": {
+          "name": "Color Icon Set",
+          "description": "Unlock a colorful set of icons for your accounts."
+        },
+        "reward_lvl_10": {
+          "name": "Radiant Glow",
+          "description": "Unlock a glowing effect around your avatar."
+        },
+        "reward_lvl_15": {
+          "name": "Gold Luxury Theme",
+          "description": "Experience the premium gold theme for active users."
+        },
+        "reward_lvl_20": {
+          "name": "AI Spending Forecast",
+          "description": "Unlock smart spending forecasts based on your history."
+        },
+        "reward_lvl_25": {
+          "name": "Energy Pulse",
+          "description": "Your avatar starts pulsing with energy (Animated Pulse)."
+        },
+        "reward_lvl_30": {
+          "name": "Legendary Aura",
+          "description": "The most prestigious intense glow and pulse effect."
+        },
+        "reward_lvl_50": {
+          "name": "Midnight Deep Theme",
+          "description": "A mysterious and elegant dark theme for elite users."
+        }
+      }
+    },
     "streak": "Streak",
     "badges": "Badges",
     "level_up_title": "🎉 LEVEL UP!",
@@ -557,6 +619,12 @@
     "cloud_connected": "Cloud Connected",
     "syncing": "Syncing...",
     "last_sync": "Last synced: {{time}}",
-    "never_synced": "Never synced"
+    "never_synced": "Never synced",
+    "level_milestones": "Level Milestones",
+    "xp_formula_note": "Each level requires an additional 100 XP compared to the previous level.",
+    "view_roadmap": "Roadmap",
+    "earned": "earned",
+    "levels_to_go": "levels to go",
+    "locked": "Need Level"
   }
 }

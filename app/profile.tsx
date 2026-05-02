@@ -17,16 +17,18 @@ import { Stack, useRouter } from "expo-router";
 import {
   Award,
   ChevronLeft,
-  ChevronRight,
   Cloud,
+  Crown,
   Edit3,
   LogOut,
   PieChart,
   PlusCircle,
   RefreshCw,
   Smartphone,
+  Star,
   Target,
   Trophy,
+  Zap,
 } from "lucide-react-native";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -59,12 +61,36 @@ export default function ProfileScreen() {
   const [isSyncing, setIsSyncing] = useState(false);
   const [lastSync, setLastSync] = useState<string | null>(null);
   const [rotation] = useState(new Animated.Value(0));
+  const [pulseAnim] = useState(new Animated.Value(1));
   const { progress, achievements, fetchData } = useAchievementStore();
   const [isLogoutDialogVisible, setIsLogoutDialogVisible] = useState(false);
   const [devices, setDevices] = useState<DeviceInfo[]>([]);
 
   const user = auth.currentUser;
   const unlockedBadges = achievements.filter((a) => a.is_unlocked);
+
+  const renderAvatar = (user: any, isLight: boolean) => {
+    if (user?.photoURL) {
+      return (
+        <Image
+          source={{ uri: user.photoURL }}
+          style={styles.avatarImage}
+        />
+      );
+    }
+    return (
+      <View
+        style={[
+          styles.avatarPlaceholder,
+          { backgroundColor: isLight ? "#F1F5F9" : "#1e1e1e" },
+        ]}
+      >
+        <Text style={styles.avatarInitial}>
+          {(user?.displayName || user?.email || "?")[0].toUpperCase()}
+        </Text>
+      </View>
+    );
+  };
 
   const handleLogout = () => {
     setIsLogoutDialogVisible(true);
@@ -79,14 +105,14 @@ export default function ProfileScreen() {
           await import("@react-native-google-signin/google-signin");
         await GoogleSignin.signOut();
       }
-      
+
       // Clear DB and Sync status
       await clearDb();
       await seedData();
-      
+
       // Clear all sync-related keys for all wallets
       const keys = await AsyncStorage.getAllKeys();
-      const syncKeys = keys.filter(k => k.startsWith("@last_sync_time"));
+      const syncKeys = keys.filter((k) => k.startsWith("@last_sync_time"));
       await AsyncStorage.multiRemove(syncKeys);
 
       await resetSecurity();
@@ -124,6 +150,27 @@ export default function ProfileScreen() {
     loadData();
   }, [user, loadData, router]);
 
+  useEffect(() => {
+    if (progress?.level && progress.level >= 20) {
+      Animated.loop(
+        Animated.sequence([
+          Animated.timing(pulseAnim, {
+            toValue: 1.1,
+            duration: 1500,
+            useNativeDriver: true,
+          }),
+          Animated.timing(pulseAnim, {
+            toValue: 1,
+            duration: 1500,
+            useNativeDriver: true,
+          }),
+        ])
+      ).start();
+    } else {
+      pulseAnim.setValue(1);
+    }
+  }, [progress?.level, pulseAnim]);
+
   const startRotation = () => {
     rotation.setValue(0);
     Animated.loop(
@@ -154,6 +201,34 @@ export default function ProfileScreen() {
     inputRange: [0, 1],
     outputRange: ["0deg", "360deg"],
   });
+
+  const getRankDetails = (level: number) => {
+    if (level >= 30)
+      return {
+        name: "Huyền Thoại",
+        colors: ["#8B5CF6", "#D946EF"],
+        icon: "crown",
+      };
+    if (level >= 20)
+      return {
+        name: "Chuyên Gia",
+        colors: ["#3B82F6", "#2DD4BF"],
+        icon: "zap",
+      };
+    if (level >= 10)
+      return {
+        name: "Thành Thạo",
+        colors: ["#F59E0B", "#EF4444"],
+        icon: "star",
+      };
+    return { 
+      name: level >= 2 ? "Tập Sự" : "Thành Viên", 
+      colors: [primary, secondary], 
+      icon: level >= 2 ? "award" : null 
+    };
+  };
+
+  const rank = getRankDetails(progress?.level || 1);
 
   return (
     <ImageBackground
@@ -187,46 +262,70 @@ export default function ProfileScreen() {
         >
           <View style={styles.identityTopRow}>
             <View style={styles.avatarContainer}>
-              <LinearGradient
-                colors={[primary, secondary]}
-                style={styles.avatarRing}
-              >
-                {user?.photoURL ? (
-                  <Image
-                    source={{ uri: user.photoURL }}
-                    style={styles.avatarImage}
-                  />
-                ) : (
-                  <View
-                    style={[
-                      styles.avatarPlaceholder,
-                      { backgroundColor: isLight ? "#F1F5F9" : "#1e1e1e" },
-                    ]}
-                  >
-                    <Text style={styles.avatarInitial}>
-                      {(user?.displayName ||
-                        user?.email ||
-                        "?")[0].toUpperCase()}
-                    </Text>
-                  </View>
-                )}
-              </LinearGradient>
+              <Animated.View
+                style={[
+                  styles.avatarEffectWrapper,
+                  {
+                    transform: [{ scale: pulseAnim }],
+                    opacity: progress?.level && progress.level >= 20 ? 0.6 : 0,
+                    backgroundColor: rank.colors[0],
+                    shadowColor: rank.colors[0],
+                    shadowRadius: progress?.level && progress.level >= 30 ? 20 : 10,
+                    shadowOpacity: 0.8,
+                  }
+                ]}
+              />
+              {progress?.level && progress.level >= 2 ? (
+                <LinearGradient
+                  colors={rank.colors as [string, string, ...string[]]}
+                  style={[
+                    styles.avatarRing,
+                    progress?.level >= 10 && {
+                      shadowColor: rank.colors[0],
+                      shadowOffset: { width: 0, height: 0 },
+                      shadowOpacity: 0.5,
+                      shadowRadius: 10,
+                      elevation: 10,
+                    }
+                  ]}
+                >
+                  {renderAvatar(user, isLight)}
+                </LinearGradient>
+              ) : (
+                <View style={[styles.avatarRingBasic, { borderColor: isLight ? "rgba(0,0,0,0.08)" : "rgba(255,255,255,0.12)" }]}>
+                  {renderAvatar(user, isLight)}
+                </View>
+              )}
+
+
+              {/* Level Badge Overlay (Bottom Right) */}
               <View
-                style={[styles.levelFloating, { backgroundColor: primary }]}
+                style={[
+                  styles.levelOverlay,
+                  { backgroundColor: rank.colors[0] },
+                ]}
               >
-                <Text style={styles.levelText}>{progress?.level || 1}</Text>
+                <Text style={styles.levelOverlayText}>
+                  {progress?.level || 1}
+                </Text>
               </View>
             </View>
 
             <View style={styles.identityInfo}>
+              <View style={styles.nameRow}>
+                <Text
+                  style={[styles.profileName, { color: textColor }]}
+                  numberOfLines={1}
+                >
+                  {user?.displayName || user?.email?.split("@")[0]}
+                </Text>
+              </View>
+
               <Text
-                style={[styles.profileName, { color: textColor }]}
-                numberOfLines={1}
-              >
-                {user?.displayName || user?.email?.split("@")[0]}
-              </Text>
-              <Text
-                style={[styles.profileEmail, { color: subTextColor }]}
+                style={[
+                  styles.profileEmail,
+                  { color: subTextColor },
+                ]}
                 numberOfLines={1}
               >
                 {user?.email}
@@ -234,41 +333,51 @@ export default function ProfileScreen() {
             </View>
           </View>
 
-          <View style={styles.quickStatsRow}>
-            <View style={styles.quickStatItem}>
-              <Text style={{ color: textColor }} className="text-lg font-black">
-                {progress?.experience || 0}
-              </Text>
-              <Text
-                style={{ color: subTextColor }}
-                className="text-[10px] font-bold uppercase tracking-wider"
-              >
-                {t("profile.xp_earned") as string}
-              </Text>
-            </View>
-            <View style={styles.quickStatDivider} />
-            <View style={styles.quickStatItem}>
-              <Text style={{ color: textColor }} className="text-lg font-black">
-                {unlockedBadges.length}
-              </Text>
-              <Text
-                style={{ color: subTextColor }}
-                className="text-[10px] font-bold uppercase tracking-wider"
-              >
-                {t("profile.badges") as string}
+          {/* Level Progress Bar */}
+          <View style={styles.levelProgressSection}>
+            <View style={styles.levelLabels}>
+              <View style={styles.xpLabelGroup}>
+                <Zap size={10} color={primary} fill={primary} />
+                <Text style={[styles.xpText, { color: textColor }]}>
+                  {progress?.experience || 0}
+                  <Text style={{ color: subTextColor, fontWeight: "500" }}>
+                    {" "}
+                    / {(progress?.level || 1) * 100} XP
+                  </Text>
+                </Text>
+              </View>
+              <Text style={[styles.xpPercent, { color: primary }]}>
+                {Math.round(
+                  ((progress?.experience || 0) /
+                    ((progress?.level || 1) * 100)) *
+                    100,
+                )}
+                %
               </Text>
             </View>
-            <View style={styles.quickStatDivider} />
-            <View style={styles.quickStatItem}>
-              <Text style={{ color: textColor }} className="text-lg font-black">
-                {progress?.checkin_streak || 0}
-              </Text>
-              <Text
-                style={{ color: subTextColor }}
-                className="text-[10px] font-bold uppercase tracking-wider"
+            <View
+              style={[
+                styles.progressBarTrack,
+                {
+                  backgroundColor: isLight
+                    ? "rgba(0,0,0,0.05)"
+                    : "rgba(255,255,255,0.08)",
+                },
+              ]}
+            >
+              <LinearGradient
+                colors={[primary, secondary]}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 0 }}
+                style={[
+                  styles.progressBarFill,
+                  {
+                    width: `${Math.min(100, ((progress?.experience || 0) / ((progress?.level || 1) * 100)) * 100)}%`,
+                  },
+                ]}
               >
-                {t("profile.streak") as string}
-              </Text>
+                <View style={styles.progressBarGlow} />
+              </LinearGradient>
             </View>
           </View>
         </GlassCard>
@@ -371,62 +480,120 @@ export default function ProfileScreen() {
           </View>
         </GlassCard>
 
-        {/* Achievements Summary Section */}
-        <View style={styles.sectionHeader}>
-          <Text
-            style={{ color: subTextColor }}
-            className="text-[10px] font-black uppercase tracking-[3px]"
+        {/* Gamification Navigation */}
+        <View style={styles.gamificationRow}>
+          <TouchableOpacity
+            style={{ flex: 1 }}
+            onPress={() => router.push("/badges")}
+            activeOpacity={0.9}
           >
-            {t("achievements.title", "Thành tựu")}
-          </Text>
-          <TouchableOpacity onPress={() => router.push("/achievements")}>
-            <Text style={{ color: primary, fontSize: 12, fontWeight: "bold" }}>
-              {t("dashboard.view_all")}
-            </Text>
+            <LinearGradient
+              colors={isLight ? ["#FFF", "#F3F4F6"] : ["#1E293B", "#0F172A"]}
+              style={styles.navCardGradient}
+            >
+              <GlassCard
+                intensity={isLight ? 40 : 10}
+                style={[
+                  styles.navCard,
+                  {
+                    borderWidth: 1,
+                    borderColor: isLight
+                      ? "rgba(255,255,255,0.8)"
+                      : "rgba(255,255,255,0.05)",
+                  },
+                ]}
+                borderRadius={28}
+              >
+                <View style={styles.navCardInner}>
+                  <View
+                    style={[
+                      styles.navIconBox,
+                      {
+                        backgroundColor: "#F59E0B20",
+                        shadowColor: "#F59E0B",
+                        shadowRadius: 15,
+                        shadowOpacity: 0.3,
+                      },
+                    ]}
+                  >
+                    <Trophy size={26} color="#F59E0B" fill="#F59E0B30" />
+                  </View>
+                  <View style={styles.navCardContent}>
+                    <Text style={[styles.navCardTitle, { color: textColor }]}>
+                      {t("achievements.badges", "Huy hiệu")}
+                    </Text>
+                    <View style={styles.navCardBadge}>
+                      <Text
+                        style={[styles.navCardBadgeText, { color: "#F59E0B" }]}
+                      >
+                        {unlockedBadges.length} {t("profile.earned", "đã đạt")}
+                      </Text>
+                    </View>
+                  </View>
+                </View>
+                <View style={styles.navCardDecor}>
+                  <Trophy size={80} color="#F59E0B" style={styles.decorIcon} />
+                </View>
+              </GlassCard>
+            </LinearGradient>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={{ flex: 1 }}
+            onPress={() => router.push("/rewards")}
+            activeOpacity={0.9}
+          >
+            <LinearGradient
+              colors={isLight ? ["#FFF", "#F3F4F6"] : ["#1E293B", "#0F172A"]}
+              style={styles.navCardGradient}
+            >
+              <GlassCard
+                intensity={isLight ? 40 : 10}
+                style={[
+                  styles.navCard,
+                  {
+                    borderWidth: 1,
+                    borderColor: isLight
+                      ? "rgba(255,255,255,0.8)"
+                      : "rgba(255,255,255,0.05)",
+                  },
+                ]}
+                borderRadius={28}
+              >
+                <View style={styles.navCardInner}>
+                  <View
+                    style={[
+                      styles.navIconBox,
+                      {
+                        backgroundColor: `${primary}20`,
+                        shadowColor: primary,
+                        shadowRadius: 15,
+                        shadowOpacity: 0.3,
+                      },
+                    ]}
+                  >
+                    <Award size={26} color={primary} fill={`${primary}30`} />
+                  </View>
+                  <View style={styles.navCardContent}>
+                    <Text style={[styles.navCardTitle, { color: textColor }]}>
+                      {t("achievements.rewards_title", "Phần thưởng")}
+                    </Text>
+                    <View style={styles.navCardBadge}>
+                      <Text
+                        style={[styles.navCardBadgeText, { color: primary }]}
+                      >
+                        {t("profile.view_roadmap", "Lộ trình")}
+                      </Text>
+                    </View>
+                  </View>
+                </View>
+                <View style={styles.navCardDecor}>
+                  <Award size={80} color={primary} style={styles.decorIcon} />
+                </View>
+              </GlassCard>
+            </LinearGradient>
           </TouchableOpacity>
         </View>
-
-        <GlassCard
-          intensity={isLight ? 70 : 25}
-          style={styles.badgeSummaryCard}
-          borderRadius={32}
-        >
-          <View style={styles.badgeListMini}>
-            {achievements.slice(0, 4).map((ach) => (
-              <View
-                key={ach.id}
-                style={[
-                  styles.badgeIconSmall,
-                  !ach.is_unlocked && { opacity: 0.3 },
-                ]}
-              >
-                <Trophy
-                  size={20}
-                  color={ach.is_unlocked ? "#F59E0B" : subTextColor}
-                />
-              </View>
-            ))}
-            {achievements.length > 4 && (
-              <View style={styles.moreBadgesCount}>
-                <Text style={styles.moreBadgesText}>
-                  +{achievements.length - 4}
-                </Text>
-              </View>
-            )}
-          </View>
-          <TouchableOpacity
-            style={[
-              styles.achievementsBtn,
-              { backgroundColor: isLight ? "#F1F5F9" : "#1e1e1e" },
-            ]}
-            onPress={() => router.push("/achievements")}
-          >
-            <Text style={[styles.achievementsBtnText, { color: textColor }]}>
-              {t("profile.view_badges")}
-            </Text>
-            <ChevronRight size={16} color={textColor} />
-          </TouchableOpacity>
-        </GlassCard>
 
         {/* How to Level Up Section */}
         <View style={styles.sectionHeader}>
@@ -500,10 +667,58 @@ export default function ProfileScreen() {
             ))}
           </View>
         </GlassCard>
+
+        {/* Level Progression Info */}
+        <View style={styles.sectionHeader}>
+          <Text
+            style={{ color: subTextColor }}
+            className="text-[10px] font-black uppercase tracking-[3px]"
+          >
+            {t("profile.level_milestones", "Bảng yêu cầu XP")}
+          </Text>
+        </View>
+
+        <GlassCard
+          intensity={isLight ? 70 : 25}
+          style={styles.xpInfoCard}
+          borderRadius={32}
+        >
+          <View style={styles.milestoneList}>
+            {[1, 2, 3, 4, 5, 10, 20, 50].map((lvl) => (
+              <View key={lvl} style={styles.milestoneItem}>
+                <View
+                  style={[
+                    styles.milestoneLvlPill,
+                    {
+                      backgroundColor: isLight
+                        ? "#F1F5F9"
+                        : "rgba(255,255,255,0.06)",
+                    },
+                  ]}
+                >
+                  <Text style={[styles.milestoneLvlText, { color: textColor }]}>
+                    Lvl {lvl}
+                  </Text>
+                </View>
+                <View style={styles.milestoneConnector} />
+                <Text style={[styles.milestoneXpText, { color: primary }]}>
+                  {lvl * 100} XP
+                </Text>
+              </View>
+            ))}
+            <Text style={[styles.milestoneNote, { color: subTextColor }]}>
+              *{" "}
+              {t(
+                "profile.xp_formula_note",
+                "Mỗi cấp độ yêu cầu thêm 100 XP so với cấp trước.",
+              )}
+            </Text>
+          </View>
+        </GlassCard>
         {/* Account Actions */}
         <TouchableOpacity style={styles.logoutBtn} onPress={handleLogout}>
           <LogOut size={20} color="#EF4444" />
-          <Text style={styles.logoutText}>{t("profile.logout")}</Text>
+          <Text style={styles.logoutText}>{t("settings.logout")}</Text>
         </TouchableOpacity>
 
         <Dialog
@@ -515,7 +730,7 @@ export default function ProfileScreen() {
             "settings.logout_confirm_desc",
             "Bạn có chắc chắn muốn đăng xuất? Dữ liệu chưa đồng bộ có thể bị mất.",
           )}
-          confirmLabel={t("auth.logout", "Đăng xuất")}
+          confirmLabel={t("settings.logout", "Đăng xuất")}
           isDanger={true}
           icon={LogOut}
         />
@@ -543,16 +758,25 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   scrollContent: { padding: 20, paddingBottom: 60 },
-  identityCard: { padding: 20, marginBottom: 32 },
+  identityCard: { padding: 20, marginBottom: 24 },
   identityTopRow: {
     flexDirection: "row",
     alignItems: "center",
-    marginBottom: 20,
+    marginBottom: 16,
   },
   avatarContainer: {
     position: "relative",
     width: 80,
     height: 80,
+  },
+  avatarEffectWrapper: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    borderRadius: 45,
+    zIndex: -1,
   },
   avatarRing: {
     width: 80,
@@ -566,6 +790,14 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.2,
     shadowRadius: 6,
     elevation: 6,
+  },
+  avatarRingBasic: {
+    width: 80,
+    height: 80,
+    borderRadius: 40,
+    borderWidth: 1,
+    justifyContent: "center",
+    alignItems: "center",
   },
   avatarImage: {
     width: 76,
@@ -590,15 +822,55 @@ const styles = StyleSheet.create({
     right: -2,
     width: 24,
     height: 24,
-    borderRadius: 12,
+  },
+  rankIconOverlay: {
+    position: "absolute",
+    top: -2,
+    left: -2,
+    width: 26,
+    height: 26,
+    borderRadius: 13,
     justifyContent: "center",
     alignItems: "center",
-    borderWidth: 1.5,
+    borderWidth: 2.5,
+    borderColor: "#FFF",
+    zIndex: 11,
+    elevation: 5,
+  },
+  levelOverlay: {
+    position: "absolute",
+    bottom: -4,
+    right: -4,
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    justifyContent: "center",
+    alignItems: "center",
+    borderWidth: 3,
     borderColor: "#FFF",
     zIndex: 10,
-    elevation: 3,
+    elevation: 4,
   },
-  levelText: { color: "#FFF", fontSize: 10, fontWeight: "bold" },
+  levelOverlayText: {
+    color: "#FFF",
+    fontSize: 12,
+    fontWeight: "900",
+  },
+  rankBadge: {
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 8,
+    shadowOpacity: 0.3,
+    shadowRadius: 4,
+    elevation: 2,
+  },
+  rankText: {
+    color: "#FFF",
+    fontSize: 9,
+    fontWeight: "900",
+    textTransform: "uppercase",
+    letterSpacing: 0.5,
+  },
   identityInfo: {
     flex: 1,
     marginLeft: 16,
@@ -612,23 +884,135 @@ const styles = StyleSheet.create({
   },
   profileEmail: {
     fontSize: 13,
-    fontWeight: "bold",
-    opacity: 0.8,
+    fontWeight: "500",
+    opacity: 0.5,
   },
-  quickStatsRow: {
+  nameRow: {
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-around",
-    width: "100%",
-    borderTopWidth: 1,
-    borderTopColor: "rgba(255,255,255,0.06)",
-    paddingTop: 20,
+    marginBottom: 2,
   },
-  quickStatItem: { alignItems: "center" },
-  quickStatDivider: {
-    width: 1,
-    height: 24,
-    backgroundColor: "rgba(255,255,255,0.1)",
+  levelBadge: {
+    marginLeft: 8,
+    paddingHorizontal: 6,
+    paddingVertical: 6,
+    borderRadius: 10,
+    justifyContent: "center",
+    alignItems: "center",
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.2,
+    shadowRadius: 4,
+    elevation: 3,
+  },
+  levelBadgeText: {
+    color: "#FFF",
+    fontSize: 10,
+    fontWeight: "900",
+    textTransform: "uppercase",
+  },
+  levelProgressSection: {
+    marginBottom: 0,
+    paddingHorizontal: 4,
+  },
+  levelLabels: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginBottom: 10,
+  },
+  xpLabelGroup: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+  },
+  xpText: {
+    fontSize: 12,
+    fontWeight: "800",
+  },
+  xpPercent: {
+    fontSize: 12,
+    fontWeight: "900",
+  },
+  progressBarTrack: {
+    height: 10,
+    borderRadius: 6,
+    overflow: "hidden",
+  },
+  progressBarFill: {
+    height: "100%",
+    borderRadius: 6,
+    position: "relative",
+  },
+  progressBarGlow: {
+    position: "absolute",
+    top: 0,
+    right: 0,
+    width: 20,
+    height: "100%",
+    backgroundColor: "rgba(255,255,255,0.3)",
+    opacity: 0.5,
+  },
+
+  gamificationRow: {
+    flexDirection: "row",
+    gap: 16,
+    marginBottom: 32,
+  },
+  navCard: {
+    padding: 20,
+    minHeight: 160,
+    flex: 1,
+    overflow: "hidden",
+  },
+  navCardGradient: {
+    borderRadius: 28,
+    flex: 1,
+  },
+  navCardInner: {
+    flex: 1,
+    zIndex: 2,
+    justifyContent: "space-between",
+  },
+  navIconBox: {
+    width: 52,
+    height: 52,
+    borderRadius: 18,
+    justifyContent: "center",
+    alignItems: "center",
+    elevation: 8,
+  },
+  navCardContent: {
+    gap: 4,
+  },
+  navCardTitle: {
+    fontSize: 15,
+    fontWeight: "900",
+    letterSpacing: -0.3,
+  },
+  navCardBadge: {
+    alignSelf: "flex-start",
+    backgroundColor: "rgba(255,255,255,0.08)",
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 8,
+  },
+  navCardBadgeText: {
+    fontSize: 10,
+    fontWeight: "800",
+    textTransform: "uppercase",
+    letterSpacing: 0.5,
+  },
+  navCardDecor: {
+    position: "absolute",
+    bottom: -20,
+    right: -20,
+    opacity: 0.05,
+    zIndex: 1,
+    transform: [{ rotate: "15deg" }],
+  },
+  decorIcon: {
+    opacity: 1,
   },
   syncCard: { padding: 20, marginBottom: 32 },
   syncHeader: { flexDirection: "row", alignItems: "center", marginBottom: 16 },
@@ -712,6 +1096,47 @@ const styles = StyleSheet.create({
   },
   xpInfoList: {
     gap: 16,
+  },
+  milestoneList: {
+    gap: 10,
+  },
+  milestoneItem: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingVertical: 4,
+  },
+  milestoneLvlPill: {
+    paddingHorizontal: 12,
+    paddingVertical: 4,
+    borderRadius: 10,
+    minWidth: 60,
+    alignItems: "center",
+  },
+  milestoneLvlText: {
+    fontSize: 12,
+    fontWeight: "900",
+  },
+  milestoneConnector: {
+    flex: 1,
+    height: 1,
+    borderStyle: "dashed",
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.1)",
+    marginHorizontal: 16,
+    opacity: 0.5,
+  },
+  milestoneXpText: {
+    fontSize: 13,
+    fontWeight: "900",
+  },
+  milestoneNote: {
+    fontSize: 10,
+    fontWeight: "600",
+    marginTop: 12,
+    textAlign: "center",
+    fontStyle: "italic",
+    opacity: 0.7,
   },
   xpItem: {
     flexDirection: "row",

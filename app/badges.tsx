@@ -3,7 +3,6 @@ import { auth } from "@/lib/firebase";
 import { useAchievementStore } from "@/store/useAchievementStore";
 import { useSettingsStore } from "@/store/useSettingsStore";
 import { getAppBackground, useThemeColors } from "@/utils/theme";
-import { LinearGradient } from "expo-linear-gradient";
 import { Stack, useRouter } from "expo-router";
 import { Award, ChevronLeft, Star, Trophy, Zap } from "lucide-react-native";
 import * as React from "react";
@@ -28,7 +27,6 @@ export default function AchievementsScreen() {
     subText: subTextColor,
     isLight,
     primary,
-    secondary,
   } = useThemeColors();
 
   const { achievements, progress, fetchData } = useAchievementStore();
@@ -41,10 +39,24 @@ export default function AchievementsScreen() {
     fetchData();
   }, [fetchData, router]);
 
-  const XP_FOR_NEXT_LEVEL = (level: number) => level * 100;
-  const xpProgress = progress
-    ? (progress.experience / XP_FOR_NEXT_LEVEL(progress.level)) * 100
-    : 0;
+  // Combine achievements with level badges
+  const combinedBadges = React.useMemo(() => {
+    const { LEVEL_REWARDS } = require("@/constants/rewards");
+    const levelBadges = LEVEL_REWARDS.filter((r: any) => r.type === "badge").map((r: any) => ({
+      id: r.id,
+      title: r.name,
+      description: r.description,
+      icon_name: r.icon,
+      is_unlocked: progress?.unlocked_rewards?.includes(r.id) || false,
+      progress: progress?.unlocked_rewards?.includes(r.id) ? 1 : 0,
+      criteria_value: 1,
+      criteria_type: "level",
+      xp_reward: 0, // Level rewards don't give XP themselves
+      is_level_reward: true
+    }));
+
+    return [...achievements, ...levelBadges];
+  }, [achievements, progress]);
 
   const renderIcon = (iconName: string, unlocked: boolean) => {
     const color = unlocked ? primary : subTextColor;
@@ -107,7 +119,7 @@ export default function AchievementsScreen() {
           <ChevronLeft size={24} color={isLight ? "#1F2937" : "white"} />
         </TouchableOpacity>
         <Text style={{ color: textColor }} className="text-xl font-black">
-          {t("achievements.title", "Thành tựu") as string}
+          {t("achievements.badges", "Huy hiệu") as string}
         </Text>
         <View style={{ width: 44 }} />
       </View>
@@ -116,59 +128,9 @@ export default function AchievementsScreen() {
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
-        {/* Level & XP Overview Card */}
-        <GlassCard
-          intensity={isLight ? 80 : 30}
-          style={styles.levelCard}
-          borderRadius={32}
-        >
-          <View style={styles.levelHeader}>
-            <View style={[styles.levelHexagon, { backgroundColor: primary }]}>
-              <Text style={styles.levelBigText}>{progress?.level || 1}</Text>
-            </View>
-            <View style={styles.levelInfoText}>
-              <Text style={{ color: textColor }} className="text-xl font-black">
-                {t("achievements.level", { level: progress?.level || 1 })}
-              </Text>
-              <Text
-                style={{ color: subTextColor }}
-                className="text-xs font-bold"
-              >
-                {progress?.experience || 0} /{" "}
-                {XP_FOR_NEXT_LEVEL(progress?.level || 1)} XP
-              </Text>
-            </View>
-          </View>
-
-          <View
-            style={[
-              styles.progressTrack,
-              {
-                backgroundColor: isLight
-                  ? "rgba(0,0,0,0.05)"
-                  : "rgba(255,255,255,0.05)",
-              },
-            ]}
-          >
-            <LinearGradient
-              colors={[primary, secondary]}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 0 }}
-              style={[styles.progressFill, { width: `${xpProgress}%` }]}
-            />
-          </View>
-        </GlassCard>
-
         {/* Badges Grid */}
-        <Text
-          style={{ color: subTextColor }}
-          className="text-[10px] font-black uppercase tracking-[3px] mb-6 ml-4"
-        >
-          {t("achievements.badge_list") as string}
-        </Text>
-
         <View style={styles.badgeList}>
-          {achievements.map((ach: any) => (
+          {combinedBadges.map((ach) => (
             <GlassCard
               key={ach.id}
               intensity={isLight ? 80 : ach.is_unlocked ? 40 : 15}
@@ -189,7 +151,7 @@ export default function AchievementsScreen() {
                     },
                   ]}
                 >
-                  {renderIcon(ach.icon_name || ach.icon, ach.is_unlocked)}
+                  {renderIcon(ach.icon_name || (ach as any).icon, ach.is_unlocked)}
                   {ach.is_unlocked && (
                     <View
                       style={[styles.unlockedSparkle, { borderColor: primary }]}
@@ -202,27 +164,21 @@ export default function AchievementsScreen() {
                     style={{ color: textColor }}
                     className="text-base font-black mb-0.5"
                   >
-                    {
-                      t(
-                        `achievements.items.${ach.id.split("@@")[0]}.title`,
-                        ach.title || ach.name,
-                      ) as string
-                    }
+                    {ach.is_level_reward 
+                      ? ach.title 
+                      : t(`achievements.items.${ach.id.split("@@")[0]}.title`, ach.title)}
                   </Text>
                   <Text
                     style={{ color: subTextColor }}
                     className="text-[11px] font-bold leading-4 opacity-90"
                   >
-                    {
-                      t(
-                        `achievements.items.${ach.id.split("@@")[0]}.description`,
-                        ach.description,
-                      ) as string
-                    }
+                    {ach.is_level_reward
+                      ? ach.description
+                      : t(`achievements.items.${ach.id.split("@@")[0]}.description`, ach.description)}
                   </Text>
                 </View>
 
-                {ach.is_unlocked && (
+                {ach.is_unlocked && !ach.is_level_reward && (
                   <View
                     style={[
                       styles.rewardPill,
@@ -235,51 +191,64 @@ export default function AchievementsScreen() {
                     </Text>
                   </View>
                 )}
-              </View>
-
-              <View style={styles.fullWidthProgress}>
-                <View
-                  style={[
-                    styles.largeTrack,
-                    {
-                      backgroundColor: isLight
-                        ? "rgba(0,0,0,0.05)"
-                        : "rgba(255,255,255,0.05)",
-                    },
-                  ]}
-                >
+                {ach.is_unlocked && ach.is_level_reward && (
                   <View
                     style={[
-                      styles.largeFill,
+                      styles.rewardPill,
+                      { backgroundColor: "#10B98115" },
+                    ]}
+                  >
+                    <Star size={10} color="#10B981" fill="#10B981" />
+                    <Text style={[styles.rewardText, { color: "#10B981" }]}>
+                      {t("achievements.unlocked", "Đã đạt")}
+                    </Text>
+                  </View>
+                )}
+              </View>
+
+              {!ach.is_level_reward && (
+                <View style={styles.fullWidthProgress}>
+                  <View
+                    style={[
+                      styles.largeTrack,
                       {
-                        backgroundColor: ach.is_unlocked ? "#10B981" : primary,
-                        width: `${Math.min(100, ((ach.progress || 0) / ach.criteria_value) * 100)}%`,
+                        backgroundColor: isLight
+                          ? "rgba(0,0,0,0.05)"
+                          : "rgba(255,255,255,0.05)",
                       },
                     ]}
-                  />
-                </View>
-                <View style={styles.progressLabels}>
-                  <Text
-                    style={[
-                      styles.progressStatusText,
-                      { color: ach.is_unlocked ? "#10B981" : subTextColor },
-                    ]}
                   >
-                    {
-                      (ach.is_unlocked
+                    <View
+                      style={[
+                        styles.largeFill,
+                        {
+                          backgroundColor: ach.is_unlocked ? "#10B981" : primary,
+                          width: `${Math.min(100, ((ach.progress || 0) / ach.criteria_value) * 100)}%`,
+                        },
+                      ]}
+                    />
+                  </View>
+                  <View style={styles.progressLabels}>
+                    <Text
+                      style={[
+                        styles.progressStatusText,
+                        { color: ach.is_unlocked ? "#10B981" : subTextColor },
+                      ]}
+                    >
+                      {ach.is_unlocked
                         ? t("achievements.unlocked")
-                        : t("achievements.locked")) as string
-                    }
-                  </Text>
-                  <Text
-                    style={[styles.progressValueText, { color: textColor }]}
-                  >
-                    {ach.is_unlocked
-                      ? `${ach.criteria_value} / ${ach.criteria_value}`
-                      : `${Math.round(ach.progress || 0)} / ${ach.criteria_value}`}
-                  </Text>
+                        : t("achievements.locked")}
+                    </Text>
+                    <Text
+                      style={[styles.progressValueText, { color: textColor }]}
+                    >
+                      {ach.is_unlocked
+                        ? `${ach.criteria_value} / ${ach.criteria_value}`
+                        : `${Math.round(ach.progress || 0)} / ${ach.criteria_value}`}
+                    </Text>
+                  </View>
                 </View>
-              </View>
+              )}
             </GlassCard>
           ))}
         </View>
@@ -307,25 +276,6 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   scrollContent: { padding: 20, paddingBottom: 100 },
-  levelCard: { padding: 24, marginBottom: 32 },
-  levelHeader: { flexDirection: "row", alignItems: "center", marginBottom: 20 },
-  levelHexagon: {
-    width: 56,
-    height: 56,
-    borderRadius: 16,
-    transform: [{ rotate: "45deg" }],
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  levelBigText: {
-    color: "#FFF",
-    fontSize: 24,
-    fontWeight: "900",
-    transform: [{ rotate: "-45deg" }],
-  },
-  levelInfoText: { marginLeft: 20 },
-  progressTrack: { height: 10, borderRadius: 5, overflow: "hidden" },
-  progressFill: { height: "100%", borderRadius: 5 },
   badgeList: { paddingHorizontal: 4 },
   badgeListItem: { padding: 16, marginBottom: 16 },
   badgeItemMain: {

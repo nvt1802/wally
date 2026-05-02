@@ -2,10 +2,11 @@ import { useSettingsStore } from "@/store/useSettingsStore";
 
 export const APP_THEMES: Record<string, any> = {
   ocean: require("@/assets/images/wally_bg.jpg"),
-  midnight: require("@/assets/images/bg_midnight.jpg"),
+  midnight: require("@/assets/images/bg_midnight_new.jpg"),
   forest: require("@/assets/images/bg_forest.jpg"),
   sunset: require("@/assets/images/bg_sunset.jpg"),
   light: require("@/assets/images/bg_light.jpg"),
+  gold: require("@/assets/images/bg_gold.jpg"),
 };
 
 export type ThemeType = keyof typeof APP_THEMES;
@@ -40,6 +41,13 @@ export function getThemeColors(theme: string) {
     colors.background = "#010409";
     colors.primary = "#38BDF8"; // Sky Blue
     colors.secondary = "#818CF8"; // Indigo
+  } else if (theme === "gold") {
+    colors.surface = "#1A1605";
+    colors.background = "#0D0B01";
+    colors.primary = "#F59E0B"; // Gold/Amber
+    colors.secondary = "#B45309"; // Dark Amber
+    colors.text = "#FEF3C7"; // Light Gold
+    colors.subText = "rgba(254, 243, 199, 0.6)";
   } else if (theme === "forest") {
     colors.surface = "#0B1A12";
     colors.background = "#05100B";
@@ -78,7 +86,9 @@ export function useThemeColors() {
           ? "bg-[#0B1A12]"
           : appTheme === "sunset"
             ? "bg-[#1A0B1A]"
-            : "bg-[#1A1A1A]",
+            : appTheme === "gold"
+              ? "bg-[#0D0B01]"
+              : "bg-[#1A1A1A]",
     surfaceOpacity: isLight ? 1 : 0.95,
     overlayClass: isLight ? "bg-black/60" : "bg-black/95",
   };

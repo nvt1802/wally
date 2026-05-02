@@ -4,11 +4,10 @@ import { useThemeColors } from "@/utils/theme";
 import * as Haptics from "expo-haptics";
 import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
-import { ChevronRight, LogIn, Star, Trophy } from "lucide-react-native";
+import { ChevronRight, LogIn, Star, Trophy, Award, Crown, Zap } from "lucide-react-native";
 import * as React from "react";
 import { useTranslation } from "react-i18next";
 import {
-  Animated,
   Image,
   StyleSheet,
   Text,
@@ -45,7 +44,7 @@ export const ProfileHeader = ({
     isLight,
   } = useThemeColors();
   const { progress, achievements, fetchData } = useAchievementStore();
-  const animatedWidth = React.useRef(new Animated.Value(0)).current;
+
 
   React.useEffect(() => {
     if (user) {
@@ -53,28 +52,65 @@ export const ProfileHeader = ({
     }
   }, [user, fetchData]);
 
-  React.useEffect(() => {
-    if (progress) {
-      const nextLevelXp = progress.level * 100;
-      const percentage = (progress.experience / nextLevelXp) * 100;
 
-      Animated.spring(animatedWidth, {
-        toValue: percentage,
-        useNativeDriver: false,
-        tension: 15,
-        friction: 8,
-      }).start();
-    }
-  }, [progress, animatedWidth]);
 
   const badgeCount = achievements.filter((a) => a.is_unlocked).length;
+
+  const renderAvatar = (user: any, isLight: boolean) => {
+    if (user.photoURL) {
+      return (
+        <Image
+          source={{ uri: user.photoURL }}
+          style={styles.avatarImage}
+        />
+      );
+    }
+    return (
+      <View
+        style={[
+          styles.avatarPlaceholderInner,
+          { backgroundColor: isLight ? "#F1F5F9" : "#1e1e1e" },
+        ]}
+      >
+        <Text style={styles.avatarInitial}>
+          {(user.displayName || user.email || "?")[0].toUpperCase()}
+        </Text>
+      </View>
+    );
+  };
+
+  const getRankDetails = (level: number) => {
+    if (level >= 30)
+      return {
+        name: "Huyền Thoại",
+        colors: ["#8B5CF6", "#D946EF"],
+        icon: "crown",
+      };
+    if (level >= 20)
+      return {
+        name: "Chuyên Gia",
+        colors: ["#3B82F6", "#2DD4BF"],
+        icon: "zap",
+      };
+    if (level >= 10)
+      return {
+        name: "Thành Thạo",
+        colors: ["#F59E0B", "#EF4444"],
+        icon: "star",
+      };
+    return { 
+      name: level >= 2 ? "Tập Sự" : "Thành Viên", 
+      colors: [primary, secondary], 
+      icon: level >= 2 ? "award" : null 
+    };
+  };
+
+  const rank = getRankDetails(progress?.level || 1);
 
   const handleProfilePress = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     router.push("/profile");
   };
-
-  const nextLevelXp = (progress?.level || 1) * 100;
 
   if (!user) {
     return (
@@ -122,30 +158,22 @@ export const ProfileHeader = ({
         >
           {/* Avatar Section */}
           <View style={styles.avatarSection}>
-            <LinearGradient
-              colors={[primary, secondary]}
-              style={styles.avatarRing}
-            >
-              {user.photoURL ? (
-                <Image
-                  source={{ uri: user.photoURL }}
-                  style={styles.avatarImage}
-                />
-              ) : (
-                <View
-                  style={[
-                    styles.avatarPlaceholderInner,
-                    { backgroundColor: isLight ? "#F1F5F9" : "#1e1e1e" },
-                  ]}
-                >
-                  <Text style={styles.avatarInitial}>
-                    {(user.displayName || user.email || "?")[0].toUpperCase()}
-                  </Text>
-                </View>
-              )}
-            </LinearGradient>
+            {progress?.level && progress.level >= 2 ? (
+              <LinearGradient
+                colors={rank.colors as [string, string, ...string[]]}
+                style={styles.avatarRing}
+              >
+                {renderAvatar(user, isLight)}
+              </LinearGradient>
+            ) : (
+              <View style={[styles.avatarRingBasic, { borderColor: isLight ? "rgba(0,0,0,0.08)" : "rgba(255,255,255,0.12)" }]}>
+                {renderAvatar(user, isLight)}
+              </View>
+            )}
+
+
             <View
-              style={[styles.levelBadgeFloating, { backgroundColor: primary }]}
+              style={[styles.levelBadgeFloating, { backgroundColor: rank.colors[0] }]}
             >
               <Text style={styles.levelBadgeText}>{progress?.level || 1}</Text>
             </View>
@@ -198,46 +226,7 @@ export const ProfileHeader = ({
           <ChevronRight size={20} color={subTextColor} />
         </TouchableOpacity>
 
-        {/* Progress Bar Section */}
-        <View style={styles.progressSection}>
-          <View style={styles.xpInfoRow}>
-            <Text style={[styles.xpLevelInfo, { color: subTextColor }]}>
-              Level Progress
-            </Text>
-            <Text style={[styles.xpPercentage, { color: primary }]}>
-              {Math.round(((progress?.experience || 0) / nextLevelXp) * 100)}%
-            </Text>
-          </View>
-          <View
-            style={[
-              styles.xpTrack,
-              {
-                backgroundColor: isLight
-                  ? "rgba(0,0,0,0.05)"
-                  : "rgba(255,255,255,0.05)",
-              },
-            ]}
-          >
-            <Animated.View
-              style={[
-                styles.xpFill,
-                {
-                  width: animatedWidth.interpolate({
-                    inputRange: [0, 100],
-                    outputRange: ["0%", "100%"],
-                  }),
-                },
-              ]}
-            >
-              <LinearGradient
-                colors={[primary, secondary]}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 0 }}
-                style={StyleSheet.absoluteFill}
-              />
-            </Animated.View>
-          </View>
-        </View>
+
       </GlassCard>
     </View>
   );
@@ -257,7 +246,6 @@ const styles = StyleSheet.create({
   topSection: {
     flexDirection: "row",
     alignItems: "center",
-    marginBottom: 20,
   },
   avatarSection: {
     position: "relative",
@@ -267,6 +255,14 @@ const styles = StyleSheet.create({
     height: 68,
     borderRadius: 34,
     padding: 2,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  avatarRingBasic: {
+    width: 68,
+    height: 68,
+    borderRadius: 34,
+    borderWidth: 1,
     justifyContent: "center",
     alignItems: "center",
   },
@@ -304,6 +300,20 @@ const styles = StyleSheet.create({
     borderColor: "#FFF",
     elevation: 3,
   },
+  rankIconOverlay: {
+    position: "absolute",
+    top: -2,
+    left: -2,
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    justifyContent: "center",
+    alignItems: "center",
+    borderWidth: 1.5,
+    borderColor: "#FFF",
+    zIndex: 10,
+    elevation: 4,
+  },
   levelBadgeText: {
     color: "#FFF",
     fontSize: 10,
@@ -337,34 +347,7 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: "800",
   },
-  progressSection: {
-    width: "100%",
-  },
-  xpInfoRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginBottom: 8,
-  },
-  xpLevelInfo: {
-    fontSize: 10,
-    fontWeight: "800",
-    textTransform: "uppercase",
-    letterSpacing: 1,
-  },
-  xpPercentage: {
-    fontSize: 12,
-    fontWeight: "900",
-  },
-  xpTrack: {
-    height: 8,
-    borderRadius: 4,
-    overflow: "hidden",
-  },
-  xpFill: {
-    height: "100%",
-    borderRadius: 4,
-  },
+
   loginCard: {
     borderRadius: 32,
     overflow: "hidden",

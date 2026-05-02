@@ -83,8 +83,10 @@ CREATE TABLE IF NOT EXISTS budgets (
 
 export const CREATE_SETTINGS_TABLE = `
 CREATE TABLE IF NOT EXISTS settings (
-  key TEXT PRIMARY KEY,
-  value TEXT
+  key TEXT,
+  value TEXT,
+  owner_id TEXT,
+  PRIMARY KEY (key, owner_id)
 );
 `;
 

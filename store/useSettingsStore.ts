@@ -1,5 +1,7 @@
 import { getDb } from "@/db/client";
 import { create } from "zustand";
+import i18n from "@/lib/i18n";
+import { auth } from "@/lib/firebase";
 
 interface SettingsState {
   goldPrice: number;
@@ -8,11 +10,14 @@ interface SettingsState {
   notificationEnabled: boolean;
   notificationTime: string; // HH:mm format
   hideBalance: boolean;
+  language: string;
   isLoading: boolean;
   fetchSettings: () => Promise<void>;
+  reset: () => void;
   updateGoldPrice: (price: number) => Promise<void>;
   updateExchangeRate: (key: string, price: number) => Promise<void>;
   updateTheme: (theme: string) => Promise<void>;
+  updateLanguage: (lang: string) => Promise<void>;
   updateNotificationEnabled: (enabled: boolean) => Promise<void>;
   updateNotificationTime: (time: string) => Promise<void>;
   toggleHideBalance: () => Promise<void>;
@@ -30,16 +35,21 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
   notificationEnabled: false,
   notificationTime: "20:00",
   hideBalance: false,
+  language: "vi",
   isLoading: false,
 
   fetchSettings: async () => {
+    const uid = auth.currentUser?.uid;
+    if (!uid) return;
+
     set({ isLoading: true });
     try {
       const db = await getDb();
 
-      // Fetch all settings at once
+      // Fetch all settings for the current user
       const allSettings = await db.getAllAsync<{ key: string; value: string }>(
-        "SELECT key, value FROM settings",
+        "SELECT key, value FROM settings WHERE owner_id = ?",
+        [uid]
       );
 
       const settingsMap = allSettings.reduce(
@@ -62,9 +72,15 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
         exchangeRates,
         appTheme: settingsMap["appTheme"] || "ocean",
         notificationEnabled: settingsMap["notificationEnabled"] === "true",
-        notificationTime: settingsMap["notificationTime"] || "20:00",
         hideBalance: settingsMap["hideBalance"] === "true",
+        language: settingsMap["language"] || "vi",
       });
+
+      // Update i18n language if different
+      const savedLang = settingsMap["language"] || "vi";
+      if (i18n.language !== savedLang) {
+        i18n.changeLanguage(savedLang);
+      }
     } catch (error) {
       console.error("Fetch settings error:", error);
     } finally {
@@ -72,12 +88,26 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
     }
   },
 
+  reset: () => set({
+    goldPrice: 0,
+    exchangeRates: { gold: 0, usd: 0, eur: 0, btc: 0 },
+    appTheme: "ocean",
+    notificationEnabled: false,
+    notificationTime: "20:00",
+    hideBalance: false,
+    language: "vi",
+    isLoading: false,
+  }),
+
   updateGoldPrice: async (price: number) => {
+    const uid = auth.currentUser?.uid;
+    if (!uid) return;
+
     try {
       const db = await getDb();
       await db.runAsync(
-        "INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)",
-        ["goldPrice", price.toString()],
+        "INSERT OR REPLACE INTO settings (key, value, owner_id) VALUES (?, ?, ?)",
+        ["goldPrice", price.toString(), uid],
       );
       set((state) => ({
         goldPrice: price,
@@ -90,12 +120,15 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
   },
 
   updateExchangeRate: async (key: string, price: number) => {
+    const uid = auth.currentUser?.uid;
+    if (!uid) return;
+
     const dbKey = key === "gold" ? "goldPrice" : `${key}Price`;
     try {
       const db = await getDb();
       await db.runAsync(
-        "INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)",
-        [dbKey, price.toString()],
+        "INSERT OR REPLACE INTO settings (key, value, owner_id) VALUES (?, ?, ?)",
+        [dbKey, price.toString(), uid],
       );
       set((state) => {
         const newRates = { ...state.exchangeRates, [key]: price };
@@ -111,11 +144,14 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
   },
 
   updateTheme: async (theme: string) => {
+    const uid = auth.currentUser?.uid;
+    if (!uid) return;
+
     try {
       const db = await getDb();
       await db.runAsync(
-        "INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)",
-        ["appTheme", theme],
+        "INSERT OR REPLACE INTO settings (key, value, owner_id) VALUES (?, ?, ?)",
+        ["appTheme", theme, uid],
       );
       set({ appTheme: theme });
     } catch (error) {
@@ -123,13 +159,33 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
       throw error;
     }
   },
+  updateLanguage: async (lang: string) => {
+    const uid = auth.currentUser?.uid;
+    if (!uid) return;
 
-  updateNotificationEnabled: async (enabled: boolean) => {
     try {
       const db = await getDb();
       await db.runAsync(
-        "INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)",
-        ["notificationEnabled", enabled.toString()],
+        "INSERT OR REPLACE INTO settings (key, value, owner_id) VALUES (?, ?, ?)",
+        ["language", lang, uid],
+      );
+      set({ language: lang });
+      i18n.changeLanguage(lang);
+    } catch (error) {
+      console.error("Update language error:", error);
+      throw error;
+    }
+  },
+
+  updateNotificationEnabled: async (enabled: boolean) => {
+    const uid = auth.currentUser?.uid;
+    if (!uid) return;
+
+    try {
+      const db = await getDb();
+      await db.runAsync(
+        "INSERT OR REPLACE INTO settings (key, value, owner_id) VALUES (?, ?, ?)",
+        ["notificationEnabled", enabled.toString(), uid],
       );
       set({ notificationEnabled: enabled });
     } catch (error) {
@@ -139,11 +195,14 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
   },
 
   updateNotificationTime: async (time: string) => {
+    const uid = auth.currentUser?.uid;
+    if (!uid) return;
+
     try {
       const db = await getDb();
       await db.runAsync(
-        "INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)",
-        ["notificationTime", time],
+        "INSERT OR REPLACE INTO settings (key, value, owner_id) VALUES (?, ?, ?)",
+        ["notificationTime", time, uid],
       );
       set({ notificationTime: time });
     } catch (error) {
@@ -153,12 +212,15 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
   },
 
   toggleHideBalance: async () => {
+    const uid = auth.currentUser?.uid;
+    if (!uid) return;
+
     const newValue = !get().hideBalance;
     try {
       const db = await getDb();
       await db.runAsync(
-        "INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)",
-        ["hideBalance", newValue.toString()],
+        "INSERT OR REPLACE INTO settings (key, value, owner_id) VALUES (?, ?, ?)",
+        ["hideBalance", newValue.toString(), uid],
       );
       set({ hideBalance: newValue });
     } catch (error) {

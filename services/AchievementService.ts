@@ -22,6 +22,7 @@ export interface UserProgress {
   experience: number;
   checkin_streak: number;
   last_checkin_date?: string;
+  unlocked_rewards?: string[];
 }
 
 const XP_PER_TRANSACTION = 10;
@@ -44,7 +45,7 @@ export const AchievementService = {
         criteria_value: 1,
         criteria_type: "count_transactions",
         xp_reward: 50,
-        icon_name: "award",
+        icon_name: "zap",
       },
       {
         id: "saver_novice",
@@ -210,6 +211,7 @@ export const AchievementService = {
         experience: newRow.experience,
         checkin_streak: newRow.checkin_streak,
         last_checkin_date: newRow.last_checkin_date,
+        unlocked_rewards: JSON.parse(newRow.unlocked_rewards || "[]"),
       };
     }
     return {
@@ -217,6 +219,7 @@ export const AchievementService = {
       experience: row.experience,
       checkin_streak: row.checkin_streak,
       last_checkin_date: row.last_checkin_date,
+      unlocked_rewards: JSON.parse(row.unlocked_rewards || "[]"),
     };
   },
 
@@ -278,8 +281,36 @@ export const AchievementService = {
       newExp -= XP_FOR_NEXT_LEVEL(newLevel);
       newLevel += 1;
 
-      // Notify user of level up
-      useAchievementStore.getState().showLevelUp(newLevel);
+      // Check for rewards at this new level
+      const { LEVEL_REWARDS } = await import("@/constants/rewards");
+      const reward = LEVEL_REWARDS.find((r) => r.level === newLevel);
+      
+      if (reward) {
+        // Get existing unlocked rewards
+        const currentProgress = await db.getFirstAsync<any>(
+          "SELECT unlocked_rewards FROM user_progress WHERE id = ?",
+          [uid]
+        );
+        let unlocked = [];
+        try {
+          unlocked = JSON.parse(currentProgress?.unlocked_rewards || "[]");
+        } catch (e) {
+          unlocked = [];
+        }
+
+        // Add new reward if not already there
+        if (!unlocked.includes(reward.id)) {
+          unlocked.push(reward.id);
+          await db.runAsync(
+            "UPDATE user_progress SET unlocked_rewards = ? WHERE id = ?",
+            [JSON.stringify(unlocked), uid]
+          );
+          console.log(`Unlocked reward: ${reward.name} for level ${newLevel}`);
+        }
+      }
+
+      // Notify user of level up with reward if any
+      useAchievementStore.getState().showLevelUp(newLevel, reward);
     }
 
     await db.runAsync(
@@ -287,8 +318,17 @@ export const AchievementService = {
       [newLevel, newExp, new Date().toISOString(), uid],
     );
 
+    // Update store directly for immediate UI response
+    useAchievementStore.setState((state) => ({
+      progress: {
+        ...state.progress!,
+        level: newLevel,
+        experience: newExp,
+      }
+    }));
+
     // Refresh reactive store & Sync to cloud
-    useAchievementStore.getState().fetchData().catch(console.error);
+    await useAchievementStore.getState().fetchData();
     SyncService.sync().catch(console.error);
   },
 

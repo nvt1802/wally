@@ -3,7 +3,7 @@ import { Account } from "@/types";
 import { formatCurrency, formatCurrencyInput } from "@/utils/format";
 import { useThemeColors } from "@/utils/theme";
 import DateTimePicker from "@react-native-community/datetimepicker";
-import { Calendar as CalendarIcon, Check, Trash2 } from "lucide-react-native";
+import { Calendar as CalendarIcon, Check, Lock, Trash2 } from "lucide-react-native";
 import React, { useState } from "react";
 import { Controller, UseFormReturn } from "react-hook-form";
 import { useTranslation } from "react-i18next";
@@ -139,6 +139,62 @@ export const AccountForm: React.FC<AccountFormProps> = ({
           />
         </View>
       )}
+
+      {/* Color Picker Section */}
+      <View className="mb-6">
+        <Text className={`${subTextColor} text-xs mb-3`}>
+          {t("accounts.choose_color", "Chọn màu sắc")}
+        </Text>
+        <Controller
+          control={control}
+          name="color"
+          render={({ field: { onChange, value } }) => {
+            const BASIC_COLORS = ["#5B7FFF", "#4ADE80", "#F87171", "#FB923C", "#A78BFA", "#F472B6"];
+            const PREMIUM_COLORS = ["#10B981", "#6366F1", "#F59E0B", "#EC4899", "#8B5CF6", "#06B6D4"];
+            const { useAchievementStore } = require("@/store/useAchievementStore");
+            const { progress } = useAchievementStore.getState();
+            const isPremiumLocked = (progress?.level || 1) < 5;
+
+            return (
+              <View>
+                <View className="flex-row flex-wrap gap-3 mb-4">
+                  {BASIC_COLORS.map((c) => (
+                    <TouchableOpacity
+                      key={c}
+                      onPress={() => onChange(c)}
+                      className={`w-10 h-10 rounded-full border-2 ${value === c ? "border-blue-500" : "border-transparent"} items-center justify-center`}
+                      style={{ backgroundColor: c }}
+                    >
+                      {value === c && <Check size={16} color="white" />}
+                    </TouchableOpacity>
+                  ))}
+                </View>
+                
+                <Text className={`${subTextColor} text-[10px] mb-2 font-bold uppercase tracking-wider`}>
+                  Premium Colors {isPremiumLocked && " (LVL 5)"}
+                </Text>
+                <View className="flex-row flex-wrap gap-3">
+                  {PREMIUM_COLORS.map((c) => (
+                    <TouchableOpacity
+                      key={c}
+                      disabled={isPremiumLocked}
+                      onPress={() => onChange(c)}
+                      className={`w-10 h-10 rounded-full border-2 ${value === c ? "border-blue-500" : "border-transparent"} items-center justify-center ${isPremiumLocked ? "opacity-30" : "opacity-100"}`}
+                      style={{ backgroundColor: c }}
+                    >
+                      {isPremiumLocked ? (
+                        <Lock size={12} color="white" />
+                      ) : (
+                        value === c && <Check size={16} color="white" />
+                      )}
+                    </TouchableOpacity>
+                  ))}
+                </View>
+              </View>
+            );
+          }}
+        />
+      </View>
 
       {selectedType === "investment" && (
         <View className="mb-6">

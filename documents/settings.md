@@ -6,8 +6,13 @@ Wally cung cấp khả năng cá nhân hóa mạnh mẽ để ứng dụng phù 
 - **Các chế độ:**
     - **Sáng (Light):** Giao diện sạch sẽ, độ tương phản cao.
     - **Tối (Dark):** Tiết kiệm pin, dịu mắt.
-    - **Glassmorphism:** Hiệu ứng kính mờ đặc trưng của dự án, tạo cảm giác cao cấp.
+    - **Vàng Kim (Gold Luxury):** Mở khóa khi đạt **Cấp 10**. Giao diện sang trọng với tông vàng rực rỡ.
+    - **Đêm Khuya (Midnight Deep):** Mở khóa khi đạt **Cấp 30**. Giao diện tối huyền bí với chiều sâu không gian.
+- **Hệ thống Giới hạn (Level Gating):**
+    - Ứng dụng triển khai hệ thống **Gating** thông minh cho các tùy chỉnh nâng cao.
+    - Người dùng dưới cấp độ yêu cầu sẽ thấy biểu tượng 🔒 và không thể áp dụng các theme cao cấp.
 - **Quản lý:** `utils/theme.ts` cung cấp các hàm helper để xác định màu sắc và hình nền dựa trên theme đã chọn.
+
 - **Tối ưu hóa:** Độ sáng của văn bản gợi ý (sub-text) đã được tinh chỉnh (white/60) để tăng độ tương phản trên các nền mờ Glassmorphism.
 
 ## 2. Ngôn ngữ (Localization)
@@ -39,10 +44,11 @@ Wally cung cấp khả năng cá nhân hóa mạnh mẽ để ứng dụng phù 
 ## 6. Hồ sơ cá nhân (Profile & Gamification)
 - **Vị trí:** `app/profile.tsx`
 - **Tính năng:**
-    - Quản lý danh tính người dùng và cấp độ (Level).
-    - Xem tiến trình XP và các huy hiệu đã đạt được.
-    - Tích hợp điều khiển đồng bộ Cloud.
-    - **Đăng xuất an toàn:** Sử dụng `Dialog` component tùy chỉnh thay vì Alert hệ thống để xác nhận đăng xuất, đảm bảo trải nghiệm người dùng đồng nhất.
+    - **Nhận diện Cá nhân:** Avatar hiển thị cấp độ và các hiệu ứng động (Glow, Pulse) thay đổi theo sự thăng tiến của người dùng.
+    - **Tối giản hóa:** Giao diện được tinh giản, loại bỏ các chi tiết thừa để tập trung vào thông tin quan trọng nhất.
+    - **Thành tựu:** Xem tiến trình XP và lộ trình phần thưởng.
+    - **Đồng bộ Cloud:** Tích hợp điều khiển và quản lý thiết bị.
+    - **Đăng xuất an toàn:** Sử dụng `Dialog` component tùy chỉnh để xác nhận, đảm bảo trải nghiệm đồng nhất.
 
 ---
 [⬅️ Quay lại trang chủ](index.md)

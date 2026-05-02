@@ -106,7 +106,7 @@ export function Dialog({
             >
               <Text className="text-white font-black">
                 {isLoading
-                  ? "Đang xử lý..."
+                  ? t("common.loading", "Đang xử lý...")
                   : confirmLabel || t("common.confirm")}
               </Text>
             </TouchableOpacity>

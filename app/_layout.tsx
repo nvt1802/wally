@@ -7,14 +7,13 @@ import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import * as React from "react";
 import { useEffect } from "react";
-import { useTranslation } from "react-i18next";
 import "react-native-reanimated";
 import "../global.css";
 import "./../lib/i18n";
 
+import { LevelUpModal } from "@/components/modals/LevelUpModal";
 import { BiometricAuth } from "@/components/security/BiometricAuth";
 import { PinScreen } from "@/components/security/PinScreen";
-import { Dialog } from "@/components/ui/Dialog";
 import { Toast } from "@/components/ui/Toast";
 import { initDb } from "@/db/client";
 import { seedData } from "@/db/seeds";
@@ -29,6 +28,7 @@ import { useAuthStore } from "@/store/useAuthStore";
 import { useBudgetStore } from "@/store/useBudgetStore";
 import { useCategoryStore } from "@/store/useCategoryStore";
 import { useSecurityStore } from "@/store/useSecurityStore";
+import { useSettingsStore } from "@/store/useSettingsStore";
 import { useTransactionStore } from "@/store/useTransactionStore";
 import { useWalletStore } from "@/store/useWalletStore";
 import { updateWidgets } from "@/utils/widget-sync";
@@ -38,7 +38,6 @@ import {
   onAuthStateChanged,
   signInWithCredential,
 } from "firebase/auth";
-import { Trophy } from "lucide-react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 
 export const unstable_settings = {
@@ -63,8 +62,6 @@ export default function RootLayout() {
     isBiometricSupported,
     setUnlocked,
   } = useSecurityStore();
-  const { newLevelData, hideLevelUp } = useAchievementStore();
-  const { t } = useTranslation();
 
   const [authMode, setAuthMode] = React.useState<"biometric" | "pin">(
     "biometric",
@@ -132,6 +129,7 @@ export default function RootLayout() {
             useBudgetStore.getState().fetchBudget(currentMonth),
             useWalletStore.getState().fetchData(),
             useAchievementStore.getState().fetchData(),
+            useSettingsStore.getState().fetchSettings(),
           ]);
 
           // Run initialization and checkin sequentially after data is loaded
@@ -143,7 +141,16 @@ export default function RootLayout() {
       }
     };
 
-    handleInitialSync();
+    if (user && isReady) {
+      handleInitialSync();
+    } else if (!user && isReady) {
+      // Clear data on logout
+      useAchievementStore.getState().reset();
+      useSettingsStore.getState().reset();
+      // Refresh other stores to empty state
+      useAccountStore.getState().fetchAccounts();
+      useTransactionStore.getState().fetchTransactions(new Date().toISOString().substring(0, 7));
+    }
   }, [isReady, user]);
 
   useEffect(() => {
@@ -187,7 +194,11 @@ export default function RootLayout() {
             options={{ presentation: "modal", title: "Details" }}
           />
           <Stack.Screen
-            name="achievements"
+            name="badges"
+            options={{ headerShown: false, animation: "slide_from_right" }}
+          />
+          <Stack.Screen
+            name="rewards"
             options={{ headerShown: false, animation: "slide_from_right" }}
           />
           <Stack.Screen
@@ -211,19 +222,7 @@ export default function RootLayout() {
             <PinScreen mode="verify" disableAutoBiometric={true} />
           ))}
 
-        <Dialog
-          visible={!!newLevelData}
-          onClose={hideLevelUp}
-          onConfirm={hideLevelUp}
-          title={t("achievements.level_up_title", "Chúc mừng!")}
-          description={t("achievements.level_up_desc", {
-            level: newLevelData?.level,
-          })}
-          confirmLabel={t("achievements.level_up_btn", "Tuyệt vời")}
-          hideCancel={true}
-          isDanger={false}
-          icon={Trophy}
-        />
+        <LevelUpModal />
       </ThemeProvider>
     </GestureHandlerRootView>
   );

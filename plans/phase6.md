@@ -39,3 +39,32 @@ Giai đoạn này tập trung vào việc hiện thực hóa các nỗ lực c�
   - Đảm bảo trạng thái phần thưởng được đồng bộ để người dùng không bị mất khi đổi thiết bị.
 - **Localization:**
   - Bổ sung các phím dịch cho tên phần thưởng và danh hiệu trong `vi.json` và `en.json`.
+
+## 🛠️ 5. Lộ trình triển khai Chi tiết (Detailed Execution Plan)
+
+### 📍 Giai đoạn 5.1: Hoàn thiện Lộ trình (Milestone Finalization) [DONE]
+
+- **Cập nhật `constants/rewards.ts`:**
+  - Lvl 2: Huy hiệu "Tập sự Tài chính" (badge: apprentice)
+  - Lvl 5: Bộ Icon màu sắc (icon_pack: color_pack_1)
+  - Lvl 10: Giao diện **Gold Luxury** (theme: gold)
+  - Lvl 15: Huy hiệu "Chuyên gia Tiết kiệm" (badge: saver_pro)
+  - Lvl 20: Tính năng **Dự báo Chi tiêu AI** (feature: ai_forecast)
+  - Lvl 30: Giao diện **Midnight Deep** (theme: midnight)
+  - Lvl 50: Danh hiệu "Triệu phú Wally" (badge: wally_millionaire)
+
+### 📍 Giai đoạn 5.2: Logic mở khóa & Áp dụng (Unlock Logic) [DONE]
+
+- **Hệ thống Theme:**
+  - Cập nhật `useSettingsStore` để kiểm tra `unlocked_rewards` trước khi áp dụng theme `gold` hoặc `midnight`.
+  - Hiển thị biểu tượng ổ khóa 🔒 trong trang Cài đặt Giao diện cho các mục chưa đạt cấp độ.
+- **Tính năng AI Forecast:**
+  - Thêm middleware hoặc check-logic trong trang Dashboard/Báo cáo để hiển thị thông báo "Đạt Level 20 để mở khóa" nếu chưa có.
+- **Hệ thống Huy hiệu:**
+  - Tự động gán Huy hiệu vào danh sách `achievements` khi đạt mốc.
+
+### 📍 Giai đoạn 5.3: Trải nghiệm người dùng (UX Polish) [DONE]
+
+- **Modal thăng cấp:**
+  - Hiển thị chính xác phần thưởng vừa nhận được trong `LevelUpModal`.
+  - Nút "Sử dụng ngay" (Vd: Áp dụng theme mới vừa mở khóa).

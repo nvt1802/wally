@@ -5,14 +5,17 @@ import {
   UserProgress,
 } from "../services/AchievementService";
 
+import { Reward } from "../constants/rewards";
+
 interface AchievementState {
   progress: UserProgress | null;
   achievements: Achievement[];
   isLoading: boolean;
-  newLevelData: { level: number } | null;
+  newLevelData: { level: number; reward?: Reward } | null;
   fetchData: () => Promise<void>;
-  showLevelUp: (level: number) => void;
+  showLevelUp: (level: number, reward?: Reward) => void;
   hideLevelUp: () => void;
+  reset: () => void;
 }
 
 export const useAchievementStore = create<AchievementState>((set) => ({
@@ -35,6 +38,7 @@ export const useAchievementStore = create<AchievementState>((set) => ({
     }
   },
 
-  showLevelUp: (level: number) => set({ newLevelData: { level } }),
+  showLevelUp: (level: number, reward?: Reward) => set({ newLevelData: { level, reward } }),
   hideLevelUp: () => set({ newLevelData: null }),
+  reset: () => set({ progress: null, achievements: [], newLevelData: null, isLoading: false }),
 }));

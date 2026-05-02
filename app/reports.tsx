@@ -1,4 +1,6 @@
 import { GlassCard } from "@/components/ui/GlassCard";
+import { AIForecastResult, AIService } from "@/services/AIService";
+import { useAchievementStore } from "@/store/useAchievementStore";
 import { useCategoryStore } from "@/store/useCategoryStore";
 import { useSettingsStore } from "@/store/useSettingsStore";
 import { useTransactionStore } from "@/store/useTransactionStore";
@@ -52,6 +54,10 @@ export default function ReportsScreen() {
 
   const [currentDate, setCurrentDate] = useState(new Date());
   const [prevStats, setPrevStats] = useState({ income: 0, expense: 0 });
+  const { progress } = useAchievementStore();
+  const isAIUnlocked = (progress?.level || 1) >= 20;
+  const [aiResult, setAiResult] = useState<AIForecastResult | null>(null);
+  const [isAnalyzing, setIsAnalyzing] = useState(false);
 
   const monthString = format(currentDate, "yyyy-MM");
   const currentLocale = i18n.language === "vi" ? viLocale : enLocale;
@@ -77,12 +83,6 @@ export default function ReportsScreen() {
     getMonthlyStats,
   ]);
 
-  const changeMonth = (offset: number) => {
-    const newDate = new Date(currentDate);
-    newDate.setMonth(newDate.getMonth() + offset);
-    setCurrentDate(newDate);
-  };
-
   const stats = useMemo(() => {
     const income = transactions
       .filter((t) => t.type === "income")
@@ -98,7 +98,8 @@ export default function ReportsScreen() {
           .filter((t) => t.type === "expense" && t.categoryId === cat.id)
           .reduce((sum, t) => sum + t.amount, 0);
         return {
-          name: cat.name,
+          name: `${cat.name} (${formatCurrency(total)})`,
+          displayName: cat.name,
           amount: total,
           color: cat.color,
           legendFontColor: isLight ? "#475569" : "#94A3B8",
@@ -136,6 +137,51 @@ export default function ReportsScreen() {
 
     return { income, expense, categoryBreakdown, dailyCumulative, forecast };
   }, [transactions, categories, currentDate, isLight]);
+
+  const changeMonth = (offset: number) => {
+    const newDate = new Date(currentDate);
+    newDate.setMonth(newDate.getMonth() + offset);
+    setCurrentDate(newDate);
+  };
+
+  useEffect(() => {
+    const getAIPrediction = async () => {
+      if (isAIUnlocked && transactions.length > 0 && !isAnalyzing) {
+        setIsAnalyzing(true);
+        try {
+          const result = await AIService.getSpendingForecast(
+            transactions,
+            stats.income,
+            stats.expense,
+            monthDisplay,
+          );
+          setAiResult(result);
+        } catch (error) {
+          console.error("AI Analysis failed:", error);
+        } finally {
+          setIsAnalyzing(false);
+        }
+      }
+    };
+
+    // Only fetch if it's the current month
+    const start = startOfMonth(currentDate);
+    const today = new Date();
+    if (isSameDay(startOfMonth(today), start)) {
+      getAIPrediction();
+    } else {
+      setAiResult(null);
+    }
+  }, [
+    isAIUnlocked,
+    monthString,
+    transactions,
+    stats.income,
+    stats.expense,
+    currentDate,
+    isAnalyzing,
+    monthDisplay,
+  ]);
 
   const calculateChange = (current: number, prev: number) => {
     if (prev === 0) return null;
@@ -269,25 +315,73 @@ export default function ReportsScreen() {
           {/* Smart Insight Banner */}
           {stats.expense > 0 && (
             <GlassCard
-              className="mb-6 p-4 border-l-4 border-blue-500"
+              className="mb-6 p-4 border-l-4 border-indigo-500"
               borderRadius={24}
             >
-              <View className="flex-row items-center gap-3">
-                <View className="w-10 h-10 rounded-full bg-blue-500/20 items-center justify-center">
-                  <Lightbulb size={20} color="#3B82F6" />
+              <View className="flex-row items-start gap-3">
+                <View className="w-10 h-10 rounded-2xl bg-indigo-500/20 items-center justify-center">
+                  <Lightbulb size={20} color="#6366F1" />
                 </View>
                 <View className="flex-1">
-                  <Text
-                    className={`${textColor} text-xs font-black uppercase mb-0.5`}
-                  >
-                    {t("reports.spending_forecast")}
-                  </Text>
-                  <Text className={`${subTextColor} text-[10px] mb-1`}>
-                    {t("reports.forecast_desc")}
-                  </Text>
-                  <Text className="text-blue-400 text-lg font-black">
-                    ~ {formatCurrency(stats.forecast)}
-                  </Text>
+                  <View className="flex-row justify-between items-center mb-1">
+                    <Text
+                      className={`${textColor} text-xs font-black uppercase`}
+                    >
+                      {isAIUnlocked
+                        ? "Wally AI Forecast"
+                        : t("reports.spending_forecast")}
+                    </Text>
+                    {isAIUnlocked && (
+                      <View className="bg-indigo-500 px-1.5 py-0.5 rounded-md">
+                        <Text className="text-[7px] text-white font-black">
+                          AI ACTIVE
+                        </Text>
+                      </View>
+                    )}
+                  </View>
+
+                  {isAnalyzing ? (
+                    <Text
+                      className={`${subTextColor} text-[11px] animate-pulse`}
+                    >
+                      {t("reports.ai_analyzing")}
+                    </Text>
+                  ) : (
+                    <>
+                      <Text className={`${subTextColor} text-[10px] mb-2`}>
+                        {aiResult?.analysis || t("reports.forecast_desc")}
+                      </Text>
+                      <Text className="text-indigo-400 text-lg font-black mb-3">
+                        ~{" "}
+                        {formatCurrency(
+                          aiResult?.forecastAmount || stats.forecast,
+                        )}
+                      </Text>
+
+                      {aiResult?.insights && aiResult.insights.length > 0 && (
+                        <View className="pt-3 border-t border-white/5">
+                          <Text
+                            className={`${textColor} text-[10px] font-black uppercase mb-2 opacity-60`}
+                          >
+                            {t("reports.ai_insights_title")}
+                          </Text>
+                          {aiResult.insights.map((insight, idx) => (
+                            <View
+                              key={idx}
+                              className="flex-row items-start mb-1.5 gap-2"
+                            >
+                              <View className="w-1 h-1 rounded-full bg-indigo-500 mt-1.5" />
+                              <Text
+                                className={`${subTextColor} text-[10px] leading-4`}
+                              >
+                                {insight}
+                              </Text>
+                            </View>
+                          ))}
+                        </View>
+                      )}
+                    </>
+                  )}
                 </View>
               </View>
             </GlassCard>
@@ -332,17 +426,34 @@ export default function ReportsScreen() {
               {t("reports.expense_breakdown")}
             </Text>
             {stats.categoryBreakdown.length > 0 ? (
-              <PieChart
-                data={stats.categoryBreakdown}
-                width={screenWidth - 80}
-                height={200}
-                chartConfig={chartConfig}
-                accessor="amount"
-                backgroundColor="transparent"
-                paddingLeft="15"
-                absolute
-                hasLegend={true}
-              />
+              <>
+                <PieChart
+                  data={stats.categoryBreakdown}
+                  width={screenWidth - 40}
+                  height={200}
+                  chartConfig={chartConfig}
+                  accessor="amount"
+                  backgroundColor="transparent"
+                  paddingLeft={(screenWidth / 4).toString()}
+                  absolute
+                  hasLegend={false}
+                />
+                
+                {/* Custom Legend for Vertical Layout */}
+                <View className="flex-row flex-wrap justify-center gap-x-4 gap-y-2 mt-4 px-2">
+                  {stats.categoryBreakdown.map((item, index) => (
+                    <View key={index} className="flex-row items-center gap-1.5">
+                      <View
+                        className="w-2 h-2 rounded-full"
+                        style={{ backgroundColor: item.color }}
+                      />
+                      <Text className={`${subTextColor} text-[10px] font-bold`}>
+                        {item.name}
+                      </Text>
+                    </View>
+                  ))}
+                </View>
+              </>
             ) : (
               <View className="py-10 items-center">
                 <Text className={`${subTextColor} text-xs font-bold italic`}>
@@ -358,32 +469,49 @@ export default function ReportsScreen() {
           >
             {t("reports.category_detail")}
           </Text>
-          <GlassCard borderRadius={24} className="p-2">
-            {stats.categoryBreakdown.map((cat, index) => (
-              <View
-                key={cat.name}
-                className={`flex-row items-center p-3 ${index !== stats.categoryBreakdown.length - 1 ? (isLight ? "border-b border-black/5" : "border-b border-white/5") : ""}`}
-              >
+          <GlassCard borderRadius={24} className="p-1">
+            {stats.categoryBreakdown.map((cat, index) => {
+              const percentage = (cat.amount / stats.expense) * 100;
+              return (
                 <View
-                  className="w-10 h-10 rounded-xl items-center justify-center mr-3"
-                  style={{ backgroundColor: cat.color + "20" }}
+                  key={cat.displayName}
+                  className={`p-4 ${index !== stats.categoryBreakdown.length - 1 ? (isLight ? "border-b border-black/5" : "border-b border-white/5") : ""}`}
                 >
-                  {getIcon(cat.icon || "HelpCircle", 20, cat.color)}
+                  <View className="flex-row items-center justify-between mb-3">
+                    <View className="flex-row items-center gap-3">
+                      <View
+                        className="w-10 h-10 rounded-xl items-center justify-center"
+                        style={{ backgroundColor: cat.color + "15" }}
+                      >
+                        {getIcon(cat.icon || "HelpCircle", 20, cat.color)}
+                      </View>
+                      <View>
+                        <Text className={`${textColor} text-sm font-black`}>
+                          {cat.displayName}
+                        </Text>
+                        <Text className={`${subTextColor} text-[10px] font-bold`}>
+                          {percentage.toFixed(1)}% {t("reports.of_total")}
+                        </Text>
+                      </View>
+                    </View>
+                    <Text className={`${textColor} text-sm font-black`}>
+                      {formatCurrency(cat.amount)}
+                    </Text>
+                  </View>
+                  
+                  {/* Progress Bar */}
+                  <View className={`h-1.5 w-full rounded-full ${isLight ? "bg-black/5" : "bg-white/5"} overflow-hidden`}>
+                    <View 
+                      className="h-full rounded-full" 
+                      style={{ 
+                        backgroundColor: cat.color,
+                        width: `${percentage}%`
+                      }} 
+                    />
+                  </View>
                 </View>
-                <View className="flex-1">
-                  <Text className={`${textColor} text-sm font-bold`}>
-                    {cat.name}
-                  </Text>
-                  <Text className={`${subTextColor} text-[10px]`}>
-                    {((cat.amount / stats.expense) * 100).toFixed(1)}%{" "}
-                    {t("reports.of_total")}
-                  </Text>
-                </View>
-                <Text className={`${textColor} font-black`}>
-                  {formatCurrency(cat.amount).replace("₫", "")}
-                </Text>
-              </View>
-            ))}
+              );
+            })}
             {stats.categoryBreakdown.length === 0 && (
               <View className="py-6 items-center">
                 <Text className={`${subTextColor} text-xs font-bold italic`}>
