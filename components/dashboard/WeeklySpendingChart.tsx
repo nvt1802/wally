@@ -61,7 +61,7 @@ export function WeeklySpendingChart({
   return (
     <GlassCard className="mb-6 p-4" intensity={isLight ? 70 : 40}>
       <Text
-        className={`${isLight ? "text-slate-500" : "text-white/40"} text-[10px] font-black uppercase tracking-widest mb-4`}
+        className={`${isLight ? "text-slate-500" : "text-slate-400"} text-[10px] font-black uppercase tracking-widest mb-4`}
       >
         {t("dashboard.weekly_spending")}
       </Text>

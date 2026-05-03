@@ -16,6 +16,8 @@ import {
   Palette,
   Brain,
   UserCircle,
+  Mic,
+  MapPin,
 } from "lucide-react-native";
 import React from "react";
 import { useTranslation } from "react-i18next";
@@ -140,6 +142,24 @@ export const AppFeatures: React.FC<AppFeaturesProps> = ({
       title: t("about.features.premium_themes_title"),
       desc: t("about.features.premium_themes_desc"),
       color: "#EC4899",
+    },
+    {
+      icon: Brain,
+      title: t("about.features.ai_models_title"),
+      desc: t("about.features.ai_models_desc"),
+      color: "#A855F7",
+    },
+    {
+      icon: Mic,
+      title: t("about.features.voice_entry_title"),
+      desc: t("about.features.voice_entry_desc"),
+      color: "#6366F1",
+    },
+    {
+      icon: MapPin,
+      title: t("about.features.location_reminder_title"),
+      desc: t("about.features.location_reminder_desc"),
+      color: "#F59E0B",
     },
   ];
 

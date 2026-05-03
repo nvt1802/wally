@@ -1,6 +1,8 @@
+import { VoiceModal } from "@/components/modals/VoiceModal";
 import { OCRScanner } from "@/components/transactions/OCRScanner";
 import { TransactionForm } from "@/components/transactions/TransactionForm";
 import { TransactionHeader } from "@/components/transactions/TransactionHeader";
+import { AIService } from "@/services/AIService";
 import { OCRResult } from "@/services/OCRService";
 import { useSettingsStore } from "@/store/useSettingsStore";
 import { getAppBackground, isLightTheme } from "@/utils/theme";
@@ -18,12 +20,14 @@ import {
 export default function AddTransactionScreen() {
   const { appTheme } = useSettingsStore();
   const [showScanner, setShowScanner] = useState(false);
+  const [showVoice, setShowVoice] = useState(false);
   const [ocrData, setOcrData] = useState<OCRResult | undefined>(undefined);
+  const [isProcessingVoice, setIsProcessingVoice] = useState(false);
 
   const [formKey, setFormKey] = React.useState(0);
   const isLight = isLightTheme(appTheme);
   const textColor = isLight ? "text-slate-900" : "text-white";
-  const subTextColor = isLight ? "text-slate-500" : "text-white/40";
+  const subTextColor = isLight ? "text-slate-500" : "text-slate-400";
 
   useFocusEffect(
     React.useCallback(() => {
@@ -35,6 +39,28 @@ export default function AddTransactionScreen() {
   const handleScanComplete = (result: OCRResult) => {
     setOcrData(result);
     setShowScanner(false);
+  };
+
+  const handleVoiceComplete = async (text: string) => {
+    try {
+      setIsProcessingVoice(true);
+      const result = await AIService.parseVoiceTransaction(text);
+      console.log("AIService - Parse Voice Result:", result);
+      if (result && result.amount) {
+        setOcrData({
+          amount: result.amount,
+          categoryName: result.categoryName,
+          note: result.note,
+          date: new Date().toISOString(),
+          type: result.type,
+          source: "voice",
+        } as any);
+      }
+    } catch (error) {
+      console.error("Failed to parse voice transaction:", error);
+    } finally {
+      setIsProcessingVoice(false);
+    }
   };
 
   return (
@@ -61,6 +87,8 @@ export default function AddTransactionScreen() {
             textColor={textColor}
             subTextColor={subTextColor}
             onScanPress={() => setShowScanner(true)}
+            onVoicePress={() => setShowVoice(true)}
+            isProcessingVoice={isProcessingVoice}
           />
 
           <TransactionForm
@@ -86,6 +114,11 @@ export default function AddTransactionScreen() {
           />
         </View>
       </Modal>
+      <VoiceModal
+        visible={showVoice}
+        onClose={() => setShowVoice(false)}
+        onFinalResult={handleVoiceComplete}
+      />
     </ImageBackground>
   );
 }

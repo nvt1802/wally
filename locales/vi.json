@@ -21,7 +21,11 @@
     "syncing": "Đang đồng bộ...",
     "shared": "Dùng chung",
     "awesome": "Tuyệt vời!",
-    "maybe_later": "Để sau"
+    "maybe_later": "Để sau",
+    "listening": "Đang lắng nghe...",
+    "processing": "Đang xử lý...",
+    "voice_hint": "Hãy nói nội dung giao dịch...",
+    "voice_example": "Ví dụ: 'Ăn trưa 50 nghìn ví tiền mặt'"
   },
   "tabs": {
     "overview": "Tổng quan",
@@ -130,7 +134,14 @@
     "achievements_desc": "Xem huy hiệu và tiến trình của bạn",
     "manage_sync": "Trung tâm điều khiển",
     "manage_sync_desc": "Quản lý thiết bị & đồng bộ Cloud",
-    "success_sync": "Đã đồng bộ dữ liệu thành công",
+    "success_sync": "Đồng bộ dữ liệu thành công",
+    "smart_reminders": "Nhắc nhở thông minh",
+    "location_reminder": "Nhắc nhở theo vị trí",
+    "location_reminder_on": "Đang bật nhắc nhở khi rời shop",
+    "location_reminder_off": "Đã tắt nhắc nhở vị trí",
+    "location_reminder_desc": "Wally sẽ nhắc bạn ghi lại chi tiêu ngay khi bạn vừa rời khỏi các khu vực mua sắm hoặc quán cafe.",
+    "save_location_prompt": "Bạn có muốn mình nhắc ghi chép mỗi khi bạn rời khỏi khu vực \"{{name}}\" này không?",
+    "location_saved": "Đã lưu địa điểm nhắc nhở!",
     "cloud_sync": "Đồng bộ Cloud",
     "cloud_status": "Trạng thái Cloud",
     "cloud_connected": "Đã kết nối Cloud",
@@ -200,12 +211,16 @@
     "error_no_to_account": "Vui lòng chọn tài khoản nhận",
     "error_amount_zero": "Số tiền phải lớn hơn 0",
     "error_no_account": "Vui lòng chọn tài khoản",
-    "success_extract_ocr": "Đã trích xuất dữ liệu hóa đơn thành công",
+    "success_extract_ocr": "Dữ liệu từ hóa đơn đã được cập nhật tự động ✨",
+    "success_extract_voice": "Đã ghi nhận giao dịch từ giọng nói của bạn ✨",
     "error_save_transaction": "Không thể lưu giao dịch. Vui lòng thử lại.",
     "success_add": "Đã thêm giao dịch mới",
     "success_update": "Đã cập nhật giao dịch thành công",
     "show_shared_on": "Ví chung: Đang hiện",
-    "show_shared_off": "Ví chung: Đang ẩn"
+    "show_shared_off": "Ví chung: Đang ẩn",
+    "error_voice_busy": "Dịch vụ giọng nói đang bận. Vui lòng thử lại sau.",
+    "error_voice_no_input": "Không nghe thấy âm thanh. Vui lòng thử lại.",
+    "error_voice_recognition": "Lỗi nhận diện giọng nói. Vui lòng thử lại."
   },
   "ocr": {
     "camera_permission_title": "Wally cần quyền truy cập camera để quét hóa đơn",
@@ -450,8 +465,13 @@
       "identity_desc": "Vòng bo avatar và biểu tượng thứ hạng thay đổi động theo cấp độ (Member, Star, Pro, Legend).",
       "ai_forecast_title": "Dự báo Tài chính AI",
       "ai_forecast_desc": "Mở khóa tại Cấp 20: Hệ thống Gemini AI phân tích thói quen và dự báo chi tiêu tháng tới.",
-      "premium_themes_title": "Chủ đề Cao cấp",
-      "premium_themes_desc": "Mở khóa các giao diện độc quyền Gold Luxury (Cấp 10) và Midnight Deep (Cấp 30)."
+      "premium_themes_desc": "Mở khóa các giao diện độc quyền Gold Luxury (Cấp 10) và Midnight Deep (Cấp 30).",
+      "ai_models_title": "Tùy chọn mô hình AI",
+      "ai_models_desc": "Cho phép chọn giữa Gemini 3, Gemini 2.5 và dòng Gemma 3 với hạn mức cao.",
+      "voice_entry_title": "Nhập liệu Giọng nói",
+      "voice_entry_desc": "Ghi chép giao dịch rảnh tay với công nghệ nhận diện giọng nói AI.",
+      "location_reminder_title": "Nhắc nhở Vị trí",
+      "location_reminder_desc": "Tự động nhắc nhở ghi chép khi bạn rời khỏi các điểm mua sắm."
     }
   },
   "goals": {
@@ -636,5 +656,17 @@
     "earned": "đã đạt",
     "levels_to_go": "cấp nữa",
     "locked": "Cần cấp"
+  },
+  "ai_settings": {
+    "title": "Cấu hình AI",
+    "menu_subtitle": "Tùy chỉnh mô hình Gemini & Gemma",
+    "description": "Chọn mô hình AI để xử lý giọng nói, quét hóa đơn và phân tích tài chính. Các mô hình Gemma có hạn mức sử dụng cực cao.",
+    "model_flash_3_desc": "Thế hệ mới nhất, cực nhanh và tối ưu cho hiệu năng.",
+    "model_flash_25_desc": "Mô hình Flash 2.5 cân bằng tốt giữa tốc độ và độ chính xác.",
+    "model_gemma_4b_desc": "Nhỏ gọn, tốc độ xử lý nhanh và hạn mức sử dụng rất cao.",
+    "model_gemma_12b_desc": "Mô hình tầm trung mạnh mẽ, xử lý đa phương thức tốt.",
+    "model_gemma_27b_desc": "Mạnh mẽ nhất dòng Gemma, thông minh và đa năng.",
+    "pro_tip_title": "💡 Mẹo nhỏ",
+    "pro_tip_desc": "Nếu bạn gặp lỗi \"Hết hạn mức\", hãy chuyển sang dòng Gemma 3 để có hạn mức lên tới 14,400 lần/ngày."
   }
 }

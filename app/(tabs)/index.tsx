@@ -66,10 +66,8 @@ export default function DashboardScreen() {
 
   const isLight = isLightTheme(appTheme);
   const textColor = isLight ? "text-slate-900" : "text-white";
-  const subTextColor = isLight ? "text-slate-500" : "text-white/40";
+  const subTextColor = isLight ? "text-slate-500" : "text-slate-400";
   const iconColor = isLight ? "#0F172A" : "#FFFFFF";
-  const primary = "#6366F1";
-
   const currentMonth = format(new Date(), "yyyy-MM");
 
   const loadData = useCallback(async () => {
@@ -261,14 +259,20 @@ export default function DashboardScreen() {
           activeOpacity={0.9}
           onPress={() => {
             if (isAILocked) {
-              Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+              Haptics.notificationAsync(
+                Haptics.NotificationFeedbackType.Warning,
+              );
             } else {
               router.push("/reports" as any);
             }
           }}
           className="mb-4"
         >
-          <GlassCard intensity={isLight ? 80 : 30} borderRadius={32} className="overflow-hidden">
+          <GlassCard
+            intensity={isLight ? 80 : 30}
+            borderRadius={32}
+            className="overflow-hidden"
+          >
             {isAILocked ? (
               <View className="p-5 flex-row items-center">
                 <View className="w-12 h-12 rounded-2xl bg-black/5 items-center justify-center mr-4">
@@ -282,16 +286,25 @@ export default function DashboardScreen() {
                     {t("dashboard.ai_insight_locked", "Dự báo tài chính AI")}
                   </Text>
                   <Text className={`${subTextColor} text-[10px] font-bold`}>
-                    {t("dashboard.ai_unlock_hint", "Đạt Cấp 20 để mở khóa tính năng phân tích thông minh")}
+                    {t(
+                      "dashboard.ai_unlock_hint",
+                      "Đạt Cấp 20 để mở khóa tính năng phân tích thông minh",
+                    )}
                   </Text>
                 </View>
                 <View className="bg-slate-500/10 px-2 py-1 rounded-lg">
-                  <Text className="text-slate-500 text-[9px] font-black">LVL 20</Text>
+                  <Text className="text-slate-500 text-[9px] font-black">
+                    LVL 20
+                  </Text>
                 </View>
               </View>
             ) : (
               <LinearGradient
-                colors={isLight ? ["#6366F110", "#A855F710"] : ["#6366F120", "#A855F720"]}
+                colors={
+                  isLight
+                    ? ["#6366F110", "#A855F710"]
+                    : ["#6366F120", "#A855F720"]
+                }
                 start={{ x: 0, y: 0 }}
                 end={{ x: 1, y: 0 }}
                 className="p-5 flex-row items-center"
@@ -301,14 +314,22 @@ export default function DashboardScreen() {
                 </View>
                 <View className="flex-1">
                   <Text className={`${textColor} text-sm font-black mb-1`}>
-                    {t("dashboard.ai_insight_ready", "AI đã sẵn sàng phân tích")}
+                    {t(
+                      "dashboard.ai_insight_ready",
+                      "AI đã sẵn sàng phân tích",
+                    )}
                   </Text>
                   <Text className="text-indigo-400 text-[10px] font-bold">
-                    {t("dashboard.ai_ready_hint", "Chạm để xem dự báo chi tiêu tháng tới của bạn")}
+                    {t(
+                      "dashboard.ai_ready_hint",
+                      "Chạm để xem dự báo chi tiêu tháng tới của bạn",
+                    )}
                   </Text>
                 </View>
                 <View className="bg-indigo-500/20 px-2 py-1 rounded-lg">
-                  <Text className="text-indigo-400 text-[9px] font-black">PRO</Text>
+                  <Text className="text-indigo-400 text-[9px] font-black">
+                    PRO
+                  </Text>
                 </View>
               </LinearGradient>
             )}

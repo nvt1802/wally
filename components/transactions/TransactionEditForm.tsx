@@ -59,7 +59,7 @@ export const TransactionEditForm: React.FC<TransactionEditFormProps> = ({
 
   const isLight = isLightTheme(appTheme);
   const textColor = isLight ? "text-slate-900" : "text-white";
-  const subTextColor = isLight ? "text-slate-500" : "text-white/40";
+  const subTextColor = isLight ? "text-slate-500" : "text-slate-400";
   const iconColor = isLight ? "#0F172A" : "#FFFFFF";
 
   const [transactionType, setTransactionType] = useState<

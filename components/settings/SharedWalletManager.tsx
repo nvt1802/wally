@@ -113,7 +113,7 @@ export const SharedWalletManager: React.FC<SharedWalletManagerProps> = ({
               )}
             </TouchableOpacity>
           </View>
-          <Text className="text-white/40 text-[10px] mt-4 leading-4">
+          <Text className="text-slate-400 text-[10px] mt-4 leading-4">
             {t("shared_wallet.invite_desc")}
           </Text>
         </GlassCard>
@@ -128,7 +128,7 @@ export const SharedWalletManager: React.FC<SharedWalletManagerProps> = ({
             <Text className="text-white text-sm font-black mb-1">
               {t("shared_wallet.qr_share")}
             </Text>
-            <Text className="text-white/40 text-xs">
+            <Text className="text-slate-400 text-xs">
               {t("shared_wallet.qr_desc")}
             </Text>
           </View>
@@ -164,7 +164,7 @@ export const SharedWalletManager: React.FC<SharedWalletManagerProps> = ({
                   <Text className="text-white text-sm font-bold">
                     {share.ownerEmail}
                   </Text>
-                  <Text className="text-white/40 text-[10px] uppercase font-black">
+                  <Text className="text-slate-400 text-[10px] uppercase font-black">
                     {share.status}
                   </Text>
                 </View>

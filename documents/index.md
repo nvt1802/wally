@@ -15,6 +15,8 @@ Hệ thống được chia thành các module chính sau:
 8. **[🏆 Thành tựu & Cấp độ](achievements.md)**: Hệ thống Gamification, tích lũy XP và mở khóa huy hiệu thử thách.
 9. **[📱 Widget màn hình chính](widgets.md)**: Theo dõi số dư và thao tác nhanh từ Home Screen (Android).
 10. **[👥 Ví dùng chung](shared_wallets.md)**: Cộng tác quản lý tài chính, mời thành viên và quản lý quyền truy cập tập trung.
+11. **[🎨 Hệ thống Thiết kế](design_system.md)**: Ngôn ngữ thiết kế Modern Glassmorphism, bảng màu và các thành phần UI đặc trưng.
+12. **[🤖 AI & Tương tác thông minh](../plans/phase7.md)**: Hệ thống nhập liệu giọng nói đa model (Gemma/Gemini) và nhắc nhở theo vị trí.
 
 ## 🛠 Kiến trúc công nghệ (Tech Stack)
 - **Framework:** React Native với Expo SDK 52.
@@ -27,5 +29,5 @@ Hệ thống được chia thành các module chính sau:
     - **NativeWind:** Tailwind CSS cho React Native.
     - **Lucide Icons:** Hệ thống icon hiện đại.
     - **Reanimated:** Xử lý các hiệu ứng chuyển động mượt mà.
-- **AI Integration:** Google Gemini AI (Trích xuất hóa đơn & Phân loại giao dịch).
+- **AI Integration:** Google Gemini AI & Gemma 3 (Trích xuất hóa đơn, Nhập liệu giọng nói & Phân loại giao dịch).
 - **Đa ngôn ngữ:** i18next & react-i18next.

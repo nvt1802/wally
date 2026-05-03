@@ -21,7 +21,11 @@
     "syncing": "Syncing...",
     "shared": "Shared",
     "awesome": "Awesome!",
-    "maybe_later": "Maybe Later"
+    "maybe_later": "Maybe Later",
+    "listening": "Listening...",
+    "processing": "Processing...",
+    "voice_hint": "Tell me about your transaction...",
+    "voice_example": "Example: 'Lunch 50k cash wallet'"
   },
   "tabs": {
     "overview": "Overview",
@@ -128,6 +132,13 @@
     "manage_sync": "Sync Control Center",
     "manage_sync_desc": "Manage devices & cloud sync",
     "success_sync": "Data synced successfully",
+    "smart_reminders": "Smart Reminders",
+    "location_reminder": "Location-based Reminder",
+    "location_reminder_on": "Reminding when leaving shops",
+    "location_reminder_off": "Location reminder off",
+    "location_reminder_desc": "Wally will remind you to record your spending as soon as you leave shopping areas or cafes.",
+    "save_location_prompt": "Would you like me to remind you to record spending every time you leave this \"{{name}}\" area?",
+    "location_saved": "Location reminder saved!",
     "cloud_sync": "Cloud Sync",
     "wally_user": "Wally User",
     "sync_now": "Sync Now",
@@ -199,6 +210,9 @@
     "error_save_transaction": "Could not save transaction. Please try again.",
     "success_add": "New transaction added",
     "success_update": "Transaction updated successfully",
+    "error_voice_busy": "Voice service is busy. Please try again later.",
+    "error_voice_no_input": "No speech detected. Please try again.",
+    "error_voice_recognition": "Voice recognition error. Please try again.",
     "show_shared_on": "Shared: Shown",
     "show_shared_off": "Shared: Hidden"
   },
@@ -445,7 +459,13 @@
       "ai_forecast_title": "AI Financial Forecast",
       "ai_forecast_desc": "Unlock at Level 20: Gemini AI analyzes habits and forecasts next month's spending.",
       "premium_themes_title": "Premium Themes",
-      "premium_themes_desc": "Unlock exclusive themes: Gold Luxury (Level 10) and Midnight Deep (Level 30)."
+      "premium_themes_desc": "Unlock exclusive themes: Gold Luxury (Level 10) and Midnight Deep (Level 30).",
+      "ai_models_title": "AI Model Selection",
+      "ai_models_desc": "Choose between Gemini 3, Gemini 2.5, and Gemma 3 models with high quotas.",
+      "voice_entry_title": "Voice Entry",
+      "voice_entry_desc": "Record transactions hands-free with AI voice recognition.",
+      "location_reminder_title": "Location Reminders",
+      "location_reminder_desc": "Smart prompts to record spending when you leave shopping areas."
     }
   },
   "goals": {
@@ -626,5 +646,17 @@
     "earned": "earned",
     "levels_to_go": "levels to go",
     "locked": "Need Level"
+  },
+  "ai_settings": {
+    "title": "AI Settings",
+    "menu_subtitle": "Configure Gemini & Gemma models",
+    "description": "Choose which AI model powers your voice recognition, OCR scanning, and financial insights. Gemma models have extremely high quotas.",
+    "model_flash_3_desc": "Latest generation, ultra-fast and optimized for performance.",
+    "model_flash_25_desc": "Gemini 2.5 Flash balances speed and accuracy perfectly.",
+    "model_gemma_4b_desc": "Compact, fast, and has a very high daily quota.",
+    "model_gemma_12b_desc": "Powerful mid-range model with great multimodal capabilities.",
+    "model_gemma_27b_desc": "The most powerful Gemma model, intelligent and versatile.",
+    "pro_tip_title": "💡 Pro Tip",
+    "pro_tip_desc": "If you experience \"Quota Exceeded\" errors, switch to Gemma 3 for up to 14,400 requests per day."
   }
 }

@@ -9,6 +9,7 @@ import {
   CREATE_RECURRING_TRANSACTIONS_TABLE,
   CREATE_ACHIEVEMENTS_TABLE,
   CREATE_USER_PROGRESS_TABLE,
+  CREATE_GEOFENCES_TABLE,
 } from "./schema";
 
 const DATABASE_NAME = "wally.db";
@@ -33,6 +34,7 @@ export const initDb = async () => {
   await db.execAsync(CREATE_RECURRING_TRANSACTIONS_TABLE);
   await db.execAsync(CREATE_ACHIEVEMENTS_TABLE);
   await db.execAsync(CREATE_USER_PROGRESS_TABLE);
+  await db.execAsync(CREATE_GEOFENCES_TABLE);
 
   // Cập nhật schema cho các bản nâng cấp
   const migrations = [

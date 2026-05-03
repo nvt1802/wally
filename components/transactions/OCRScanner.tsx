@@ -12,14 +12,7 @@ import {
 } from "lucide-react-native";
 import React, { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import {
-  ActivityIndicator,
-  Dimensions,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
-} from "react-native";
+import { ActivityIndicator, Dimensions, Image, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
@@ -42,6 +35,7 @@ export const OCRScanner: React.FC<OCRScannerProps> = ({
 }) => {
   const [permission, requestPermission] = useCameraPermissions();
   const [isScanning, setIsScanning] = useState(false);
+  const [capturedImage, setCapturedImage] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState("");
   const [showError, setShowError] = useState(false);
   const cameraRef = useRef<CameraView>(null);
@@ -109,6 +103,8 @@ export const OCRScanner: React.FC<OCRScannerProps> = ({
         { compress: 0.7, format: ImageManipulator.SaveFormat.JPEG },
       );
 
+      setCapturedImage(manipulated.uri);
+
       console.log("Photo captured:", manipulated.uri);
       const result = await OCRService.scanReceipt(manipulated.uri);
       console.log("OCR Result:", result);
@@ -117,6 +113,7 @@ export const OCRScanner: React.FC<OCRScannerProps> = ({
       onScanComplete(result);
     } catch (error: any) {
       console.error("Scan Error Details:", error);
+      setCapturedImage(null); // Reset to show camera again
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
 
       const msg = error.message?.includes("Cloud Vision API")
@@ -132,11 +129,19 @@ export const OCRScanner: React.FC<OCRScannerProps> = ({
 
   return (
     <View style={styles.container}>
-      <CameraView
-        ref={cameraRef}
-        style={StyleSheet.absoluteFill}
-        facing="back"
-      />
+      {!capturedImage ? (
+        <CameraView
+          ref={cameraRef}
+          style={StyleSheet.absoluteFill}
+          facing="back"
+        />
+      ) : (
+        <Image 
+          source={{ uri: capturedImage }} 
+          style={StyleSheet.absoluteFill} 
+          resizeMode="cover"
+        />
+      )}
 
       {/* Overlay */}
       <View style={[styles.overlay, StyleSheet.absoluteFill]}>

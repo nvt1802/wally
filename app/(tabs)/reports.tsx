@@ -30,7 +30,7 @@ export default function ReportsScreen() {
 
   const isLight = isLightTheme(appTheme);
   const textColor = isLight ? "text-slate-900" : "text-white";
-  const subTextColor = isLight ? "text-slate-500" : "text-white/40";
+  const subTextColor = isLight ? "text-slate-500" : "text-slate-400";
 
   const [currentDate, setCurrentDate] = useState(new Date());
   const monthString = format(currentDate, "yyyy-MM");

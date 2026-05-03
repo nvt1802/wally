@@ -13,6 +13,7 @@ import { useFocusEffect, useRouter } from "expo-router";
 import { GoogleAuthProvider, signInWithCredential } from "firebase/auth";
 import {
   AlertCircle,
+  Brain,
   CheckCircle2,
   Database,
   Info,
@@ -332,10 +333,23 @@ export default function SettingsScreen() {
               className={`h-[1px] ${isLight ? "bg-black/5" : "bg-white/5"} mx-4`}
             />
             <SettingsListItem
+              icon={Brain}
+              title={t("ai_settings.title")}
+              subtitle={t("ai_settings.menu_subtitle", "Cấu hình mô hình Gemini & Gemma")}
+              color="#A855F7"
+              onPress={() => router.push("/ai-settings")}
+              isLight={isLight}
+              text={text}
+              subText={subText}
+            />
+            <View
+              className={`h-[1px] ${isLight ? "bg-black/5" : "bg-white/5"} mx-4`}
+            />
+            <SettingsListItem
               icon={Users}
               title={t("settings.shared_wallets")}
               subtitle={t("settings.shared_wallets_desc")}
-              color="#A855F7"
+              color="#F59E0B"
               onPress={() => router.push("/wallets")}
               isLight={isLight}
               text={text}

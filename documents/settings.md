@@ -8,12 +8,10 @@ Wally cung cấp khả năng cá nhân hóa mạnh mẽ để ứng dụng phù 
     - **Tối (Dark):** Tiết kiệm pin, dịu mắt.
     - **Vàng Kim (Gold Luxury):** Mở khóa khi đạt **Cấp 10**. Giao diện sang trọng với tông vàng rực rỡ.
     - **Đêm Khuya (Midnight Deep):** Mở khóa khi đạt **Cấp 30**. Giao diện tối huyền bí với chiều sâu không gian.
-- **Hệ thống Giới hạn (Level Gating):**
-    - Ứng dụng triển khai hệ thống **Gating** thông minh cho các tùy chỉnh nâng cao.
-    - Người dùng dưới cấp độ yêu cầu sẽ thấy biểu tượng 🔒 và không thể áp dụng các theme cao cấp.
-- **Quản lý:** `utils/theme.ts` cung cấp các hàm helper để xác định màu sắc và hình nền dựa trên theme đã chọn.
+- **Themes**: Multiple premium glassmorphic themes (Ocean, Forest, Sunset, etc.)
+- **AI Selection**: Users can choose their preferred AI model (Gemini 1.5, 2.5, 3, or Gemma 3) to optimize for speed, accuracy, or daily quota.
 
-- **Tối ưu hóa:** Độ sáng của văn bản gợi ý (sub-text) đã được tinh chỉnh (white/60) để tăng độ tương phản trên các nền mờ Glassmorphism.
+- **Tối ưu hóa**: Độ sáng của văn bản gợi ý (sub-text) đã được tinh chỉnh (white/60) để tăng độ tương phản trên các nền mờ Glassmorphism.
 
 ## 2. Ngôn ngữ (Localization)
 - **Hỗ trợ:** Tiếng Việt (mặc định) và Tiếng Anh.
@@ -49,6 +47,20 @@ Wally cung cấp khả năng cá nhân hóa mạnh mẽ để ứng dụng phù 
     - **Thành tựu:** Xem tiến trình XP và lộ trình phần thưởng.
     - **Đồng bộ Cloud:** Tích hợp điều khiển và quản lý thiết bị.
     - **Đăng xuất an toàn:** Sử dụng `Dialog` component tùy chỉnh để xác nhận, đảm bảo trải nghiệm đồng nhất.
+
+## 7. Nhắc nhở theo Vị trí (Location Prompts)
+- **Vị trí:** Cài đặt -> Thông báo
+- **Tính năng:**
+    - Sử dụng Geofencing để phát hiện khi người dùng rời khỏi khu vực mua sắm.
+    - Gửi thông báo nhắc nhở ghi chép giao dịch ngay lập tức.
+    - Cho phép lưu các địa điểm quan thuộc để nhắc nhở định kỳ.
+
+## 8. Cấu hình AI nâng cao (AI Settings)
+- **Vị trí:** `app/ai-settings.tsx`
+- **Tính năng:**
+    - Cho phép thay đổi linh hoạt giữa các dòng model: Gemini 1.5/2.5/3 Flash và Gemma 3 (4B, 12B, 27B).
+    - Hiển thị thông tin hạn mức và gợi ý "Pro Tip" cho người dùng.
+    - Cơ chế làm sạch JSON (Clean JSON) đảm bảo dữ liệu luôn được bóc tách chính xác kể cả với các model nhỏ.
 
 ---
 [⬅️ Quay lại trang chủ](index.md)

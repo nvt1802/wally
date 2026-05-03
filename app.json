@@ -39,6 +39,14 @@
       "@react-native-google-signin/google-signin",
       "expo-secure-store",
       [
+        "expo-location",
+        {
+          "locationAlwaysPermission": "Cho phép Wally sử dụng vị trí của bạn để nhắc nhở ghi chép chi tiêu ngay khi rời khỏi cửa hàng.",
+          "isAndroidBackgroundLocationEnabled": true
+        }
+      ],
+      "expo-notifications",
+      [
         "react-native-android-widget",
         {
           "widgets": [
@@ -58,7 +66,8 @@
             }
           ]
         }
-      ]
+      ],
+      "@react-native-voice/voice"
     ],
     "experiments": {
       "typedRoutes": true,

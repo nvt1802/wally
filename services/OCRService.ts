@@ -1,17 +1,19 @@
 import * as FileSystem from "expo-file-system/legacy";
+import { useSettingsStore } from "../store/useSettingsStore";
 
 export interface OCRResult {
   amount?: number;
   date?: string;
   merchant?: string;
   rawText: string;
+  source?: "ocr" | "voice";
 }
 
 export class OCRService {
   private static getGeminiUrl() {
     const apiKey = process.env.EXPO_PUBLIC_GEMINI_API_KEY;
-    // Using Gemini 3 Flash for fast receipt scanning
-    return `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+    const model = useSettingsStore.getState().aiModel;
+    return `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
   }
 
   static async scanReceipt(imageUri: string): Promise<OCRResult> {
@@ -66,6 +68,7 @@ export class OCRService {
           date: parsed.date || new Date().toISOString(),
           merchant: parsed.merchant || "Unknown",
           rawText: textResponse,
+          source: "ocr",
         };
       } catch (e) {
         console.error("JSON Parse Error:", textResponse, e);

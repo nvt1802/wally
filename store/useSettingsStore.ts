@@ -1,7 +1,7 @@
 import { getDb } from "@/db/client";
-import { create } from "zustand";
-import i18n from "@/lib/i18n";
 import { auth } from "@/lib/firebase";
+import i18n from "@/lib/i18n";
+import { create } from "zustand";
 
 interface SettingsState {
   goldPrice: number;
@@ -9,8 +9,10 @@ interface SettingsState {
   appTheme: string;
   notificationEnabled: boolean;
   notificationTime: string; // HH:mm format
+  locationReminderEnabled: boolean;
   hideBalance: boolean;
   language: string;
+  aiModel: string;
   isLoading: boolean;
   fetchSettings: () => Promise<void>;
   reset: () => void;
@@ -20,6 +22,8 @@ interface SettingsState {
   updateLanguage: (lang: string) => Promise<void>;
   updateNotificationEnabled: (enabled: boolean) => Promise<void>;
   updateNotificationTime: (time: string) => Promise<void>;
+  updateLocationReminderEnabled: (enabled: boolean) => Promise<void>;
+  updateAIModel: (model: string) => Promise<void>;
   toggleHideBalance: () => Promise<void>;
 }
 
@@ -34,8 +38,10 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
   appTheme: "ocean",
   notificationEnabled: false,
   notificationTime: "20:00",
+  locationReminderEnabled: false,
   hideBalance: false,
   language: "vi",
+  aiModel: "gemini-1.5-flash",
   isLoading: false,
 
   fetchSettings: async () => {
@@ -49,7 +55,7 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
       // Fetch all settings for the current user
       const allSettings = await db.getAllAsync<{ key: string; value: string }>(
         "SELECT key, value FROM settings WHERE owner_id = ?",
-        [uid]
+        [uid],
       );
 
       const settingsMap = allSettings.reduce(
@@ -72,8 +78,11 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
         exchangeRates,
         appTheme: settingsMap["appTheme"] || "ocean",
         notificationEnabled: settingsMap["notificationEnabled"] === "true",
+        locationReminderEnabled:
+          settingsMap["locationReminderEnabled"] === "true",
         hideBalance: settingsMap["hideBalance"] === "true",
         language: settingsMap["language"] || "vi",
+        aiModel: settingsMap["aiModel"] || "gemma-3-4b-it",
       });
 
       // Update i18n language if different
@@ -88,16 +97,19 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
     }
   },
 
-  reset: () => set({
-    goldPrice: 0,
-    exchangeRates: { gold: 0, usd: 0, eur: 0, btc: 0 },
-    appTheme: "ocean",
-    notificationEnabled: false,
-    notificationTime: "20:00",
-    hideBalance: false,
-    language: "vi",
-    isLoading: false,
-  }),
+  reset: () =>
+    set({
+      goldPrice: 0,
+      exchangeRates: { gold: 0, usd: 0, eur: 0, btc: 0 },
+      appTheme: "ocean",
+      notificationEnabled: false,
+      notificationTime: "20:00",
+      locationReminderEnabled: false,
+      hideBalance: false,
+      language: "vi",
+      aiModel: "gemini-1.5-flash",
+      isLoading: false,
+    }),
 
   updateGoldPrice: async (price: number) => {
     const uid = auth.currentUser?.uid;
@@ -211,6 +223,23 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
     }
   },
 
+  updateLocationReminderEnabled: async (enabled: boolean) => {
+    const uid = auth.currentUser?.uid;
+    if (!uid) return;
+
+    try {
+      const db = await getDb();
+      await db.runAsync(
+        "INSERT OR REPLACE INTO settings (key, value, owner_id) VALUES (?, ?, ?)",
+        ["locationReminderEnabled", enabled.toString(), uid],
+      );
+      set({ locationReminderEnabled: enabled });
+    } catch (error) {
+      console.error("Update location reminder status error:", error);
+      throw error;
+    }
+  },
+
   toggleHideBalance: async () => {
     const uid = auth.currentUser?.uid;
     if (!uid) return;
@@ -225,6 +254,23 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
       set({ hideBalance: newValue });
     } catch (error) {
       console.error("Toggle hide balance error:", error);
+      throw error;
+    }
+  },
+
+  updateAIModel: async (model: string) => {
+    const uid = auth.currentUser?.uid;
+    if (!uid) return;
+
+    try {
+      const db = await getDb();
+      await db.runAsync(
+        "INSERT OR REPLACE INTO settings (key, value, owner_id) VALUES (?, ?, ?)",
+        ["aiModel", model, uid],
+      );
+      set({ aiModel: model });
+    } catch (error) {
+      console.error("Update AI model error:", error);
       throw error;
     }
   },

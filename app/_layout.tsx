@@ -32,6 +32,7 @@ import { useSettingsStore } from "@/store/useSettingsStore";
 import { useTransactionStore } from "@/store/useTransactionStore";
 import { useWalletStore } from "@/store/useWalletStore";
 import { updateWidgets } from "@/utils/widget-sync";
+import { LocationService } from "@/services/LocationService";
 import Constants, { ExecutionEnvironment } from "expo-constants";
 import {
   GoogleAuthProvider,
@@ -43,6 +44,9 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 export const unstable_settings = {
   anchor: "(tabs)",
 };
+
+// Register background tasks outside of component
+LocationService.registerTasks();
 
 export default function RootLayout() {
   const [isReady, setIsReady] = React.useState(false);
@@ -151,7 +155,26 @@ export default function RootLayout() {
       useAccountStore.getState().fetchAccounts();
       useTransactionStore.getState().fetchTransactions(new Date().toISOString().substring(0, 7));
     }
-  }, [isReady, user]);
+  }, [isReady]);
+
+  // Init Geofencing
+  const { locationReminderEnabled } = useSettingsStore();
+  useEffect(() => {
+    if (isReady) {
+      const initLocation = async () => {
+        if (locationReminderEnabled) {
+          const hasPermission = await LocationService.requestPermissions();
+          if (hasPermission) {
+            await LocationService.startGeofencing();
+          }
+        } else {
+          await LocationService.stopGeofencing();
+        }
+      };
+      initLocation();
+    }
+  }, [isReady, locationReminderEnabled]);
+
 
   useEffect(() => {
     const setup = async () => {

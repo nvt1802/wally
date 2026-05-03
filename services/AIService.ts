@@ -1,6 +1,7 @@
 import { auth } from "@/lib/firebase";
 import { Transaction } from "@/types";
 import i18next, { t } from "i18next";
+import { useSettingsStore } from "../store/useSettingsStore";
 
 export interface AIForecastResult {
   forecastAmount: number;
@@ -11,8 +12,8 @@ export interface AIForecastResult {
 export class AIService {
   private static getGeminiUrl() {
     const apiKey = process.env.EXPO_PUBLIC_GEMINI_API_KEY;
-    // Using Gemini 3 Flash for near-instant forecasting and insights
-    return `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+    const model = useSettingsStore.getState().aiModel;
+    return `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
   }
 
   static async getSpendingForecast(
@@ -56,14 +57,20 @@ export class AIService {
         Chỉ trả về JSON, không kèm giải thích.
       `;
 
+      const model = useSettingsStore.getState().aiModel;
+      const isGemma = model.includes("gemma");
+
+      const generationConfig: any = {};
+      if (!isGemma) {
+        generationConfig.response_mime_type = "application/json";
+      }
+
       const response = await fetch(this.getGeminiUrl(), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           contents: [{ parts: [{ text: prompt }] }],
-          generationConfig: {
-            response_mime_type: "application/json",
-          },
+          generationConfig,
         }),
       });
 
@@ -76,7 +83,7 @@ export class AIService {
       let textResponse = data.candidates?.[0]?.content?.parts?.[0]?.text || "";
       if (!textResponse) throw new Error("AI không phản hồi");
 
-      const parsed = JSON.parse(textResponse);
+      const parsed = this.cleanJSON(textResponse);
 
       return {
         forecastAmount: parsed.forecastAmount || totalExpense,
@@ -98,10 +105,105 @@ export class AIService {
       return {
         forecastAmount: simpleForecast,
         insights: [
-          t("reports.ai_error_fallback", "Đang cập nhật phân tích AI..."),
+          t(
+            "reports.ai_error_fallback",
+            "Duy trì thói quen để AI phân tích tốt hơn",
+          ),
         ],
         analysis: "",
       };
+    }
+  }
+
+  /**
+   * Phân tích văn bản từ giọng nói để trích xuất thông tin giao dịch
+   */
+  /**
+   * Trích xuất và làm sạch JSON từ phản hồi của AI (xử lý cả trường hợp có ```json)
+   */
+  private static cleanJSON(text: string): any {
+    try {
+      // Tìm vị trí bắt đầu và kết thúc của JSON
+      let cleaned = text.trim();
+      if (cleaned.includes("```")) {
+        const matches = cleaned.match(/```(?:json)?\n?([\s\S]*?)\n?```/);
+        if (matches && matches[1]) {
+          cleaned = matches[1].trim();
+        }
+      }
+      return JSON.parse(cleaned);
+    } catch (e) {
+      console.error("JSON Clean Error:", e, "Raw text:", text);
+      return {};
+    }
+  }
+
+  static async parseVoiceTransaction(text: string): Promise<any> {
+    const model = useSettingsStore.getState().aiModel;
+    const isGemma = model.includes("gemma");
+
+    console.log("AIService - Starting parseVoiceTransaction");
+    console.log("AIService - Selected Model:", model);
+
+    try {
+      const categories = [
+        "Ăn uống",
+        "Di chuyển",
+        "Mua sắm",
+        "Giải trí",
+        "Sức khỏe",
+        "Giáo dục",
+        "Hóa đơn",
+        "Lương",
+        "Tiết kiệm",
+        "Khác",
+      ];
+
+      const prompt = `
+        Phân tích câu nói sau để trích xuất thông tin giao dịch tài chính: "${text}"
+        
+        Trả về JSON với các trường:
+        - amount: number (số tiền)
+        - type: "expense" hoặc "income"
+        - categoryName: tên hạng mục phù hợp nhất từ danh sách: ${categories.join(", ")}
+        - note: chuỗi (mô tả ngắn gọn nội dung)
+        
+        Ví dụ: "Ăn trưa 50 nghìn ví tiền mặt" -> {"amount": 50000, "type": "expense", "categoryName": "Ăn uống", "note": "Ăn trưa"}
+        
+        Chỉ trả về JSON, không kèm giải thích. ${isGemma ? "Đảm bảo định dạng JSON hợp lệ." : ""}
+      `;
+
+      const generationConfig: any = {};
+      // Chỉ bật JSON mode cho các model không phải Gemma
+      if (!isGemma) {
+        generationConfig.response_mime_type = "application/json";
+      }
+
+      console.log("AIService - Requesting Gemini API...");
+      const response = await fetch(this.getGeminiUrl(), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: prompt }] }],
+          generationConfig,
+        }),
+      });
+
+      const data = await response.json();
+
+      if (data.error) {
+        console.error("AIService - Gemini Error:", data.error.message);
+        return {};
+      }
+
+      const textResponse =
+        data.candidates?.[0]?.content?.parts?.[0]?.text || "{}";
+      console.log("AIService - Raw AI Text:", textResponse);
+
+      return this.cleanJSON(textResponse);
+    } catch (error) {
+      console.error("AIService - Voice Parse Error:", error);
+      return {};
     }
   }
 }

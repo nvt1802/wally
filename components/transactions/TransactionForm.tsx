@@ -1,18 +1,25 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import DateTimePicker from "@react-native-community/datetimepicker";
+import { formatCurrency } from "@/utils/format";
+import { getIcon } from "@/utils/icons";
+import { useThemeColors } from "@/utils/theme";
+import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import React, { useCallback, useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import {
+  ActivityIndicator,
   Alert,
   Modal,
   Platform,
+  ScrollView,
   StyleSheet,
   Text,
   TouchableOpacity,
   View,
 } from "react-native";
+import { LocationService } from "@/services/LocationService";
 import * as z from "zod";
 
 import { GlassCard } from "@/components/ui/GlassCard";
@@ -88,14 +95,14 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
   const { addTransaction, updateTransaction, fetchTransactionById } =
     useTransactionStore();
   const { addRecurring } = useRecurringStore();
-  const { categories, fetchCategories } = useCategoryStore();
+  const { categories, fetchCategories, getCategoryById } = useCategoryStore();
   const { fetchAccounts, accounts } = useAccountStore();
   const { fetchSettings, appTheme } = useSettingsStore();
   const { showToast } = useToastStore();
 
   const isLight = isLightTheme(appTheme);
   const textColor = isLight ? "text-slate-900" : "text-white";
-  const subTextColor = isLight ? "text-slate-500" : "text-white/40";
+  const subTextColor = isLight ? "text-slate-500" : "text-slate-400";
   const iconColor = isLight ? "#0F172A" : "#FFFFFF";
 
   const [transactionType, setTransactionType] = useState<
@@ -152,7 +159,11 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
         setValue("date", result.date);
       }
       setShowScanner(false);
-      showToast(t("transactions.success_extract_ocr"));
+      const toastMessage =
+        result.source === "voice"
+          ? t("transactions.success_extract_voice")
+          : t("transactions.success_extract_ocr");
+      showToast(toastMessage);
     },
     [setValue, handleNoteBlur, showToast, t],
   );
@@ -241,6 +252,44 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
             frequency: data.frequency,
             startDate: data.date,
           });
+        }
+
+        // --- Logic Tự học Nhắc nhở theo vị trí ---
+        const { locationReminderEnabled } = useSettingsStore.getState();
+        if (locationReminderEnabled && !isEditing) {
+          try {
+            const coords = await LocationService.getCurrentLocation();
+            if (coords) {
+              const categoryName = getCategoryById(data.categoryId || "")?.name || t("dashboard.unclassified");
+              Alert.alert(
+                t("settings.location_reminder"),
+                t("settings.save_location_prompt", {
+                  name: categoryName,
+                  defaultValue: `Bạn có muốn mình nhắc ghi chép mỗi khi bạn rời khỏi khu vực "${categoryName}" này không?`
+                }),
+                [
+                  { text: t("common.no"), style: "cancel" },
+                  {
+                    text: t("common.yes"),
+                    onPress: async () => {
+                      const success = await LocationService.addGeofence(
+                        categoryName,
+                        coords.latitude,
+                        coords.longitude
+                      );
+                      if (success) {
+                        showToast(t("settings.location_saved", "Đã lưu địa điểm nhắc nhở!"));
+                        // Refresh geofencing service
+                        await LocationService.startGeofencing();
+                      }
+                    }
+                  }
+                ]
+              );
+            }
+          } catch (error) {
+            console.error("Self-learning location error:", error);
+          }
         }
       }
 

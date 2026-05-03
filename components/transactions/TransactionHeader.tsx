@@ -1,13 +1,15 @@
-import { Scan } from "lucide-react-native";
+import { Mic, Scan } from "lucide-react-native";
 import React from "react";
 import { useTranslation } from "react-i18next";
-import { Text, TouchableOpacity, View } from "react-native";
+import { ActivityIndicator, Text, TouchableOpacity, View } from "react-native";
 
 interface TransactionHeaderProps {
   isEditing: boolean;
   textColor: string;
   subTextColor: string;
   onScanPress?: () => void;
+  onVoicePress?: () => void;
+  isProcessingVoice?: boolean;
 }
 
 export const TransactionHeader: React.FC<TransactionHeaderProps> = ({
@@ -15,6 +17,8 @@ export const TransactionHeader: React.FC<TransactionHeaderProps> = ({
   textColor,
   subTextColor,
   onScanPress,
+  onVoicePress,
+  isProcessingVoice,
 }) => {
   const { t } = useTranslation();
   return (
@@ -39,13 +43,30 @@ export const TransactionHeader: React.FC<TransactionHeaderProps> = ({
         </View>
       </View>
 
-      {!isEditing && onScanPress && (
-        <TouchableOpacity
-          onPress={onScanPress}
-          className="w-10 h-10 items-center justify-center rounded-full bg-blue-500/10 border border-blue-500/20"
-        >
-          <Scan size={20} color="#3B82F6" />
-        </TouchableOpacity>
+      {!isEditing && (onScanPress || onVoicePress) && (
+        <View className="flex-row gap-2">
+          {onVoicePress && (
+            <TouchableOpacity
+              onPress={onVoicePress}
+              disabled={isProcessingVoice}
+              className={`w-10 h-10 items-center justify-center rounded-full ${isProcessingVoice ? "bg-indigo-500/20" : "bg-indigo-500/10"} border border-indigo-500/20`}
+            >
+              {isProcessingVoice ? (
+                <ActivityIndicator size="small" color="#6366F1" />
+              ) : (
+                <Mic size={20} color="#6366F1" />
+              )}
+            </TouchableOpacity>
+          )}
+          {onScanPress && (
+            <TouchableOpacity
+              onPress={onScanPress}
+              className="w-10 h-10 items-center justify-center rounded-full bg-blue-500/10 border border-blue-500/20"
+            >
+              <Scan size={20} color="#3B82F6" />
+            </TouchableOpacity>
+          )}
+        </View>
       )}
     </View>
   );

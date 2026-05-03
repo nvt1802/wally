@@ -7,7 +7,6 @@ const isExpoGo = Constants.appOwnership === "expo";
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
-    shouldShowAlert: true,
     shouldPlaySound: true,
     shouldSetBadge: true,
     shouldShowBanner: true,

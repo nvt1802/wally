@@ -27,6 +27,8 @@ export default function NotificationsSettingsScreen() {
     notificationTime,
     updateNotificationEnabled,
     updateNotificationTime,
+    locationReminderEnabled,
+    updateLocationReminderEnabled,
   } = useSettingsStore();
   const { textColor, subTextColor, isLight, text, subText } = useThemeColors();
 
@@ -135,6 +137,50 @@ export default function NotificationsSettingsScreen() {
             </>
           )}
         </GlassCard>
+
+        {/* Location-Based Reminders */}
+        <View className="mb-4 px-1">
+          <Text
+            className={`${subTextColor} text-[10px] font-black uppercase tracking-[2px] mb-4`}
+          >
+            {t("settings.smart_reminders", "Nhắc nhở thông minh")}
+          </Text>
+          <GlassCard
+            className="p-1 mb-6"
+            intensity={isLight ? 80 : 30}
+            borderRadius={24}
+          >
+            <SettingsListItem
+              icon={RefreshCw}
+              title={t("settings.location_reminder", "Nhắc nhở theo vị trí")}
+              subtitle={
+                locationReminderEnabled
+                  ? t("settings.location_reminder_on", "Đang bật nhắc nhở khi rời shop")
+                  : t("settings.location_reminder_off", "Đã tắt nhắc nhở vị trí")
+              }
+              color="#3B82F6"
+              isLight={isLight}
+              text={text}
+              subText={subText}
+              rightElement={
+                <Switch
+                  value={locationReminderEnabled}
+                  onValueChange={async (value) => {
+                    await updateLocationReminderEnabled(value);
+                  }}
+                  trackColor={{ false: "#334155", true: "#3B82F6" }}
+                  thumbColor="#FFFFFF"
+                />
+              }
+            />
+          </GlassCard>
+          <Text className={`${subTextColor} text-[10px] italic px-4 leading-4`}>
+            {t(
+              "settings.location_reminder_desc",
+              "Wally sẽ nhắc bạn ghi lại chi tiêu ngay khi bạn vừa rời khỏi các khu vực mua sắm hoặc quán cafe."
+            )}
+          </Text>
+        </View>
       </ScrollView>
 
       {showTimePicker && (

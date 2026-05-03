@@ -166,3 +166,17 @@ CREATE TABLE IF NOT EXISTS user_progress (
   wallet_id TEXT
 );
 `;
+
+export const CREATE_GEOFENCES_TABLE = `
+CREATE TABLE IF NOT EXISTS geofences (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  latitude REAL NOT NULL,
+  longitude REAL NOT NULL,
+  radius REAL DEFAULT 200,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  owner_id TEXT,
+  synced_at TEXT
+);
+`;
