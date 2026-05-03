@@ -1,23 +1,25 @@
-# Phase 7: Tương tác Thông minh & Rảnh tay (Smart Interaction & Hands-free) - Tuần 7
+# Phase 8: Tiện ích Mua sắm & Quản lý Nợ (Shopping & Debt Management) - Tuần 8
 
-Giai đoạn này ứng dụng các công nghệ hiện đại nhất về định vị và giọng nói để tối giản hóa việc nhập liệu, mang lại trải nghiệm "không chạm" cho người dùng.
+Giai đoạn này tập trung vào các tính năng thực dụng giúp người dùng quản lý kế hoạch chi tiêu từ khâu dự định và giải quyết các vấn đề tài chính cá nhân trong các mối quan hệ xã hội.
 
-## 📍 1. Nhắc nhở theo Vị trí (Location-Based Prompts)
+## 🛒 1. Danh sách mua sắm thông minh (Smart Shopping List)
 
-- **Mục tiêu:** Nhắc người dùng nhập chi tiêu ngay khi họ vừa rời khỏi địa điểm mua sắm.
+- **Mục tiêu:** Chuyển đổi từ dự định mua sắm sang giao dịch thực tế một cách nhanh chóng.
 - **Tính năng chi tiết:**
-  - **Geo-fencing:** Tự động phát hiện khi người dùng đi vào hoặc rời khỏi các khu vực mua sắm phổ biến (Siêu thị, Quán cafe, Trung tâm thương mại).
-  - **Thông báo đẩy:** Gửi notification: "Bạn vừa ở [Tên địa điểm]? Ghi lại chi tiêu ngay để không quên nhé!".
+  - **Lập danh sách:** Tạo danh sách các món đồ cần mua (Gạo, Sữa, Trứng...).
+  - **Ước tính ngân sách:** Nhập giá dự kiến để xem tổng số tiền cần mang theo.
+  - **Chuyển đổi giao dịch:** Sau khi mua xong, nhấn "Hoàn thành" để tự động tạo một giao dịch chi tiêu trong ví đã chọn, đính kèm danh sách món đồ vào phần ghi chú.
 - **Kỹ thuật triển khai:**
-  - Sử dụng `expo-location` với tính năng chạy nền (Background Location).
-  - Tích hợp Google Maps API hoặc OpenStreetMap để nhận diện loại địa điểm.
+  - Tạo bảng `shopping_lists` và `shopping_items`.
+  - Logic chuyển đổi trạng thái từ `List` sang `Transaction`.
 
-## 🎤 2. Nhập liệu Giọng nói (Voice Entry & Shortcuts)
+## 🏦 2. Quản lý Nợ & Cho vay (Advanced Debt Tracker)
 
-- **Mục tiêu:** Nhập giao dịch cực nhanh bằng khẩu lệnh mà không cần mở ứng dụng.
+- **Mục tiêu:** Theo dõi chi tiết các khoản vay mượn với bạn bè và người thân.
 - **Tính năng chi tiết:**
-  - **Siri/Google Assistant Shortcuts:** Thiết lập các lệnh nhanh như "Hey Siri, nạp 50k ăn trưa vào Wally".
-  - **Voice to Text (Trong app):** Nhấn giữ biểu tượng mic trong app để nói: "Mua cafe 30 nghìn túi ví tiền mặt", AI tự động bóc tách số tiền và danh mục.
+  - **Phân loại nợ:** "Ai nợ tôi" (Phải thu) và "Tôi nợ ai" (Phải trả).
+  - **Quản lý đối tượng:** Lưu tên và thông tin liên lạc của người nợ/chủ nợ.
+  - **Nhắc nợ thông minh:** Tích hợp nút gửi tin nhắn nhanh qua Zalo/SMS với nội dung soạn sẵn: "Chào [Tên], đừng quên khoản nợ [Số tiền] cho [Lý do] nhé. Số tài khoản của mình là...".
 - **Kỹ thuật triển khai:**
-  - Sử dụng `react-native-voice` hoặc `expo-speech` (nếu phù hợp).
-  - Tích hợp App Shortcuts cho iOS và Android.
+  - Tạo bảng `debts` liên kết với danh bạ hoặc bảng `contacts` riêng.
+  - Tích hợp `react-native-share` hoặc Linking để gửi tin nhắn.
