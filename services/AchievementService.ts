@@ -25,8 +25,13 @@ export interface UserProgress {
   unlocked_rewards?: string[];
 }
 
-const XP_PER_TRANSACTION = 10;
 const XP_FOR_NEXT_LEVEL = (level: number) => level * 100;
+
+export const calculateTransactionXP = (amount: number) => {
+  const baseXP = 10;
+  const bonusXP = Math.floor(Math.abs(amount) / 10000); // 1 XP for every 10k
+  return baseXP + bonusXP;
+};
 
 export const AchievementService = {
   /**
@@ -358,7 +363,7 @@ export const AchievementService = {
     );
 
     await AchievementService.updateProgress("checkin_streak", newStreak);
-    await AchievementService.addExperience(XP_PER_TRANSACTION); // Thưởng cho việc duy trì thói quen
+    await AchievementService.addExperience(10); // Reward for maintaining habit
 
     // Refresh reactive store & Sync to cloud
     useAchievementStore.getState().fetchData().catch(console.error);

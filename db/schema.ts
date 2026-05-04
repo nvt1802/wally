@@ -86,6 +86,8 @@ CREATE TABLE IF NOT EXISTS settings (
   key TEXT,
   value TEXT,
   owner_id TEXT,
+  updated_at TEXT,
+  synced_at TEXT,
   PRIMARY KEY (key, owner_id)
 );
 `;
@@ -177,6 +179,54 @@ CREATE TABLE IF NOT EXISTS geofences (
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL,
   owner_id TEXT,
+  synced_at TEXT
+);
+`;
+
+export const CREATE_SHOPPING_LISTS_TABLE = `
+CREATE TABLE IF NOT EXISTS shopping_lists (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  status TEXT DEFAULT 'active',
+  total_estimated_amount REAL DEFAULT 0,
+  target_wallet_id TEXT,
+  owner_id TEXT,
+  wallet_id TEXT,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  synced_at TEXT
+);
+`;
+
+export const CREATE_SHOPPING_ITEMS_TABLE = `
+CREATE TABLE IF NOT EXISTS shopping_items (
+  id TEXT PRIMARY KEY,
+  list_id TEXT NOT NULL,
+  name TEXT NOT NULL,
+  estimated_price REAL DEFAULT 0,
+  quantity REAL DEFAULT 1,
+  is_bought INTEGER DEFAULT 0,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  synced_at TEXT,
+  FOREIGN KEY (list_id) REFERENCES shopping_lists(id)
+);
+`;
+
+export const CREATE_DEBTS_TABLE = `
+CREATE TABLE IF NOT EXISTS debts (
+  id TEXT PRIMARY KEY,
+  type TEXT NOT NULL, -- debt (tôi nợ), loan (họ nợ)
+  contact_name TEXT NOT NULL,
+  contact_phone TEXT,
+  amount REAL NOT NULL,
+  description TEXT,
+  due_date TEXT,
+  status TEXT DEFAULT 'pending', -- pending, paid
+  owner_id TEXT,
+  wallet_id TEXT,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
   synced_at TEXT
 );
 `;

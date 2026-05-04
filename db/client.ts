@@ -10,6 +10,9 @@ import {
   CREATE_ACHIEVEMENTS_TABLE,
   CREATE_USER_PROGRESS_TABLE,
   CREATE_GEOFENCES_TABLE,
+  CREATE_SHOPPING_LISTS_TABLE,
+  CREATE_SHOPPING_ITEMS_TABLE,
+  CREATE_DEBTS_TABLE,
 } from "./schema";
 
 const DATABASE_NAME = "wally.db";
@@ -35,6 +38,9 @@ export const initDb = async () => {
   await db.execAsync(CREATE_ACHIEVEMENTS_TABLE);
   await db.execAsync(CREATE_USER_PROGRESS_TABLE);
   await db.execAsync(CREATE_GEOFENCES_TABLE);
+  await db.execAsync(CREATE_SHOPPING_LISTS_TABLE);
+  await db.execAsync(CREATE_SHOPPING_ITEMS_TABLE);
+  await db.execAsync(CREATE_DEBTS_TABLE);
 
   // Cập nhật schema cho các bản nâng cấp
   const migrations = [
@@ -110,9 +116,11 @@ export const initDb = async () => {
     "ALTER TABLE user_progress ADD COLUMN unlocked_rewards TEXT DEFAULT '[]';",
     "DROP TABLE IF EXISTS settings_old;",
     "ALTER TABLE settings RENAME TO settings_old;",
-    "CREATE TABLE settings (key TEXT, value TEXT, owner_id TEXT, PRIMARY KEY (key, owner_id));",
+    "CREATE TABLE settings (key TEXT, value TEXT, owner_id TEXT, updated_at TEXT, synced_at TEXT, PRIMARY KEY (key, owner_id));",
     "INSERT OR IGNORE INTO settings (key, value) SELECT key, value FROM settings_old;",
     "DROP TABLE settings_old;",
+    "ALTER TABLE settings ADD COLUMN updated_at TEXT;",
+    "ALTER TABLE settings ADD COLUMN synced_at TEXT;",
   ];
 
   for (const sql of migrations) {

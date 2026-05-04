@@ -154,6 +154,14 @@
     "login_to_sync": "Đăng nhập để đồng bộ",
     "sync_desc": "Dữ liệu của bạn sẽ được lưu trữ an toàn",
     "notify": "Thông báo",
+    "shopping_list": "Danh sách mua sắm",
+    "shopping_list_desc": "Quản lý đồ cần mua & đi chợ",
+    "debts": "Ghi nợ & Cho vay",
+    "debts_desc": "Theo dõi các khoản nợ & mượn",
+    "daily_spending_limit": "Hạn mức chi tiêu ngày",
+    "daily_spending_limit_desc": "Nhận thông báo khi chi tiêu vượt mốc",
+    "daily_limit_exceeded": "Bạn đã chi tiêu vượt hạn mức {{limit}} của ngày hôm nay!",
+    "limit_set": "Đang đặt: {{amount}}",
     "exchange_rates": {
       "title": "Quản lý tỉ giá",
       "subtitle": "Cập nhật thị giá tài sản",
@@ -465,13 +473,18 @@
       "identity_desc": "Vòng bo avatar và biểu tượng thứ hạng thay đổi động theo cấp độ (Member, Star, Pro, Legend).",
       "ai_forecast_title": "Dự báo Tài chính AI",
       "ai_forecast_desc": "Mở khóa tại Cấp 20: Hệ thống Gemini AI phân tích thói quen và dự báo chi tiêu tháng tới.",
+      "premium_themes_title": "Chủ đề Cao cấp",
       "premium_themes_desc": "Mở khóa các giao diện độc quyền Gold Luxury (Cấp 10) và Midnight Deep (Cấp 30).",
       "ai_models_title": "Tùy chọn mô hình AI",
       "ai_models_desc": "Cho phép chọn giữa Gemini 3, Gemini 2.5 và dòng Gemma 3 với hạn mức cao.",
       "voice_entry_title": "Nhập liệu Giọng nói",
       "voice_entry_desc": "Ghi chép giao dịch rảnh tay với công nghệ nhận diện giọng nói AI.",
       "location_reminder_title": "Nhắc nhở Vị trí",
-      "location_reminder_desc": "Tự động nhắc nhở ghi chép khi bạn rời khỏi các điểm mua sắm."
+      "location_reminder_desc": "Tự động nhắc nhở ghi chép khi bạn rời khỏi các điểm mua sắm.",
+      "shopping_title": "Danh sách mua sắm",
+      "shopping_desc": "Quản lý đồ cần mua, dự tính chi phí và tự động tạo giao dịch khi hoàn thành.",
+      "debts_title": "Ghi nợ & Cho vay",
+      "debts_desc": "Theo dõi các khoản nợ, mượn và gửi tin nhắn nhắc nợ thông minh."
     }
   },
   "goals": {
@@ -505,6 +518,26 @@
     "error_fill_info": "Vui lòng nhập đầy đủ thông tin",
     "error_add": "Lỗi khi thêm mục tiêu",
     "error_update": "Lỗi khi cập nhật mục tiêu"
+  },
+  "shopping": {
+    "title": "Danh sách mua sắm",
+    "empty_title": "Chưa có danh sách nào",
+    "empty_desc": "Lập danh sách mua sắm để quản lý chi tiêu tốt hơn.",
+    "create_now": "Tạo ngay",
+    "completed": "Đã hoàn thành",
+    "complete": "Hoàn thành",
+    "new_list": "Danh sách mới",
+    "list_name": "Tên danh sách",
+    "list_name_placeholder": "VD: Đi siêu thị, Mua đồ Tết...",
+    "add_item": "Thêm món đồ",
+    "complete_title": "Hoàn thành mua sắm",
+    "confirm_complete": "Xác nhận & Tạo giao dịch"
+  },
+  "debts": {
+    "title": "Ghi nợ & Cho vay",
+    "loans": "Họ nợ tôi",
+    "debts": "Tôi nợ họ",
+    "new_record": "Ghi chép nợ mới"
   },
   "reports": {
     "title": "Phân tích tài chính",

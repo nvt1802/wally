@@ -13,6 +13,7 @@ interface SettingsState {
   hideBalance: boolean;
   language: string;
   aiModel: string;
+  dailySpendingLimit: number;
   isLoading: boolean;
   fetchSettings: () => Promise<void>;
   reset: () => void;
@@ -25,6 +26,7 @@ interface SettingsState {
   updateLocationReminderEnabled: (enabled: boolean) => Promise<void>;
   updateAIModel: (model: string) => Promise<void>;
   toggleHideBalance: () => Promise<void>;
+  updateDailySpendingLimit: (limit: number) => Promise<void>;
 }
 
 export const useSettingsStore = create<SettingsState>((set, get) => ({
@@ -42,20 +44,19 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
   hideBalance: false,
   language: "vi",
   aiModel: "gemini-1.5-flash",
+  dailySpendingLimit: 0,
   isLoading: false,
 
   fetchSettings: async () => {
-    const uid = auth.currentUser?.uid;
-    if (!uid) return;
-
+    const uid = auth.currentUser?.uid || "local_user";
     set({ isLoading: true });
     try {
       const db = await getDb();
 
-      // Fetch all settings for the current user
+      // Fetch all settings for the current user or local user, prioritizing specific owner_id
       const allSettings = await db.getAllAsync<{ key: string; value: string }>(
-        "SELECT key, value FROM settings WHERE owner_id = ?",
-        [uid],
+        "SELECT key, value FROM settings WHERE owner_id = ? OR owner_id IS NULL ORDER BY (CASE WHEN owner_id = ? THEN 1 ELSE 0 END) ASC",
+        [uid, uid],
       );
 
       const settingsMap = allSettings.reduce(
@@ -78,12 +79,16 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
         exchangeRates,
         appTheme: settingsMap["appTheme"] || "ocean",
         notificationEnabled: settingsMap["notificationEnabled"] === "true",
+        notificationTime: settingsMap["notificationTime"] || "20:00",
         locationReminderEnabled:
           settingsMap["locationReminderEnabled"] === "true",
         hideBalance: settingsMap["hideBalance"] === "true",
         language: settingsMap["language"] || "vi",
         aiModel: settingsMap["aiModel"] || "gemma-3-4b-it",
+        dailySpendingLimit: parseFloat(settingsMap["dailySpendingLimit"]) || 0,
       });
+
+      console.log("Settings fetched successfully for user:", uid);
 
       // Update i18n language if different
       const savedLang = settingsMap["language"] || "vi";
@@ -108,6 +113,7 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
       hideBalance: false,
       language: "vi",
       aiModel: "gemini-1.5-flash",
+      dailySpendingLimit: 0,
       isLoading: false,
     }),
 
@@ -118,8 +124,8 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
     try {
       const db = await getDb();
       await db.runAsync(
-        "INSERT OR REPLACE INTO settings (key, value, owner_id) VALUES (?, ?, ?)",
-        ["goldPrice", price.toString(), uid],
+        "INSERT OR REPLACE INTO settings (key, value, owner_id, updated_at) VALUES (?, ?, ?, ?)",
+        ["goldPrice", price.toString(), uid || "local_user", new Date().toISOString()],
       );
       set((state) => ({
         goldPrice: price,
@@ -139,8 +145,8 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
     try {
       const db = await getDb();
       await db.runAsync(
-        "INSERT OR REPLACE INTO settings (key, value, owner_id) VALUES (?, ?, ?)",
-        [dbKey, price.toString(), uid],
+        "INSERT OR REPLACE INTO settings (key, value, owner_id, updated_at) VALUES (?, ?, ?, ?)",
+        [dbKey, price.toString(), uid || "local_user", new Date().toISOString()],
       );
       set((state) => {
         const newRates = { ...state.exchangeRates, [key]: price };
@@ -162,8 +168,8 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
     try {
       const db = await getDb();
       await db.runAsync(
-        "INSERT OR REPLACE INTO settings (key, value, owner_id) VALUES (?, ?, ?)",
-        ["appTheme", theme, uid],
+        "INSERT OR REPLACE INTO settings (key, value, owner_id, updated_at) VALUES (?, ?, ?, ?)",
+        ["appTheme", theme, uid || "local_user", new Date().toISOString()],
       );
       set({ appTheme: theme });
     } catch (error) {
@@ -178,8 +184,8 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
     try {
       const db = await getDb();
       await db.runAsync(
-        "INSERT OR REPLACE INTO settings (key, value, owner_id) VALUES (?, ?, ?)",
-        ["language", lang, uid],
+        "INSERT OR REPLACE INTO settings (key, value, owner_id, updated_at) VALUES (?, ?, ?, ?)",
+        ["language", lang, uid || "local_user", new Date().toISOString()],
       );
       set({ language: lang });
       i18n.changeLanguage(lang);
@@ -196,8 +202,8 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
     try {
       const db = await getDb();
       await db.runAsync(
-        "INSERT OR REPLACE INTO settings (key, value, owner_id) VALUES (?, ?, ?)",
-        ["notificationEnabled", enabled.toString(), uid],
+        "INSERT OR REPLACE INTO settings (key, value, owner_id, updated_at) VALUES (?, ?, ?, ?)",
+        ["notificationEnabled", enabled.toString(), uid || "local_user", new Date().toISOString()],
       );
       set({ notificationEnabled: enabled });
     } catch (error) {
@@ -213,8 +219,8 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
     try {
       const db = await getDb();
       await db.runAsync(
-        "INSERT OR REPLACE INTO settings (key, value, owner_id) VALUES (?, ?, ?)",
-        ["notificationTime", time, uid],
+        "INSERT OR REPLACE INTO settings (key, value, owner_id, updated_at) VALUES (?, ?, ?, ?)",
+        ["notificationTime", time, uid || "local_user", new Date().toISOString()],
       );
       set({ notificationTime: time });
     } catch (error) {
@@ -230,8 +236,8 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
     try {
       const db = await getDb();
       await db.runAsync(
-        "INSERT OR REPLACE INTO settings (key, value, owner_id) VALUES (?, ?, ?)",
-        ["locationReminderEnabled", enabled.toString(), uid],
+        "INSERT OR REPLACE INTO settings (key, value, owner_id, updated_at) VALUES (?, ?, ?, ?)",
+        ["locationReminderEnabled", enabled.toString(), uid || "local_user", new Date().toISOString()],
       );
       set({ locationReminderEnabled: enabled });
     } catch (error) {
@@ -248,8 +254,8 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
     try {
       const db = await getDb();
       await db.runAsync(
-        "INSERT OR REPLACE INTO settings (key, value, owner_id) VALUES (?, ?, ?)",
-        ["hideBalance", newValue.toString(), uid],
+        "INSERT OR REPLACE INTO settings (key, value, owner_id, updated_at) VALUES (?, ?, ?, ?)",
+        ["hideBalance", newValue.toString(), uid || "local_user", new Date().toISOString()],
       );
       set({ hideBalance: newValue });
     } catch (error) {
@@ -265,12 +271,28 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
     try {
       const db = await getDb();
       await db.runAsync(
-        "INSERT OR REPLACE INTO settings (key, value, owner_id) VALUES (?, ?, ?)",
-        ["aiModel", model, uid],
+        "INSERT OR REPLACE INTO settings (key, value, owner_id, updated_at) VALUES (?, ?, ?, ?)",
+        ["aiModel", model, uid || "local_user", new Date().toISOString()],
       );
       set({ aiModel: model });
     } catch (error) {
       console.error("Update AI model error:", error);
+      throw error;
+    }
+  },
+  updateDailySpendingLimit: async (limit: number) => {
+    const uid = auth.currentUser?.uid;
+    if (!uid) return;
+
+    try {
+      const db = await getDb();
+      await db.runAsync(
+        "INSERT OR REPLACE INTO settings (key, value, owner_id, updated_at) VALUES (?, ?, ?, ?)",
+        ["dailySpendingLimit", limit.toString(), uid || "local_user", new Date().toISOString()],
+      );
+      set({ dailySpendingLimit: limit });
+    } catch (error) {
+      console.error("Update daily spending limit error:", error);
       throw error;
     }
   },

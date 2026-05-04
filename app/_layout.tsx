@@ -148,12 +148,10 @@ export default function RootLayout() {
     if (user && isReady) {
       handleInitialSync();
     } else if (!user && isReady) {
-      // Clear data on logout
+      // Fetch local settings for non-authenticated users
+      useSettingsStore.getState().fetchSettings();
+      // Reset other strictly cloud-dependent stores if needed
       useAchievementStore.getState().reset();
-      useSettingsStore.getState().reset();
-      // Refresh other stores to empty state
-      useAccountStore.getState().fetchAccounts();
-      useTransactionStore.getState().fetchTransactions(new Date().toISOString().substring(0, 7));
     }
   }, [isReady]);
 

@@ -2,8 +2,12 @@ import { updateWidgets } from "@/utils/widget-sync";
 import * as Crypto from "expo-crypto";
 import { create } from "zustand";
 import { getDb } from "../db/client";
-import { AchievementService } from "../services/AchievementService";
+import { AchievementService, calculateTransactionXP } from "../services/AchievementService";
 import { SyncService } from "../services/SyncService";
+import { useSettingsStore } from "./useSettingsStore";
+import { useToastStore } from "./useToastStore";
+import i18n from "@/lib/i18n";
+import { formatCurrency } from "@/utils/format";
 import { Transaction, TransactionType } from "../types";
 import { useAccountStore } from "./useAccountStore";
 
@@ -131,7 +135,28 @@ export const useTransactionStore = create<TransactionState>((set, get) => ({
       AchievementService.updateProgress("count_transactions", 1).catch(
         console.error,
       );
-      AchievementService.addExperience(10).catch(console.error);
+      
+      const xpReward = calculateTransactionXP(data.amount);
+      AchievementService.addExperience(xpReward).catch(console.error);
+
+      // Check Daily Spending Limit
+      if (data.type === "expense") {
+        const { dailySpendingLimit } = useSettingsStore.getState();
+        if (dailySpendingLimit > 0) {
+          const today = data.date; // Use the transaction date
+          const todayResult = await db.getFirstAsync<{ total: number }>(
+            "SELECT SUM(amount) as total FROM transactions WHERE is_deleted = 0 AND type = 'expense' AND date = ?",
+            [today]
+          );
+          const currentTotal = todayResult?.total || 0;
+          if (currentTotal > dailySpendingLimit) {
+            useToastStore.getState().showToast(
+              i18n.t("settings.daily_limit_exceeded", { limit: formatCurrency(dailySpendingLimit) }),
+              "info"
+            );
+          }
+        }
+      }
 
       // Update Widgets
       updateWidgets().catch(console.error);

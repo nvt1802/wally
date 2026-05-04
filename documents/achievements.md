@@ -5,7 +5,7 @@ Hệ thống Gamification của Wally giúp người dùng có thêm động l�
 ## 1. Hệ thống Cấp độ (Leveling System)
 - **Cơ chế:** Người dùng nhận được điểm kinh nghiệm (XP) cho các hoạt động tích cực trong ứng dụng.
 - **Quy tắc tính XP:**
-    - Ghi chép giao dịch: +10 XP.
+    - Ghi chép giao dịch: +10 XP (Cơ bản) + 1 XP cho mỗi 10.000đ.
     - Hoàn thành mục tiêu: +100 XP.
     - Mở khóa huy hiệu: 50 - 1000 XP (tùy độ khó).
     - Điểm danh hàng ngày: +10 XP.

@@ -6,7 +6,7 @@ import { AIService } from "@/services/AIService";
 import { OCRResult } from "@/services/OCRService";
 import { useSettingsStore } from "@/store/useSettingsStore";
 import { getAppBackground, isLightTheme } from "@/utils/theme";
-import { router, useFocusEffect } from "expo-router";
+import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import React, { useState } from "react";
 import {
   ImageBackground,
@@ -18,6 +18,7 @@ import {
 } from "react-native";
 
 export default function AddTransactionScreen() {
+  const { id: transactionId } = useLocalSearchParams<{ id: string }>();
   const { appTheme } = useSettingsStore();
   const [showScanner, setShowScanner] = useState(false);
   const [showVoice, setShowVoice] = useState(false);
@@ -83,7 +84,7 @@ export default function AddTransactionScreen() {
           keyboardShouldPersistTaps="handled"
         >
           <TransactionHeader
-            isEditing={false}
+            isEditing={!!transactionId}
             textColor={textColor}
             subTextColor={subTextColor}
             onScanPress={() => setShowScanner(true)}
@@ -92,7 +93,8 @@ export default function AddTransactionScreen() {
           />
 
           <TransactionForm
-            key={formKey}
+            key={`${formKey}-${transactionId}`}
+            transactionId={transactionId}
             ocrData={ocrData}
             onSuccess={() => {
               router.replace("/transactions");

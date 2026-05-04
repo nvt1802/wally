@@ -127,12 +127,18 @@ export default function ProfileScreen() {
 
   const loadData = useCallback(async () => {
     // Load Sync Status
-    const time = await AsyncStorage.getItem("@last_sync_time");
-    if (time) {
-      const date = new Date(time);
-      setLastSync(
-        date.toLocaleString(i18n.language === "vi" ? "vi-VN" : "en-US"),
-      );
+    const uid = auth.currentUser?.uid;
+    if (uid) {
+      const personalSyncKey = `@last_sync_time_${uid}`;
+      const time = await AsyncStorage.getItem(personalSyncKey);
+      if (time) {
+        const date = new Date(time);
+        setLastSync(
+          date.toLocaleString(i18n.language === "vi" ? "vi-VN" : "en-US"),
+        );
+      } else {
+        setLastSync(null);
+      }
     }
 
     // Load Achievement Progress via Store
@@ -630,7 +636,7 @@ export default function ProfileScreen() {
               },
               {
                 label: t("profile.xp_transaction"),
-                xp: "+10 XP",
+                xp: "+10 XP + 1 XP/10k",
                 icon: "Edit3",
               },
             ].map((item, index) => (

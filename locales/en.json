@@ -149,6 +149,14 @@
     "login_to_sync": "Login to sync",
     "sync_desc": "Your data will be stored securely",
     "notify": "Notifications",
+    "shopping_list": "Shopping List",
+    "shopping_list_desc": "Manage items to buy & groceries",
+    "debts": "Debts & Loans",
+    "debts_desc": "Track debts & loans",
+    "daily_spending_limit": "Daily Spending Limit",
+    "daily_spending_limit_desc": "Get notified when spending exceeds limit",
+    "daily_limit_exceeded": "You have exceeded your daily limit of {{limit}} today!",
+    "limit_set": "Set to: {{amount}}",
     "exchange_rates": {
       "title": "Exchange Rates",
       "subtitle": "Update Asset Prices",
@@ -465,7 +473,11 @@
       "voice_entry_title": "Voice Entry",
       "voice_entry_desc": "Record transactions hands-free with AI voice recognition.",
       "location_reminder_title": "Location Reminders",
-      "location_reminder_desc": "Smart prompts to record spending when you leave shopping areas."
+      "location_reminder_desc": "Smart prompts to record spending when you leave shopping areas.",
+      "shopping_title": "Shopping Lists",
+      "shopping_desc": "Manage items to buy, estimate costs, and auto-generate transactions.",
+      "debts_title": "Debts & Loans",
+      "debts_desc": "Track debts, loans, and send smart reminders to contacts."
     }
   },
   "goals": {
@@ -499,6 +511,26 @@
     "error_fill_info": "Please fill in all information",
     "error_add": "Error adding goal",
     "error_update": "Error updating goal"
+  },
+  "shopping": {
+    "title": "Shopping List",
+    "empty_title": "No shopping lists",
+    "empty_desc": "Create a shopping list to manage your spending better.",
+    "create_now": "Create Now",
+    "completed": "Completed",
+    "complete": "Complete",
+    "new_list": "New List",
+    "list_name": "List Name",
+    "list_name_placeholder": "e.g. Grocery shopping...",
+    "add_item": "Add Item",
+    "complete_title": "Complete Shopping",
+    "confirm_complete": "Confirm & Create Transaction"
+  },
+  "debts": {
+    "title": "Debts & Loans",
+    "loans": "Who owes me",
+    "debts": "Who I owe",
+    "new_record": "New Debt Record"
   },
   "reports": {
     "title": "Financial Analysis",

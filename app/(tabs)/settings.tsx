@@ -23,6 +23,9 @@ import {
   ShieldCheck,
   TrendingUp,
   Users,
+  ShoppingBag,
+  HandCoins,
+  ShieldAlert,
 } from "lucide-react-native";
 
 import { ProfileHeader } from "@/components/settings/ProfileHeader";
@@ -36,6 +39,7 @@ import {
   ScrollView,
   Switch,
   Text,
+  TextInput,
   View,
 } from "react-native";
 
@@ -43,11 +47,12 @@ import { getAppBackground, useThemeColors } from "@/utils/theme";
 import * as Haptics from "expo-haptics";
 
 import { useTranslation } from "react-i18next";
+import { formatCurrency } from "@/utils/format";
 
 export default function SettingsScreen() {
   const router = useRouter();
-  const { appTheme, fetchSettings } = useSettingsStore();
-  const { textColor, subTextColor, isLight, text, subText } = useThemeColors();
+  const { appTheme, fetchSettings, dailySpendingLimit, updateDailySpendingLimit } = useSettingsStore();
+  const { textColor, subTextColor, isLight, text, subText, borderColor } = useThemeColors();
 
   const { user, setUser } = useAuthStore();
   const [isSyncing, setIsSyncing] = useState(false);
@@ -60,6 +65,9 @@ export default function SettingsScreen() {
     description: "",
     type: "info" as "info" | "success" | "warning",
   });
+
+  const [limitDialogVisible, setLimitDialogVisible] = useState(false);
+  const [tempLimit, setTempLimit] = useState("");
 
   const {
     isPinEnabled,
@@ -88,12 +96,18 @@ export default function SettingsScreen() {
   };
 
   const loadSyncStatus = useCallback(async () => {
-    const time = await AsyncStorage.getItem("@last_sync_time");
-    if (time) {
-      const date = new Date(time);
-      setLastSync(
-        date.toLocaleString(i18n.language === "vi" ? "vi-VN" : "en-US"),
-      );
+    const uid = auth.currentUser?.uid;
+    if (uid) {
+      const personalSyncKey = `@last_sync_time_${uid}`;
+      const time = await AsyncStorage.getItem(personalSyncKey);
+      if (time) {
+        const date = new Date(time);
+        setLastSync(
+          date.toLocaleString(i18n.language === "vi" ? "vi-VN" : "en-US"),
+        );
+      } else {
+        setLastSync(null);
+      }
     }
   }, [i18n.language]);
 
@@ -345,12 +359,48 @@ export default function SettingsScreen() {
             <View
               className={`h-[1px] ${isLight ? "bg-black/5" : "bg-white/5"} mx-4`}
             />
+            <View
+              className={`h-[1px] ${isLight ? "bg-black/5" : "bg-white/5"} mx-4`}
+            />
             <SettingsListItem
-              icon={Users}
-              title={t("settings.shared_wallets")}
-              subtitle={t("settings.shared_wallets_desc")}
-              color="#F59E0B"
-              onPress={() => router.push("/wallets")}
+              icon={ShoppingBag}
+              title={t("settings.shopping_list", "Danh sách mua sắm")}
+              subtitle={t("settings.shopping_list_desc", "Quản lý đồ cần mua & đi chợ")}
+              color="#6366F1"
+              onPress={() => router.push("/shopping-list")}
+              isLight={isLight}
+              text={text}
+              subText={subText}
+            />
+            <View
+              className={`h-[1px] ${isLight ? "bg-black/5" : "bg-white/5"} mx-4`}
+            />
+            <SettingsListItem
+              icon={HandCoins}
+              title={t("settings.debts", "Ghi nợ & Cho vay")}
+              subtitle={t("settings.debts_desc", "Theo dõi các khoản nợ & mượn")}
+              color="#10B981"
+              onPress={() => router.push("/debts")}
+              isLight={isLight}
+              text={text}
+              subText={subText}
+            />
+            <View
+              className={`h-[1px] ${isLight ? "bg-black/5" : "bg-white/5"} mx-4`}
+            />
+            <SettingsListItem
+              icon={ShieldAlert}
+              title={t("settings.daily_spending_limit")}
+              subtitle={
+                dailySpendingLimit > 0
+                  ? t("settings.limit_set", { amount: formatCurrency(dailySpendingLimit) })
+                  : t("settings.daily_spending_limit_desc")
+              }
+              color="#EF4444"
+              onPress={() => {
+                setTempLimit(dailySpendingLimit > 0 ? dailySpendingLimit.toString() : "");
+                setLimitDialogVisible(true);
+              }}
               isLight={isLight}
               text={text}
               subText={subText}
@@ -539,6 +589,40 @@ export default function SettingsScreen() {
             : infoDialog.type === "warning"
               ? AlertCircle
               : Info
+        }
+      />
+
+      <Dialog
+        visible={limitDialogVisible}
+        onClose={() => setLimitDialogVisible(false)}
+        onConfirm={async () => {
+          const limit = parseFloat(tempLimit) || 0;
+          await updateDailySpendingLimit(limit);
+          setLimitDialogVisible(false);
+          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+        }}
+        title={t("settings.daily_spending_limit")}
+        confirmLabel={t("common.save")}
+        isDanger={false}
+        icon={ShieldAlert}
+        description={
+          <View className="w-full mt-4">
+            <Text className={`${subTextColor} text-center text-xs mb-4`}>
+              {t("settings.daily_limit_modal_desc", "Hệ thống sẽ gửi cảnh báo khi bạn chi tiêu vượt quá hạn mức này trong ngày.")}
+            </Text>
+            <View className={`h-16 rounded-2xl border ${borderColor} bg-black/5 flex-row items-center px-4`}>
+              <TextInput
+                className={`flex-1 ${textColor} text-xl font-black`}
+                placeholder="0"
+                placeholderTextColor={isLight ? "#94A3B8" : "#475569"}
+                keyboardType="numeric"
+                value={tempLimit}
+                onChangeText={setTempLimit}
+                autoFocus
+              />
+              <Text className={`${subTextColor} font-bold`}>VND</Text>
+            </View>
+          </View>
         }
       />
 

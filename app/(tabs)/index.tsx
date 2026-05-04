@@ -11,6 +11,7 @@ import { format, isSameDay, subDays } from "date-fns";
 import * as Haptics from "expo-haptics";
 import { useRouter } from "expo-router";
 import {
+  ArrowLeftRight,
   Brain,
   CreditCard,
   Eye,
@@ -531,7 +532,7 @@ export default function DashboardScreen() {
                   key={item.id}
                   onPress={() => {
                     Haptics.selectionAsync();
-                    router.push({ pathname: "/add", params: { id: item.id } });
+                    router.push("/transactions");
                   }}
                   activeOpacity={0.7}
                   className={`flex-row items-center p-3 ${index !== transactions.slice(0, 5).length - 1 ? (isLight ? "border-b border-black/5" : "border-b border-white/5") : ""}`}
@@ -542,10 +543,14 @@ export default function DashboardScreen() {
                       backgroundColor: (category?.color || "#5B7FFF") + "15",
                     }}
                   >
-                    {getIcon(
-                      category?.icon || "HelpCircle",
-                      20,
-                      category?.color || "#fff",
+                    {item.type === "transfer" ? (
+                      <ArrowLeftRight size={20} color="#3498DB" />
+                    ) : (
+                      getIcon(
+                        category?.icon || "HelpCircle",
+                        20,
+                        category?.color || "#fff",
+                      )
                     )}
                   </View>
 
@@ -554,7 +559,9 @@ export default function DashboardScreen() {
                       className={`${textColor} text-[13px] font-bold mb-0.5`}
                       numberOfLines={1}
                     >
-                      {category?.name || t("dashboard.unclassified")}
+                      {item.type === "transfer"
+                        ? t("transactions.transfer")
+                        : (category?.name || t("dashboard.unclassified"))}
                     </Text>
                     <Text className={`${subTextColor} text-[9px] font-medium`}>
                       {account?.name || t("dashboard.account")} •{" "}
@@ -564,9 +571,15 @@ export default function DashboardScreen() {
 
                   <View className="items-end">
                     <Text
-                      className={`text-[14px] font-black ${item.type === "income" ? "text-green-400" : textColor}`}
+                      className={`text-[14px] font-black ${
+                        item.type === "income"
+                          ? "text-green-400"
+                          : item.type === "expense"
+                            ? "text-red-400"
+                            : "text-blue-400"
+                      }`}
                     >
-                      {item.type === "income" ? "+" : "-"}
+                      {item.type === "income" ? "+" : item.type === "expense" ? "-" : ""}
                       {formatCurrency(item.amount, hideBalance).replace(
                         "₫",
                         "",

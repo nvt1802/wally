@@ -18,6 +18,8 @@ import {
   UserCircle,
   Mic,
   MapPin,
+  ShoppingBag,
+  HandCoins,
 } from "lucide-react-native";
 import React from "react";
 import { useTranslation } from "react-i18next";
@@ -160,6 +162,18 @@ export const AppFeatures: React.FC<AppFeaturesProps> = ({
       title: t("about.features.location_reminder_title"),
       desc: t("about.features.location_reminder_desc"),
       color: "#F59E0B",
+    },
+    {
+      icon: ShoppingBag,
+      title: t("about.features.shopping_title"),
+      desc: t("about.features.shopping_desc"),
+      color: "#6366F1",
+    },
+    {
+      icon: HandCoins,
+      title: t("about.features.debts_title"),
+      desc: t("about.features.debts_desc"),
+      color: "#10B981",
     },
   ];
 

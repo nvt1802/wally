@@ -111,7 +111,7 @@ export class SyncService {
   private static async pushChanges(uid: string) {
     const localDb = await getDb();
     const batch = writeBatch(db);
-    const tables = ["categories", "accounts", "transactions", "budgets", "achievements", "user_progress"];
+    const tables = ["categories", "accounts", "transactions", "budgets", "achievements", "user_progress", "settings", "shopping_lists", "shopping_items", "debts"];
     let hasChanges = false;
 
     for (const table of tables) {
@@ -121,7 +121,8 @@ export class SyncService {
 
       for (const record of records) {
         hasChanges = true;
-        const remoteRef = doc(db, `users/${uid}/${table}`, record.id);
+        const id = record.id || record.key; // settings table uses 'key' instead of 'id'
+        const remoteRef = doc(db, `users/${uid}/${table}`, id);
         const { synced_at, ...dataToPush } = record;
         
         // Ensure standard fields
@@ -130,9 +131,10 @@ export class SyncService {
 
         await batch.set(remoteRef, dataToPush, { merge: true });
 
+        const idField = table === "settings" ? "key" : "id";
         await localDb.runAsync(
-          `UPDATE ${table} SET synced_at = ? WHERE id = ?`,
-          [new Date().toISOString(), record.id]
+          `UPDATE ${table} SET synced_at = ? WHERE ${idField} = ?`,
+          [new Date().toISOString(), id]
         );
       }
     }
@@ -145,7 +147,7 @@ export class SyncService {
 
   private static async pullChanges(uid: string, lastSyncTime: string) {
     const localDb = await getDb();
-    const tables = ["categories", "accounts", "transactions", "budgets", "achievements", "user_progress"];
+    const tables = ["categories", "accounts", "transactions", "budgets", "achievements", "user_progress", "settings", "shopping_lists", "shopping_items", "debts"];
     let hasChanges = false;
 
     for (const table of tables) {
@@ -174,7 +176,9 @@ export class SyncService {
 
         for (const docSnapshot of querySnapshot.docs) {
           const data = docSnapshot.data();
-          data.id = docSnapshot.id;
+          const id = table === "settings" ? data.key : docSnapshot.id;
+          data.id = id;
+          if (table === "settings") data.key = id;
           hasChanges = true;
 
           const keys = Object.keys(data).filter((key) => validColumns.has(key));

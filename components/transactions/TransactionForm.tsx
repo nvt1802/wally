@@ -260,7 +260,10 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
           try {
             const coords = await LocationService.getCurrentLocation();
             if (coords) {
-              const categoryName = getCategoryById(data.categoryId || "")?.name || t("dashboard.unclassified");
+              const categoryName = data.type === "transfer" 
+                ? t("transactions.transfer") 
+                : (getCategoryById(data.categoryId || "")?.name || t("dashboard.unclassified"));
+              
               Alert.alert(
                 t("settings.location_reminder"),
                 t("settings.save_location_prompt", {
