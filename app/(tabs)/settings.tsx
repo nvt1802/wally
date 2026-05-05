@@ -347,6 +347,19 @@ export default function SettingsScreen() {
               className={`h-[1px] ${isLight ? "bg-black/5" : "bg-white/5"} mx-4`}
             />
             <SettingsListItem
+              icon={Users}
+              title={t("settings.shared_wallets")}
+              subtitle={t("settings.shared_wallets_desc")}
+              color="#EC4899"
+              onPress={() => router.push("/wallets")}
+              isLight={isLight}
+              text={text}
+              subText={subText}
+            />
+            <View
+              className={`h-[1px] ${isLight ? "bg-black/5" : "bg-white/5"} mx-4`}
+            />
+            <SettingsListItem
               icon={Brain}
               title={t("ai_settings.title")}
               subtitle={t("ai_settings.menu_subtitle", "Cấu hình mô hình Gemini & Gemma")}
@@ -355,9 +368,6 @@ export default function SettingsScreen() {
               isLight={isLight}
               text={text}
               subText={subText}
-            />
-            <View
-              className={`h-[1px] ${isLight ? "bg-black/5" : "bg-white/5"} mx-4`}
             />
             <View
               className={`h-[1px] ${isLight ? "bg-black/5" : "bg-white/5"} mx-4`}

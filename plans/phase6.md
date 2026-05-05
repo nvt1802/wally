@@ -49,7 +49,7 @@ Giai đoạn này tập trung vào việc hiện thực hóa các nỗ lực c�
   - Lvl 5: Bộ Icon màu sắc (icon_pack: color_pack_1)
   - Lvl 10: Giao diện **Gold Luxury** (theme: gold)
   - Lvl 15: Huy hiệu "Chuyên gia Tiết kiệm" (badge: saver_pro)
-  - Lvl 20: Tính năng **Dự báo Chi tiêu AI** (feature: ai_forecast)
+  - Lvl 20: Huy hiệu "Nhà Phân Tích" (badge: analyst_pro)
   - Lvl 30: Giao diện **Midnight Deep** (theme: midnight)
   - Lvl 50: Danh hiệu "Triệu phú Wally" (badge: wally_millionaire)
 

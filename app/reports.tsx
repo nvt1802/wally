@@ -54,8 +54,6 @@ export default function ReportsScreen() {
 
   const [currentDate, setCurrentDate] = useState(new Date());
   const [prevStats, setPrevStats] = useState({ income: 0, expense: 0 });
-  const { progress } = useAchievementStore();
-  const isAIUnlocked = (progress?.level || 1) >= 20;
   const [aiResult, setAiResult] = useState<AIForecastResult | null>(null);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
 
@@ -146,7 +144,7 @@ export default function ReportsScreen() {
 
   useEffect(() => {
     const getAIPrediction = async () => {
-      if (isAIUnlocked && transactions.length > 0 && !isAnalyzing) {
+      if (transactions.length > 0 && !isAnalyzing) {
         setIsAnalyzing(true);
         try {
           const result = await AIService.getSpendingForecast(
@@ -173,7 +171,6 @@ export default function ReportsScreen() {
       setAiResult(null);
     }
   }, [
-    isAIUnlocked,
     monthString,
     transactions,
     stats.income,
@@ -327,17 +324,13 @@ export default function ReportsScreen() {
                     <Text
                       className={`${textColor} text-xs font-black uppercase`}
                     >
-                      {isAIUnlocked
-                        ? "Wally AI Forecast"
-                        : t("reports.spending_forecast")}
+                      Wally AI Forecast
                     </Text>
-                    {isAIUnlocked && (
-                      <View className="bg-indigo-500 px-1.5 py-0.5 rounded-md">
-                        <Text className="text-[7px] text-white font-black">
-                          AI ACTIVE
-                        </Text>
-                      </View>
-                    )}
+                    <View className="bg-indigo-500 px-1.5 py-0.5 rounded-md">
+                      <Text className="text-[7px] text-white font-black">
+                        AI ACTIVE
+                      </Text>
+                    </View>
                   </View>
 
                   {isAnalyzing ? (

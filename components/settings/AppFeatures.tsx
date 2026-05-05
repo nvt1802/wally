@@ -134,12 +134,6 @@ export const AppFeatures: React.FC<AppFeaturesProps> = ({
       color: "#F59E0B",
     },
     {
-      icon: Brain,
-      title: t("about.features.ai_forecast_title"),
-      desc: t("about.features.ai_forecast_desc"),
-      color: "#8B5CF6",
-    },
-    {
       icon: Palette,
       title: t("about.features.premium_themes_title"),
       desc: t("about.features.premium_themes_desc"),
@@ -167,6 +161,12 @@ export const AppFeatures: React.FC<AppFeaturesProps> = ({
       icon: ShoppingBag,
       title: t("about.features.shopping_title"),
       desc: t("about.features.shopping_desc"),
+      color: "#6366F1",
+    },
+    {
+      icon: Brain,
+      title: t("about.features.ai_advisor_title"),
+      desc: t("about.features.ai_advisor_desc"),
       color: "#6366F1",
     },
     {

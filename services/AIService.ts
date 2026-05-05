@@ -206,4 +206,123 @@ export class AIService {
       return {};
     }
   }
+
+  /**
+   * Chat với trợ lý tài chính Wally AI
+   */
+  static async chatWithWally(
+    userInput: string,
+    context: any,
+    history: any[] = [],
+  ): Promise<string> {
+    const lang = context.language === "vi" ? "Tiếng Việt" : "English";
+
+    try {
+      const accountsList = context.accounts
+        .map(
+          (a: any) =>
+            `- ${a.name} (${a.type}): ${a.balance.toLocaleString("vi-VN")} VND`,
+        )
+        .join("\n");
+
+      const recentTransactions = context.transactions.slice(0, 20);
+
+      const incomeList = recentTransactions
+        .filter((t: any) => t.type === "income")
+        .map(
+          (t: any) =>
+            `- ${t.date}: ${t.category} | +${t.amount.toLocaleString("vi-VN")} VND | ${t.note || ""}`,
+        )
+        .join("\n");
+
+      const expenseList = recentTransactions
+        .filter((t: any) => t.type === "expense")
+        .map(
+          (t: any) =>
+            `- ${t.date}: ${t.category} | -${t.amount.toLocaleString("vi-VN")} VND | ${t.note || ""}`,
+        )
+        .join("\n");
+
+      const transferList = recentTransactions
+        .filter((t: any) => t.type === "transfer")
+        .map(
+          (t: any) =>
+            `- ${t.date}: Chuyển từ/đến ${t.category} | ${t.amount.toLocaleString("vi-VN")} VND | ${t.note || ""}`,
+        )
+        .join("\n");
+
+      const systemInstruction = `
+Bạn là Wally AI - chuyên gia tài chính cá nhân. Dưới đây là dữ liệu tài chính của người dùng đã được phân loại:
+
+DANH SÁCH TÀI KHOẢN:
+${accountsList}
+
+CÁC KHOẢN THU NHẬP (INCOME):
+${incomeList || "Không có giao dịch thu nhập gần đây."}
+
+CÁC KHOẢN CHI TIÊU (EXPENSE):
+${expenseList || "Không có giao dịch chi tiêu gần đây."}
+
+CÁC KHOẢN CHUYỂN TIỀN/TIẾT KIỆM (TRANSFER):
+${transferList || "Không có giao dịch chuyển tiền gần đây."}
+(Lưu ý: Nhóm TRANSFER này KHÔNG tính vào tổng Thu hay tổng Chi, đây chỉ là di chuyển tiền nội bộ giữa các tài khoản)
+
+NGÀY HIỆN TẠI: ${context.currentDate}
+
+QUY TẮC PHẢN HỒI:
+1. Khi tính "Tổng chi tiêu", CHỈ sử dụng danh sách CÁC KHOẢN CHI TIÊU (EXPENSE). Tuyệt đối không được cộng thêm các khoản ở danh sách khác.
+2. "Số dư tiết kiệm" lấy trực tiếp từ DANH SÁCH TÀI KHOẢN.
+3. Luôn định dạng tiền tệ là 1.234.567 VND.
+4. Trả lời súc tích, trung thực, không bịa đặt.
+5. Duy trì ngữ cảnh cuộc hội thoại phía dưới.
+
+NGÔN NGỮ: ${lang}.
+      `;
+
+      // Map history to Gemini format
+      const contents = history.map((msg) => ({
+        role: msg.sender === "user" ? "user" : "model",
+        parts: [{ text: msg.text }],
+      }));
+
+      // Add the current prompt with system context as the latest user message
+      // Or we can prepend the system instruction to the first user message
+      if (contents.length === 0) {
+        contents.push({
+          role: "user",
+          parts: [
+            { text: `${systemInstruction}\n\nCâu hỏi đầu tiên: ${userInput}` },
+          ],
+        });
+      } else {
+        // If there's history, we add the system instruction to the latest user input to keep it fresh
+        contents.push({
+          role: "user",
+          parts: [
+            { text: `${systemInstruction}\n\nCâu hỏi hiện tại: ${userInput}` },
+          ],
+        });
+      }
+
+      const response = await fetch(this.getGeminiUrl(), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ contents }),
+      });
+
+      const data = await response.json();
+
+      if (data.error) {
+        throw new Error(`Gemini Error: ${data.error.message}`);
+      }
+
+      return (
+        data.candidates?.[0]?.content?.parts?.[0]?.text ||
+        "Xin lỗi, tôi không thể trả lời lúc này."
+      );
+    } catch (error) {
+      console.error("AIService - Chat Error:", error);
+      return "Tôi đang gặp lỗi kết nối. Bạn vui lòng thử lại sau nhé!";
+    }
+  }
 }

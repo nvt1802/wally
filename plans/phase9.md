@@ -1,57 +1,52 @@
-# Phase 9: Tự động hóa Giao dịch qua Thông báo Ngân hàng (Bank Notification Automation)
+# Phase 9: Trợ lý Tài chính AI & Phân tích Chuyên sâu (AI Financial Advisor & Deep Insights)
 
-Giai đoạn này tập trung vào việc tăng cường trải nghiệm người dùng bằng cách tự động nhận diện các giao dịch tài chính từ thông báo của các ứng dụng ngân hàng và ví điện tử, giúp giảm thiểu việc nhập liệu thủ công.
+Giai đoạn này đưa Wally lên một tầm cao mới, không chỉ là công cụ nhập liệu mà trở thành một chuyên gia tư vấn tài chính thực thụ nhờ vào sức mạnh của Trí tuệ nhân tạo (Gemini/Gemma).
 
-## 📡 1. Cơ chế Lắng nghe Thông báo (Notification Listener Service)
+## 💬 1. Giao diện "Hỏi Wally" (AI Chatbot Interface)
 
-- **Mục tiêu:** Cho phép Wally "nghe" được các thông báo mới đến trên thiết bị Android.
+- **Mục tiêu:** Cho phép người dùng tương tác với dữ liệu tài chính của mình thông qua ngôn ngữ tự nhiên.
 - **Tính năng chi tiết:**
-  - **Dịch vụ nền:** Triển khai `NotificationListenerService` trên Android để thu thập nội dung thông báo.
-  - **Quản lý quyền:** Xây dựng giao diện hướng dẫn người dùng cấp quyền "Truy cập thông báo" (Notification Access) trong cài đặt hệ thống.
-  - **Trình lọc ứng dụng:** Chỉ xử lý thông báo từ danh sách các ứng dụng tài chính được hỗ trợ (Vietcombank, Techcombank, MB, MoMo, v.v.).
+  - **Truy vấn dữ liệu:** Người dùng có thể hỏi các câu như: "Tháng này mình tiêu bao nhiêu cho trà sữa?", "Tuần trước ví Tiền mặt còn bao nhiêu?", "Liệt kê các khoản chi trên 500k trong tháng này".
+  - **Tư vấn tài chính:** "Làm sao để tiết kiệm thêm 2 triệu mỗi tháng?", "Với thu nhập hiện tại, mình nên phân bổ ngân sách thế nào?".
+  - **Phân tích so sánh:** "Chi tiêu tháng này tăng hay giảm so với tháng trước?".
 - **Kỹ thuật triển khai:**
-  - Sử dụng hoặc viết native module hỗ trợ `NotificationListenerService`.
-  - Cấu hình Expo Config Plugin để thêm service vào `AndroidManifest.xml`.
+  - Xây dựng luồng RAG (Retrieval-Augmented Generation) đơn giản: Trích xuất dữ liệu tổng quát từ Store và gửi kèm vào Prompt cho AI.
+  - Tích hợp giao diện Chat trực quan trong một Tab mới hoặc truy cập từ Dashboard.
 
-## 🔍 2. Bộ máy Phân tích Dữ liệu (Parsing Engine)
+## 🔮 2. Phân tích Dự báo & Cảnh báo Sớm (Predictive Analytics)
 
-- **Mục tiêu:** Trích xuất thông tin hữu ích từ chuỗi văn bản thô của thông báo.
+- **Mục tiêu:** Giúp người dùng chủ động hơn với tình hình tài chính trong tương lai.
 - **Tính năng chi tiết:**
-  - **Nhận diện Ngân hàng:** Xác định thông báo thuộc ngân hàng nào dựa trên Package Name.
-  - **Trích xuất thông tin (Regex):**
-    - **Số tiền:** Nhận diện các định dạng số (100.000đ, +50,000 VND, -2.5M...).
-    - **Loại giao dịch:** Phân biệt biến động số dư tăng (+) hay giảm (-).
-    - **Tài khoản/Thẻ:** Trích xuất 4 số cuối của thẻ hoặc tên tài khoản.
-    - **Nội dung:** Lấy phần mô tả giao dịch (ví dụ: "Chuyen khoan", "Thanh toan hoa don").
+  - **Dự báo số dư cuối tháng:** AI dựa trên tốc độ chi tiêu hiện tại để dự đoán số tiền còn lại vào ngày cuối tháng.
+  - **Cảnh báo "Cháy túi":** Gửi thông báo nếu AI phát hiện người dùng đang chi tiêu vượt mức trung bình và có nguy cơ hết tiền trước kỳ lương.
+  - **Phát hiện bất thường (Anomaly Detection):** Cảnh báo khi có một khoản chi đột biến so với thói quen hàng ngày (Vd: "Hôm nay bạn chi tiêu gấp 3 lần bình thường, có chuyện gì vậy?").
 - **Kỹ thuật triển khai:**
-  - Xây dựng file cấu hình `bank_patterns.json` chứa các biểu thức chính quy (Regex) cho từng ngân hàng.
-  - Logic xử lý hậu kỳ để chuẩn hóa dữ liệu về định dạng của Wally.
+  - Chạy các task phân tích định kỳ hoặc khi có giao dịch mới bằng AI.
+  - Sử dụng `expo-notifications` để gửi các "Insight" chủ động.
 
-## ⚡ 3. Quy trình Phê duyệt Thông minh (Smart Approval Flow)
+## 📉 3. Chiến lược Tối ưu Ngân sách (Smart Budgeting Strategy)
 
-- **Mục tiêu:** Đảm bảo dữ liệu chính xác và nằm trong tầm kiểm soát của người dùng.
+- **Mục tiêu:** Tự động hóa việc lập kế hoạch tài chính.
 - **Tính năng chi tiết:**
-  - **Thông báo nhắc nhở:** Khi phát hiện giao dịch mới, hiển thị một thông báo nội bộ hoặc banner trong ứng dụng.
-  - **Giao diện Phê duyệt nhanh:** Một Bottom Sheet hiển thị thông tin đã trích xuất, cho phép người dùng:
-    - Xác nhận lưu giao dịch.
-    - Chỉnh sửa Hạng mục (Category) hoặc Ví (Wallet).
-    - Bỏ qua nếu là giao dịch không mong muốn.
-  - **Chống trùng lặp:** Kiểm tra thời gian và số tiền để tránh tạo lại các giao dịch đã nhập thủ công.
+  - **Đề xuất ngân sách tự động:** AI phân tích lịch sử 3 tháng để gợi ý hạn mức chi tiêu cho từng hạng mục (Ăn uống, Di chuyển, Shopping...).
+  - **Chiến lược trả nợ:** Kết hợp với dữ liệu từ Phase 8 để gợi ý thứ tự ưu tiên trả các khoản nợ dựa trên lãi suất hoặc số dư hiện có.
 - **Kỹ thuật triển khai:**
-  - Tích hợp với `useTransactionStore` để lưu trữ tạm thời các giao dịch chờ duyệt.
-  - Sử dụng `expo-notifications` để gửi thông báo nhắc duyệt.
+  - Nâng cấp `AIService` để xử lý các logic phân tích đa chiều.
+  - UI hiển thị các "Thẻ gợi ý" (Suggestion Cards) trên Dashboard.
 
-## 🛡️ 4. Bảo mật & Riêng tư (Privacy First)
+## 🛡️ 4. Bảo mật & Hiệu suất AI (AI Governance)
 
-- **Mục tiêu:** Đảm bảo thông tin tài chính nhạy cảm của người dùng được an toàn.
+- **Mục tiêu:** Đảm bảo tính riêng tư và tiết kiệm tài nguyên.
 - **Tính năng chi tiết:**
-  - **Xử lý Offline:** Toàn bộ quá trình phân tích (Parsing) diễn ra trực tiếp trên máy khách, không gửi nội dung thông báo thô lên server.
-  - **Lọc mã OTP:** Tuyệt đối không lưu trữ hoặc xử lý các thông báo chứa mã xác thực (OTP).
-  - **Danh sách loại trừ:** Cho phép người dùng chọn không theo dõi một số ứng dụng cụ thể.
+  - **Anonymized Data:** Chỉ gửi các con số và tên hạng mục cho AI, không gửi các ghi chú nhạy cảm hoặc thông tin định danh cá nhân (PII).
+  - **Local Processing (Gemma):** Ưu tiên sử dụng các model Gemma nhỏ trên thiết bị để xử lý các truy vấn đơn giản, giúp giảm chi phí API và tăng tính bảo mật.
+  - **Context Management:** Tối ưu hóa Token bằng cách tóm tắt (summarize) lịch sử giao dịch cũ trước khi gửi cho AI.
 
-## 📅 Kế hoạch chi tiết theo tuần
+## 📅 Kế hoạch triển khai (4 Tuần)
 
-- **Tuần 1:** Nghiên cứu và thiết lập `NotificationListenerService`, cấu hình quyền Android.
-- **Tuần 2:** Xây dựng Regex cho top 5 ngân hàng phổ biến (VCB, TCB, MB, TPB, MoMo).
-- **Tuần 3:** Hoàn thiện UI phê duyệt giao dịch và tích hợp vào luồng lưu trữ hiện tại.
-- **Tuần 4:** Kiểm thử thực tế với nhiều kịch bản thông báo và tối ưu hóa hiệu năng pin.
+- **Tuần 1:** Xây dựng UI Chat và logic truy vấn dữ liệu cơ bản từ Store cho AI.
+- **Tuần 2:** Triển khai tính năng dự báo số dư và phân tích xu hướng hàng tuần.
+- **Tuần 3:** Tích hợp hệ thống đề xuất ngân sách và cảnh báo bất thường.
+- **Tuần 4:** Tối ưu hóa Prompt, xử lý lỗi và kiểm thử hiệu năng với tập dữ liệu lớn.
+
+- Triển khai xong thì đưa thông tin những tính năng này vào trang thông tin ứng dụng và update lại folder documents.

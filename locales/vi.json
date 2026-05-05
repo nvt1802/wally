@@ -31,6 +31,7 @@
     "overview": "Tổng quan",
     "accounts": "Tài khoản",
     "add": "Ghi chép",
+    "ai_advisor": "Hỏi AI",
     "history": "Lịch sử",
     "more": "Khác"
   },
@@ -51,10 +52,10 @@
     "account": "Tài khoản",
     "weekly_spending": "Chi tiêu hàng tuần",
     "level_progress": "Tiến độ cấp độ",
-    "ai_insight_locked": "Dự báo tài chính AI",
-    "ai_unlock_hint": "Đạt Cấp 20 để mở khóa tính năng phân tích thông minh",
+    "ai_insight_locked": "Phân tích tài chính AI",
+    "ai_unlock_hint": "Trợ lý ảo Wally đã sẵn sàng hỗ trợ bạn",
     "ai_insight_ready": "AI đã sẵn sàng phân tích",
-    "ai_ready_hint": "Chạm để xem dự báo chi tiêu tháng tới của bạn"
+    "ai_ready_hint": "Chạm để trò chuyện với Trợ lý Wally AI"
   },
   "settings": {
     "title": "Cài đặt",
@@ -484,7 +485,9 @@
       "shopping_title": "Danh sách mua sắm",
       "shopping_desc": "Quản lý đồ cần mua, dự tính chi phí và tự động tạo giao dịch khi hoàn thành.",
       "debts_title": "Ghi nợ & Cho vay",
-      "debts_desc": "Theo dõi các khoản nợ, mượn và gửi tin nhắn nhắc nợ thông minh."
+      "debts_desc": "Theo dõi các khoản nợ, mượn và gửi tin nhắn nhắc nợ thông minh.",
+      "ai_advisor_title": "Trợ lý Wally AI",
+      "ai_advisor_desc": "Phân tích tài chính thông minh, ghi nhớ ngữ cảnh và hỗ trợ đa phiên chat."
     }
   },
   "goals": {
@@ -645,8 +648,8 @@
           "description": "Trải nghiệm giao diện vàng sang trọng dành cho người dùng tích cực."
         },
         "reward_lvl_20": {
-          "name": "Dự báo Chi tiêu AI",
-          "description": "Mở khóa tính năng dự báo chi tiêu thông minh dựa trên lịch sử."
+          "name": "Huy hiệu Nhà Phân Tích",
+          "description": "Chứng nhận khả năng quản lý tài chính chuyên nghiệp."
         },
         "reward_lvl_25": {
           "name": "Nhịp thở Năng lượng",

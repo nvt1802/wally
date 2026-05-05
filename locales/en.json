@@ -31,6 +31,7 @@
     "overview": "Overview",
     "accounts": "Accounts",
     "add": "Record",
+    "ai_advisor": "Ask AI",
     "history": "History",
     "more": "More"
   },
@@ -50,10 +51,10 @@
     "unclassified": "Unclassified",
     "account": "Account",
     "weekly_spending": "Weekly Spending",
-    "ai_insight_locked": "AI Financial Forecast",
-    "ai_unlock_hint": "Reach Level 20 to unlock smart analysis features",
+    "ai_insight_locked": "AI Financial Analysis",
+    "ai_unlock_hint": "Wally AI is ready to help you",
     "ai_insight_ready": "AI Insight Ready",
-    "ai_ready_hint": "Tap to see your spending forecast for next month"
+    "ai_ready_hint": "Tap to chat with Wally AI Assistant"
   },
   "settings": {
     "title": "Settings",
@@ -477,7 +478,9 @@
       "shopping_title": "Shopping Lists",
       "shopping_desc": "Manage items to buy, estimate costs, and auto-generate transactions.",
       "debts_title": "Debts & Loans",
-      "debts_desc": "Track debts, loans, and send smart reminders to contacts."
+      "debts_desc": "Track debts, loans, and send smart reminders to contacts.",
+      "ai_advisor_title": "Wally AI Advisor",
+      "ai_advisor_desc": "Smart financial analysis, context-aware memory, and multi-session chat support."
     }
   },
   "goals": {
@@ -599,8 +602,8 @@
           "description": "Experience the premium gold theme for active users."
         },
         "reward_lvl_20": {
-          "name": "AI Spending Forecast",
-          "description": "Unlock smart spending forecasts based on your history."
+          "name": "Analyst Badge",
+          "description": "Certification of professional financial management skills."
         },
         "reward_lvl_25": {
           "name": "Energy Pulse",
