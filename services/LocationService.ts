@@ -5,10 +5,6 @@ import * as TaskManager from "expo-task-manager";
 // const LOCATION_TASK_NAME = "background-location-task";
 const GEOFENCING_TASK_NAME = "background-geofencing-task";
 
-// Define some example shopping geofences (coordinates are placeholders)
-// In a real app, these could be fetched from Google Places API or defined by the user
-const DEFAULT_GEOFENCES: Location.LocationRegion[] = [];
-
 export const LocationService = {
   /**
    * Request necessary permissions for location and notifications
@@ -58,18 +54,32 @@ export const LocationService = {
   /**
    * Start monitoring geofences
    */
-  startGeofencing: async (
-    regions: Location.LocationRegion[] = DEFAULT_GEOFENCES,
-  ) => {
+  startGeofencing: async (regions?: Location.LocationRegion[]) => {
     try {
+      // If no regions provided, fetch from DB
+      let geofences = regions;
+      if (!geofences || geofences.length === 0) {
+        geofences = await LocationService.getCustomGeofences();
+      }
+
       const isRegistered =
         await TaskManager.isTaskRegisteredAsync(GEOFENCING_TASK_NAME);
+
+      // If still no regions, stop geofencing if it was running and return
+      if (!geofences || geofences.length === 0) {
+        if (isRegistered) {
+          await Location.stopGeofencingAsync(GEOFENCING_TASK_NAME);
+          console.log("Geofencing stopped because no regions are defined");
+        }
+        return;
+      }
+
       if (isRegistered) {
         await Location.stopGeofencingAsync(GEOFENCING_TASK_NAME);
       }
 
-      await Location.startGeofencingAsync(GEOFENCING_TASK_NAME, regions);
-      console.log("Geofencing started for", regions.length, "regions");
+      await Location.startGeofencingAsync(GEOFENCING_TASK_NAME, geofences);
+      console.log("Geofencing started for", geofences.length, "regions");
     } catch (error) {
       console.error("Failed to start geofencing:", error);
     }
@@ -160,7 +170,7 @@ export const LocationService = {
       const user = auth.currentUser;
 
       const results = await db.getAllAsync<any>(
-        "SELECT * FROM geofences WHERE owner_id = ? OR owner_id IS NULL",
+        "SELECT * FROM geofences WHERE (owner_id = ? OR owner_id IS NULL) AND (is_deleted = 0 OR is_deleted IS NULL)",
         [user?.uid || null],
       );
 
@@ -185,11 +195,35 @@ export const LocationService = {
     try {
       const { getDb } = await import("@/db/client");
       const db = await getDb();
-      await db.runAsync("DELETE FROM geofences WHERE id = ?", [id]);
+      const now = new Date().toISOString();
+      await db.runAsync(
+        "UPDATE geofences SET is_deleted = 1, updated_at = ?, synced_at = NULL WHERE id = ?",
+        [now, id],
+      );
       return true;
     } catch (error) {
       console.error("Failed to remove geofence:", error);
       return false;
+    }
+  },
+
+  /**
+   * Get all geofences with full details for management UI
+   */
+  getGeofencesList: async () => {
+    try {
+      const { getDb } = await import("@/db/client");
+      const { auth } = await import("@/lib/firebase");
+      const db = await getDb();
+      const user = auth.currentUser;
+
+      return await db.getAllAsync<any>(
+        "SELECT * FROM geofences WHERE (owner_id = ? OR owner_id IS NULL) AND (is_deleted = 0 OR is_deleted IS NULL) ORDER BY created_at DESC",
+        [user?.uid || null],
+      );
+    } catch (error) {
+      console.error("Failed to get geofences list:", error);
+      return [];
     }
   },
 };

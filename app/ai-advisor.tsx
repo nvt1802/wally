@@ -290,30 +290,87 @@ export default function AIAdvisorScreen() {
     body: {
       color: textColor === "text-slate-900" ? "#0F172A" : "#FFFFFF",
       fontSize: 14,
-      lineHeight: 20,
+      lineHeight: 22,
     },
     strong: {
       fontWeight: "bold" as const,
     },
     bullet_list: {
-      marginVertical: 5,
+      marginVertical: 8,
+    },
+    ordered_list: {
+      marginVertical: 8,
     },
     list_item: {
-      marginVertical: 2,
+      marginVertical: 4,
     },
     heading1: {
-      fontSize: 18,
+      fontSize: 20,
       fontWeight: "900" as const,
-      marginVertical: 5,
+      marginVertical: 10,
+      color: primary,
     },
     heading2: {
+      fontSize: 18,
+      fontWeight: "bold" as const,
+      marginVertical: 8,
+      color: primary,
+    },
+    heading3: {
       fontSize: 16,
       fontWeight: "bold" as const,
-      marginVertical: 5,
+      marginVertical: 6,
     },
     paragraph: {
       marginTop: 0,
-      marginBottom: 0,
+      marginBottom: 8,
+      flexWrap: "wrap" as const,
+    },
+    code_inline: {
+      backgroundColor: isLight ? "rgba(0,0,0,0.05)" : "rgba(255,255,255,0.1)",
+      paddingHorizontal: 4,
+      borderRadius: 4,
+      fontFamily: Platform.OS === "ios" ? "Courier" : "monospace",
+    },
+    code_block: {
+      backgroundColor: isLight ? "rgba(0,0,0,0.05)" : "rgba(255,255,255,0.1)",
+      padding: 12,
+      borderRadius: 12,
+      marginVertical: 8,
+      fontFamily: Platform.OS === "ios" ? "Courier" : "monospace",
+      fontSize: 12,
+    },
+    table: {
+      borderWidth: 1,
+      borderColor: isLight ? "rgba(0,0,0,0.1)" : "rgba(255,255,255,0.2)",
+      borderRadius: 8,
+      marginVertical: 8,
+    },
+    tr: {
+      borderBottomWidth: 1,
+      borderColor: isLight ? "rgba(0,0,0,0.1)" : "rgba(255,255,255,0.2)",
+      flexDirection: "row" as const,
+    },
+    th: {
+      padding: 8,
+      backgroundColor: isLight ? "rgba(0,0,0,0.03)" : "rgba(255,255,255,0.05)",
+      fontWeight: "bold" as const,
+    },
+    td: {
+      padding: 8,
+    },
+    blockquote: {
+      backgroundColor: isLight ? "rgba(0,0,0,0.02)" : "rgba(255,255,255,0.05)",
+      borderLeftWidth: 4,
+      borderLeftColor: primary,
+      paddingHorizontal: 12,
+      paddingVertical: 8,
+      marginVertical: 8,
+      borderRadius: 4,
+    },
+    link: {
+      color: primary,
+      textDecorationLine: "underline" as const,
     },
   };
 

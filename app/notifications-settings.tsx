@@ -173,6 +173,23 @@ export default function NotificationsSettingsScreen() {
                 />
               }
             />
+            {locationReminderEnabled && (
+              <>
+                <View
+                  className={`h-[1px] ${isLight ? "bg-black/5" : "bg-white/5"} mx-4`}
+                />
+                <SettingsListItem
+                  icon={Bell}
+                  title={t("settings.manage_locations", "Quản lý vị trí đã lưu")}
+                  subtitle={t("settings.manage_locations_desc", "Chỉnh sửa hoặc xóa các địa điểm đã lưu")}
+                  color="#3B82F6"
+                  onPress={() => router.push("/geofence-settings" as any)}
+                  isLight={isLight}
+                  text={text}
+                  subText={subText}
+                />
+              </>
+            )}
           </GlassCard>
           <Text className={`${subTextColor} text-[10px] italic px-4 leading-4`}>
             {t(

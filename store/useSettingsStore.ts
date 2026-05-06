@@ -1,7 +1,14 @@
 import { getDb } from "@/db/client";
 import { auth } from "@/lib/firebase";
 import i18n from "@/lib/i18n";
+import { AIService } from "@/services/AIService";
 import { create } from "zustand";
+
+interface AIModelInfo {
+  name: string;
+  displayName: string;
+  description: string;
+}
 
 interface SettingsState {
   goldPrice: number;
@@ -13,9 +20,15 @@ interface SettingsState {
   hideBalance: boolean;
   language: string;
   aiModel: string;
+  aiModelChat: string;
+  aiModelVoice: string;
+  aiModelForecast: string;
+  aiModelOCR: string;
+  availableModels: AIModelInfo[];
   dailySpendingLimit: number;
   isLoading: boolean;
   fetchSettings: () => Promise<void>;
+  fetchAvailableModels: () => Promise<void>;
   reset: () => void;
   updateGoldPrice: (price: number) => Promise<void>;
   updateExchangeRate: (key: string, price: number) => Promise<void>;
@@ -24,7 +37,10 @@ interface SettingsState {
   updateNotificationEnabled: (enabled: boolean) => Promise<void>;
   updateNotificationTime: (time: string) => Promise<void>;
   updateLocationReminderEnabled: (enabled: boolean) => Promise<void>;
-  updateAIModel: (model: string) => Promise<void>;
+  updateAIModel: (
+    model: string,
+    feature?: "chat" | "voice" | "forecast" | "ocr",
+  ) => Promise<void>;
   toggleHideBalance: () => Promise<void>;
   updateDailySpendingLimit: (limit: number) => Promise<void>;
 }
@@ -44,14 +60,36 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
   hideBalance: false,
   language: "vi",
   aiModel: "gemini-1.5-flash",
+  aiModelChat: "gemini-1.5-flash",
+  aiModelVoice: "gemini-1.5-flash",
+  aiModelForecast: "gemini-1.5-flash",
+  aiModelOCR: "gemini-1.5-flash",
+  availableModels: [],
   dailySpendingLimit: 0,
   isLoading: false,
+
+  fetchAvailableModels: async () => {
+    try {
+      const models = await AIService.listModels();
+      const mappedModels: AIModelInfo[] = models.map((m: any) => ({
+        name: m.name.replace("models/", ""),
+        displayName: m.displayName,
+        description: m.description,
+      }));
+      set({ availableModels: mappedModels });
+    } catch (error) {
+      console.error("Fetch available models error:", error);
+    }
+  },
 
   fetchSettings: async () => {
     const uid = auth.currentUser?.uid || "local_user";
     set({ isLoading: true });
     try {
       const db = await getDb();
+
+      // Fetch available models too
+      get().fetchAvailableModels();
 
       // Fetch all settings for the current user or local user, prioritizing specific owner_id
       const allSettings = await db.getAllAsync<{ key: string; value: string }>(
@@ -84,7 +122,23 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
           settingsMap["locationReminderEnabled"] === "true",
         hideBalance: settingsMap["hideBalance"] === "true",
         language: settingsMap["language"] || "vi",
-        aiModel: settingsMap["aiModel"] || "gemma-3-4b-it",
+        aiModel: settingsMap["aiModel"] || "gemini-1.5-flash",
+        aiModelChat:
+          settingsMap["aiModelChat"] ||
+          settingsMap["aiModel"] ||
+          "gemini-1.5-flash",
+        aiModelVoice:
+          settingsMap["aiModelVoice"] ||
+          settingsMap["aiModel"] ||
+          "gemini-1.5-flash",
+        aiModelForecast:
+          settingsMap["aiModelForecast"] ||
+          settingsMap["aiModel"] ||
+          "gemini-1.5-flash",
+        aiModelOCR:
+          settingsMap["aiModelOCR"] ||
+          settingsMap["aiModel"] ||
+          "gemini-1.5-flash",
         dailySpendingLimit: parseFloat(settingsMap["dailySpendingLimit"]) || 0,
       });
 
@@ -113,19 +167,23 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
       hideBalance: false,
       language: "vi",
       aiModel: "gemini-1.5-flash",
+      aiModelChat: "gemini-1.5-flash",
+      aiModelVoice: "gemini-1.5-flash",
+      aiModelForecast: "gemini-1.5-flash",
+      aiModelOCR: "gemini-1.5-flash",
+      availableModels: [],
       dailySpendingLimit: 0,
       isLoading: false,
     }),
 
   updateGoldPrice: async (price: number) => {
-    const uid = auth.currentUser?.uid;
-    if (!uid) return;
+    const uid = auth.currentUser?.uid || "local_user";
 
     try {
       const db = await getDb();
       await db.runAsync(
         "INSERT OR REPLACE INTO settings (key, value, owner_id, updated_at) VALUES (?, ?, ?, ?)",
-        ["goldPrice", price.toString(), uid || "local_user", new Date().toISOString()],
+        ["goldPrice", price.toString(), uid, new Date().toISOString()],
       );
       set((state) => ({
         goldPrice: price,
@@ -138,15 +196,14 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
   },
 
   updateExchangeRate: async (key: string, price: number) => {
-    const uid = auth.currentUser?.uid;
-    if (!uid) return;
+    const uid = auth.currentUser?.uid || "local_user";
 
     const dbKey = key === "gold" ? "goldPrice" : `${key}Price`;
     try {
       const db = await getDb();
       await db.runAsync(
         "INSERT OR REPLACE INTO settings (key, value, owner_id, updated_at) VALUES (?, ?, ?, ?)",
-        [dbKey, price.toString(), uid || "local_user", new Date().toISOString()],
+        [dbKey, price.toString(), uid, new Date().toISOString()],
       );
       set((state) => {
         const newRates = { ...state.exchangeRates, [key]: price };
@@ -162,14 +219,13 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
   },
 
   updateTheme: async (theme: string) => {
-    const uid = auth.currentUser?.uid;
-    if (!uid) return;
+    const uid = auth.currentUser?.uid || "local_user";
 
     try {
       const db = await getDb();
       await db.runAsync(
         "INSERT OR REPLACE INTO settings (key, value, owner_id, updated_at) VALUES (?, ?, ?, ?)",
-        ["appTheme", theme, uid || "local_user", new Date().toISOString()],
+        ["appTheme", theme, uid, new Date().toISOString()],
       );
       set({ appTheme: theme });
     } catch (error) {
@@ -178,14 +234,13 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
     }
   },
   updateLanguage: async (lang: string) => {
-    const uid = auth.currentUser?.uid;
-    if (!uid) return;
+    const uid = auth.currentUser?.uid || "local_user";
 
     try {
       const db = await getDb();
       await db.runAsync(
         "INSERT OR REPLACE INTO settings (key, value, owner_id, updated_at) VALUES (?, ?, ?, ?)",
-        ["language", lang, uid || "local_user", new Date().toISOString()],
+        ["language", lang, uid, new Date().toISOString()],
       );
       set({ language: lang });
       i18n.changeLanguage(lang);
@@ -196,14 +251,18 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
   },
 
   updateNotificationEnabled: async (enabled: boolean) => {
-    const uid = auth.currentUser?.uid;
-    if (!uid) return;
+    const uid = auth.currentUser?.uid || "local_user";
 
     try {
       const db = await getDb();
       await db.runAsync(
         "INSERT OR REPLACE INTO settings (key, value, owner_id, updated_at) VALUES (?, ?, ?, ?)",
-        ["notificationEnabled", enabled.toString(), uid || "local_user", new Date().toISOString()],
+        [
+          "notificationEnabled",
+          enabled.toString(),
+          uid,
+          new Date().toISOString(),
+        ],
       );
       set({ notificationEnabled: enabled });
     } catch (error) {
@@ -213,14 +272,13 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
   },
 
   updateNotificationTime: async (time: string) => {
-    const uid = auth.currentUser?.uid;
-    if (!uid) return;
+    const uid = auth.currentUser?.uid || "local_user";
 
     try {
       const db = await getDb();
       await db.runAsync(
         "INSERT OR REPLACE INTO settings (key, value, owner_id, updated_at) VALUES (?, ?, ?, ?)",
-        ["notificationTime", time, uid || "local_user", new Date().toISOString()],
+        ["notificationTime", time, uid, new Date().toISOString()],
       );
       set({ notificationTime: time });
     } catch (error) {
@@ -230,14 +288,18 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
   },
 
   updateLocationReminderEnabled: async (enabled: boolean) => {
-    const uid = auth.currentUser?.uid;
-    if (!uid) return;
+    const uid = auth.currentUser?.uid || "local_user";
 
     try {
       const db = await getDb();
       await db.runAsync(
         "INSERT OR REPLACE INTO settings (key, value, owner_id, updated_at) VALUES (?, ?, ?, ?)",
-        ["locationReminderEnabled", enabled.toString(), uid || "local_user", new Date().toISOString()],
+        [
+          "locationReminderEnabled",
+          enabled.toString(),
+          uid,
+          new Date().toISOString(),
+        ],
       );
       set({ locationReminderEnabled: enabled });
     } catch (error) {
@@ -247,15 +309,14 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
   },
 
   toggleHideBalance: async () => {
-    const uid = auth.currentUser?.uid;
-    if (!uid) return;
+    const uid = auth.currentUser?.uid || "local_user";
 
     const newValue = !get().hideBalance;
     try {
       const db = await getDb();
       await db.runAsync(
         "INSERT OR REPLACE INTO settings (key, value, owner_id, updated_at) VALUES (?, ?, ?, ?)",
-        ["hideBalance", newValue.toString(), uid || "local_user", new Date().toISOString()],
+        ["hideBalance", newValue.toString(), uid, new Date().toISOString()],
       );
       set({ hideBalance: newValue });
     } catch (error) {
@@ -264,31 +325,36 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
     }
   },
 
-  updateAIModel: async (model: string) => {
-    const uid = auth.currentUser?.uid;
-    if (!uid) return;
+  updateAIModel: async (
+    model: string,
+    feature?: "chat" | "voice" | "forecast" | "ocr",
+  ) => {
+    const uid = auth.currentUser?.uid || "local_user";
+
+    const key = feature
+      ? `aiModel${feature.charAt(0).toUpperCase() + feature.slice(1)}`
+      : "aiModel";
 
     try {
       const db = await getDb();
       await db.runAsync(
         "INSERT OR REPLACE INTO settings (key, value, owner_id, updated_at) VALUES (?, ?, ?, ?)",
-        ["aiModel", model, uid || "local_user", new Date().toISOString()],
+        [key, model, uid, new Date().toISOString()],
       );
-      set({ aiModel: model });
+      set({ [key]: model } as any);
     } catch (error) {
-      console.error("Update AI model error:", error);
+      console.error(`Update AI model (${key}) error:`, error);
       throw error;
     }
   },
   updateDailySpendingLimit: async (limit: number) => {
-    const uid = auth.currentUser?.uid;
-    if (!uid) return;
+    const uid = auth.currentUser?.uid || "local_user";
 
     try {
       const db = await getDb();
       await db.runAsync(
         "INSERT OR REPLACE INTO settings (key, value, owner_id, updated_at) VALUES (?, ?, ?, ?)",
-        ["dailySpendingLimit", limit.toString(), uid || "local_user", new Date().toISOString()],
+        ["dailySpendingLimit", limit.toString(), uid, new Date().toISOString()],
       );
       set({ dailySpendingLimit: limit });
     } catch (error) {

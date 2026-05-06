@@ -6,7 +6,8 @@ import {
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import * as React from "react";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
+import { AppState } from "react-native";
 import "react-native-reanimated";
 import "../global.css";
 import "./../lib/i18n";
@@ -20,6 +21,7 @@ import { seedData } from "@/db/seeds";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import { auth } from "@/lib/firebase";
 import { AchievementService } from "@/services/AchievementService";
+import { LocationService } from "@/services/LocationService";
 import { RecurringService } from "@/services/RecurringService";
 import { SyncService } from "@/services/SyncService";
 import { useAccountStore } from "@/store/useAccountStore";
@@ -32,7 +34,6 @@ import { useSettingsStore } from "@/store/useSettingsStore";
 import { useTransactionStore } from "@/store/useTransactionStore";
 import { useWalletStore } from "@/store/useWalletStore";
 import { updateWidgets } from "@/utils/widget-sync";
-import { LocationService } from "@/services/LocationService";
 import Constants, { ExecutionEnvironment } from "expo-constants";
 import {
   GoogleAuthProvider,
@@ -65,7 +66,50 @@ export default function RootLayout() {
     isBiometricEnabled,
     isBiometricSupported,
     setUnlocked,
+    lastBackgroundTime,
+    updateBackgroundTime,
+    lockApp,
+    AUTH_TIMEOUT,
   } = useSecurityStore();
+
+  const appState = useRef(AppState.currentState);
+
+  useEffect(() => {
+    const subscription = AppState.addEventListener("change", (nextAppState) => {
+      if (
+        appState.current.match(/inactive|background/) &&
+        nextAppState === "active"
+      ) {
+        // App has come to the foreground
+        if (isPinEnabled && lastBackgroundTime) {
+          const currentTime = Date.now();
+          const timeElapsed = currentTime - lastBackgroundTime;
+
+          if (timeElapsed > AUTH_TIMEOUT) {
+            console.log("Auto-locking app due to timeout");
+            lockApp();
+          }
+        }
+      }
+
+      if (nextAppState === "background" || nextAppState === "inactive") {
+        // App is going to background
+        updateBackgroundTime(Date.now());
+      }
+
+      appState.current = nextAppState;
+    });
+
+    return () => {
+      subscription.remove();
+    };
+  }, [
+    isPinEnabled,
+    lastBackgroundTime,
+    lockApp,
+    updateBackgroundTime,
+    AUTH_TIMEOUT,
+  ]);
 
   const [authMode, setAuthMode] = React.useState<"biometric" | "pin">(
     "biometric",
@@ -171,8 +215,7 @@ export default function RootLayout() {
       };
       initLocation();
     }
-  }, [isReady, locationReminderEnabled]);
-
+  }, [isReady, locationReminderEnabled, user]);
 
   useEffect(() => {
     const setup = async () => {

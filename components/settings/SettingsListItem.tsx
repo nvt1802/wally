@@ -49,7 +49,7 @@ export const SettingsListItem: React.FC<SettingsListItemProps> = ({
             <Icon size={20} color={color} />
           )}
         </View>
-        <View>
+        <View className="flex-1">
           <Text
             className="text-sm font-bold"
             style={{ color: titleColor || text }}

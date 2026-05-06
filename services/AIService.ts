@@ -10,10 +10,78 @@ export interface AIForecastResult {
 }
 
 export class AIService {
-  private static getGeminiUrl() {
+  private static getGeminiUrl(feature?: "chat" | "voice" | "forecast" | "ocr") {
     const apiKey = process.env.EXPO_PUBLIC_GEMINI_API_KEY;
-    const model = useSettingsStore.getState().aiModel;
+    const store = useSettingsStore.getState();
+
+    let model = store.aiModel;
+    if (feature === "chat") model = store.aiModelChat;
+    else if (feature === "voice") model = store.aiModelVoice;
+    else if (feature === "forecast") model = store.aiModelForecast;
+    else if (feature === "ocr") model = store.aiModelOCR;
+
     return `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
+  }
+
+  static async listModels(): Promise<any[]> {
+    try {
+      const apiKey = process.env.EXPO_PUBLIC_GEMINI_API_KEY;
+      const response = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models?key=${apiKey}`,
+      );
+      const data = await response.json();
+
+      if (data.error) {
+        throw new Error(`Gemini Error: ${data.error.message}`);
+      }
+
+      // Filter models that support generateContent
+      return (data.models || []).filter((m: any) =>
+        m.supportedGenerationMethods?.includes("generateContent"),
+      );
+    } catch (error) {
+      console.error("AIService - List Models Error:", error);
+      return [];
+    }
+  }
+
+  public static async handleModelError(
+    error: any,
+    feature?: "chat" | "voice" | "forecast" | "ocr",
+  ) {
+    console.error(
+      `AIService - Model Error (${feature || "global"}) detected, attempting fallback:`,
+      error,
+    );
+    const store = useSettingsStore.getState();
+    const {
+      aiModel,
+      aiModelChat,
+      aiModelVoice,
+      aiModelForecast,
+      aiModelOCR,
+      availableModels,
+      updateAIModel,
+    } = store;
+
+    let currentModel = aiModel;
+    if (feature === "chat") currentModel = aiModelChat;
+    else if (feature === "voice") currentModel = aiModelVoice;
+    else if (feature === "forecast") currentModel = aiModelForecast;
+    else if (feature === "ocr") currentModel = aiModelOCR;
+
+    if (availableModels.length > 1) {
+      const currentIndex = availableModels.findIndex(
+        (m) => m.name === currentModel,
+      );
+      const nextIndex = (currentIndex + 1) % availableModels.length;
+      const nextModel = availableModels[nextIndex].name;
+
+      console.log(
+        `AIService - Switching ${feature || "global"} from ${currentModel} to ${nextModel}`,
+      );
+      await updateAIModel(nextModel, feature);
+    }
   }
 
   static async getSpendingForecast(
@@ -26,11 +94,10 @@ export class AIService {
       const user = auth.currentUser;
       if (!user) throw new Error("User not logged in");
 
-      // Prepare a summarized list of transactions to save tokens and focus AI
       const summary = transactions.map((t) => ({
         amount: t.amount,
         type: t.type,
-        category: t.categoryId, // Ideally we'd resolve category name here, but ID works if we provide context
+        category: t.categoryId,
         date: t.date,
         note: t.note,
       }));
@@ -57,7 +124,7 @@ export class AIService {
         Chỉ trả về JSON, không kèm giải thích.
       `;
 
-      const model = useSettingsStore.getState().aiModel;
+      const model = useSettingsStore.getState().aiModelForecast;
       const isGemma = model.includes("gemma");
 
       const generationConfig: any = {};
@@ -65,7 +132,7 @@ export class AIService {
         generationConfig.response_mime_type = "application/json";
       }
 
-      const response = await fetch(this.getGeminiUrl(), {
+      const response = await fetch(this.getGeminiUrl("forecast"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -77,6 +144,7 @@ export class AIService {
       const data = await response.json();
 
       if (data.error) {
+        await this.handleModelError(data.error, "forecast");
         throw new Error(`Gemini Error: ${data.error.message}`);
       }
 
@@ -92,7 +160,6 @@ export class AIService {
       };
     } catch (error) {
       console.error("AI Forecast Error:", error);
-      // Fallback to simple calculation if AI fails
       const today = new Date();
       const daysInMonth = new Date(
         today.getFullYear(),
@@ -115,21 +182,19 @@ export class AIService {
     }
   }
 
-  /**
-   * Phân tích văn bản từ giọng nói để trích xuất thông tin giao dịch
-   */
-  /**
-   * Trích xuất và làm sạch JSON từ phản hồi của AI (xử lý cả trường hợp có ```json)
-   */
-  private static cleanJSON(text: string): any {
+  public static cleanJSON(text: string): any {
     try {
-      // Tìm vị trí bắt đầu và kết thúc của JSON
       let cleaned = text.trim();
       if (cleaned.includes("```")) {
         const matches = cleaned.match(/```(?:json)?\n?([\s\S]*?)\n?```/);
         if (matches && matches[1]) {
           cleaned = matches[1].trim();
         }
+      }
+      const firstBrace = cleaned.indexOf("{");
+      const lastBrace = cleaned.lastIndexOf("}");
+      if (firstBrace !== -1 && lastBrace !== -1 && lastBrace > firstBrace) {
+        cleaned = cleaned.substring(firstBrace, lastBrace + 1);
       }
       return JSON.parse(cleaned);
     } catch (e) {
@@ -139,11 +204,8 @@ export class AIService {
   }
 
   static async parseVoiceTransaction(text: string): Promise<any> {
-    const model = useSettingsStore.getState().aiModel;
+    const model = useSettingsStore.getState().aiModelVoice;
     const isGemma = model.includes("gemma");
-
-    console.log("AIService - Starting parseVoiceTransaction");
-    console.log("AIService - Selected Model:", model);
 
     try {
       const categories = [
@@ -161,26 +223,20 @@ export class AIService {
 
       const prompt = `
         Phân tích câu nói sau để trích xuất thông tin giao dịch tài chính: "${text}"
-        
         Trả về JSON với các trường:
         - amount: number (số tiền)
         - type: "expense" hoặc "income"
         - categoryName: tên hạng mục phù hợp nhất từ danh sách: ${categories.join(", ")}
         - note: chuỗi (mô tả ngắn gọn nội dung)
-        
-        Ví dụ: "Ăn trưa 50 nghìn ví tiền mặt" -> {"amount": 50000, "type": "expense", "categoryName": "Ăn uống", "note": "Ăn trưa"}
-        
         Chỉ trả về JSON, không kèm giải thích. ${isGemma ? "Đảm bảo định dạng JSON hợp lệ." : ""}
       `;
 
       const generationConfig: any = {};
-      // Chỉ bật JSON mode cho các model không phải Gemma
       if (!isGemma) {
         generationConfig.response_mime_type = "application/json";
       }
 
-      console.log("AIService - Requesting Gemini API...");
-      const response = await fetch(this.getGeminiUrl(), {
+      const response = await fetch(this.getGeminiUrl("voice"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -192,14 +248,12 @@ export class AIService {
       const data = await response.json();
 
       if (data.error) {
-        console.error("AIService - Gemini Error:", data.error.message);
+        await this.handleModelError(data.error, "voice");
         return {};
       }
 
       const textResponse =
         data.candidates?.[0]?.content?.parts?.[0]?.text || "{}";
-      console.log("AIService - Raw AI Text:", textResponse);
-
       return this.cleanJSON(textResponse);
     } catch (error) {
       console.error("AIService - Voice Parse Error:", error);
@@ -207,9 +261,6 @@ export class AIService {
     }
   }
 
-  /**
-   * Chat với trợ lý tài chính Wally AI
-   */
   static async chatWithWally(
     userInput: string,
     context: any,
@@ -226,7 +277,6 @@ export class AIService {
         .join("\n");
 
       const recentTransactions = context.transactions.slice(0, 20);
-
       const incomeList = recentTransactions
         .filter((t: any) => t.type === "income")
         .map(
@@ -234,7 +284,6 @@ export class AIService {
             `- ${t.date}: ${t.category} | +${t.amount.toLocaleString("vi-VN")} VND | ${t.note || ""}`,
         )
         .join("\n");
-
       const expenseList = recentTransactions
         .filter((t: any) => t.type === "expense")
         .map(
@@ -242,7 +291,6 @@ export class AIService {
             `- ${t.date}: ${t.category} | -${t.amount.toLocaleString("vi-VN")} VND | ${t.note || ""}`,
         )
         .join("\n");
-
       const transferList = recentTransactions
         .filter((t: any) => t.type === "transfer")
         .map(
@@ -252,77 +300,98 @@ export class AIService {
         .join("\n");
 
       const systemInstruction = `
-Bạn là Wally AI - chuyên gia tài chính cá nhân. Dưới đây là dữ liệu tài chính của người dùng đã được phân loại:
+Bạn là Wally AI - chuyên gia tài chính cá nhân. Nhiệm vụ của bạn là trò chuyện và tư vấn cho người dùng dựa trên dữ liệu dưới đây.
 
 DANH SÁCH TÀI KHOẢN:
 ${accountsList}
 
-CÁC KHOẢN THU NHẬP (INCOME):
-${incomeList || "Không có giao dịch thu nhập gần đây."}
+CÁC KHOẢN THU NHẬP:
+${incomeList || "Không có giao dịch thu nhập."}
 
-CÁC KHOẢN CHI TIÊU (EXPENSE):
-${expenseList || "Không có giao dịch chi tiêu gần đây."}
+CÁC KHOẢN CHI TIÊU:
+${expenseList || "Không có giao dịch chi tiêu."}
 
-CÁC KHOẢN CHUYỂN TIỀN/TIẾT KIỆM (TRANSFER):
-${transferList || "Không có giao dịch chuyển tiền gần đây."}
-(Lưu ý: Nhóm TRANSFER này KHÔNG tính vào tổng Thu hay tổng Chi, đây chỉ là di chuyển tiền nội bộ giữa các tài khoản)
+CÁC KHOẢN CHUYỂN TIỀN:
+${transferList || "Không có giao dịch chuyển tiền."}
 
 NGÀY HIỆN TẠI: ${context.currentDate}
 
-QUY TẮC PHẢN HỒI:
-1. Khi tính "Tổng chi tiêu", CHỈ sử dụng danh sách CÁC KHOẢN CHI TIÊU (EXPENSE). Tuyệt đối không được cộng thêm các khoản ở danh sách khác.
-2. "Số dư tiết kiệm" lấy trực tiếp từ DANH SÁCH TÀI KHOẢN.
-3. Luôn định dạng tiền tệ là 1.234.567 VND.
-4. Trả lời súc tích, trung thực, không bịa đặt.
-5. Duy trì ngữ cảnh cuộc hội thoại phía dưới.
-
-NGÔN NGỮ: ${lang}.
+QUY TẮC PHẢN HỒI QUAN TRỌNG:
+1. TUYỆT ĐỐI KHÔNG trả về định dạng JSON hoặc code thô.
+2. Luôn trả lời bằng văn bản tự nhiên, thân thiện bằng ${lang}.
+3. Sử dụng Markdown để định dạng: 
+   - Dùng **in đậm** cho số tiền và hạng mục quan trọng.
+   - Dùng bảng (table) hoặc danh sách (bullet points) để liệt kê số liệu chi tiết.
+   - Phân đoạn rõ ràng để dễ đọc.
+4. Khi phân tích chi tiêu, hãy đưa ra nhận xét thông minh thay vì chỉ liệt kê lại số liệu.
       `;
 
-      // Map history to Gemini format
       const contents = history.map((msg) => ({
         role: msg.sender === "user" ? "user" : "model",
         parts: [{ text: msg.text }],
       }));
 
-      // Add the current prompt with system context as the latest user message
-      // Or we can prepend the system instruction to the first user message
-      if (contents.length === 0) {
-        contents.push({
-          role: "user",
-          parts: [
-            { text: `${systemInstruction}\n\nCâu hỏi đầu tiên: ${userInput}` },
-          ],
-        });
-      } else {
-        // If there's history, we add the system instruction to the latest user input to keep it fresh
-        contents.push({
-          role: "user",
-          parts: [
-            { text: `${systemInstruction}\n\nCâu hỏi hiện tại: ${userInput}` },
-          ],
-        });
-      }
+      contents.push({
+        role: "user",
+        parts: [{ text: `${systemInstruction}\n\nCâu hỏi: ${userInput}` }],
+      });
 
-      const response = await fetch(this.getGeminiUrl(), {
+      const generationConfig: any = {};
+      // Chat should NOT use JSON mode as it needs to return conversational Markdown
+
+      const response = await fetch(this.getGeminiUrl("chat"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ contents }),
+        body: JSON.stringify({
+          contents,
+          generationConfig,
+        }),
       });
 
       const data = await response.json();
 
       if (data.error) {
+        await this.handleModelError(data.error, "chat");
         throw new Error(`Gemini Error: ${data.error.message}`);
       }
 
-      return (
-        data.candidates?.[0]?.content?.parts?.[0]?.text ||
-        "Xin lỗi, tôi không thể trả lời lúc này."
-      );
+      let aiText = data.candidates?.[0]?.content?.parts?.[0]?.text || "";
+
+      // Safeguard: Nếu AI vẫn cố tình trả về JSON, ta sẽ trích xuất phần 'summary' hoặc format lại
+      if (aiText.trim().startsWith("{") && aiText.trim().endsWith("}")) {
+        try {
+          const parsed = JSON.parse(aiText);
+          if (parsed.summary) {
+            aiText = parsed.summary;
+            if (
+              parsed.recommendations &&
+              Array.isArray(parsed.recommendations)
+            ) {
+              aiText +=
+                "\n\n**Lời khuyên:**\n" +
+                parsed.recommendations.map((r: string) => `- ${r}`).join("\n");
+            }
+          } else {
+            // Nếu không có summary, format lại toàn bộ key-value thành text
+            aiText =
+              "Tôi đã phân tích dữ liệu của bạn:\n" +
+              Object.entries(parsed)
+                .map(
+                  ([key, value]) =>
+                    `- **${key}**: ${typeof value === "object" ? JSON.stringify(value) : value}`,
+                )
+                .join("\n");
+          }
+        } catch (e) {
+          console.error("AIService - Chat Parse Error:", e);
+          // Nếu parse lỗi thì giữ nguyên text
+        }
+      }
+
+      return aiText || "Xin lỗi, tôi không thể trả lời lúc này.";
     } catch (error) {
       console.error("AIService - Chat Error:", error);
-      return "Tôi đang gặp lỗi kết nối. Bạn vui lòng thử lại sau nhé!";
+      return "Tôi đang gặp lỗi kết nối.";
     }
   }
 }

@@ -121,6 +121,7 @@ export const initDb = async () => {
     "DROP TABLE settings_old;",
     "ALTER TABLE settings ADD COLUMN updated_at TEXT;",
     "ALTER TABLE settings ADD COLUMN synced_at TEXT;",
+    "ALTER TABLE geofences ADD COLUMN is_deleted INTEGER DEFAULT 0;",
   ];
 
   for (const sql of migrations) {

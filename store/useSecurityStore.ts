@@ -2,12 +2,13 @@ import * as SecureStore from "expo-secure-store";
 import { create } from "zustand";
 
 import * as LocalAuthentication from "expo-local-authentication";
-
 interface SecurityState {
   isPinEnabled: boolean;
   isUnlocked: boolean;
   isBiometricSupported: boolean;
   isBiometricEnabled: boolean;
+  lastBackgroundTime: number | null;
+  AUTH_TIMEOUT: number; // in milliseconds
   setPinEnabled: (enabled: boolean) => Promise<void>;
   setUnlocked: (unlocked: boolean) => void;
   savePin: (pin: string) => Promise<void>;
@@ -16,6 +17,8 @@ interface SecurityState {
   setBiometricEnabled: (enabled: boolean) => Promise<void>;
   checkBiometricSupport: () => Promise<void>;
   authenticateBiometric: () => Promise<boolean>;
+  updateBackgroundTime: (time: number | null) => void;
+  lockApp: () => void;
   resetSecurity: () => Promise<void>;
 }
 
@@ -24,6 +27,8 @@ export const useSecurityStore = create<SecurityState>((set, get) => ({
   isUnlocked: false,
   isBiometricSupported: false,
   isBiometricEnabled: false,
+  lastBackgroundTime: null,
+  AUTH_TIMEOUT: 2 * 60 * 1000, // 2 minutes timeout for auto-lock
 
   setPinEnabled: async (enabled) => {
     await SecureStore.setItemAsync("pin_enabled", enabled ? "true" : "false");
@@ -31,6 +36,10 @@ export const useSecurityStore = create<SecurityState>((set, get) => ({
   },
 
   setUnlocked: (unlocked) => set({ isUnlocked: unlocked }),
+
+  updateBackgroundTime: (time) => set({ lastBackgroundTime: time }),
+
+  lockApp: () => set({ isUnlocked: false }),
 
   savePin: async (pin) => {
     await SecureStore.setItemAsync("user_pin", pin);

@@ -179,7 +179,8 @@ CREATE TABLE IF NOT EXISTS geofences (
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL,
   owner_id TEXT,
-  synced_at TEXT
+  synced_at TEXT,
+  is_deleted INTEGER DEFAULT 0
 );
 `;
 

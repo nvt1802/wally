@@ -111,7 +111,7 @@ export class SyncService {
   private static async pushChanges(uid: string) {
     const localDb = await getDb();
     const batch = writeBatch(db);
-    const tables = ["categories", "accounts", "transactions", "budgets", "achievements", "user_progress", "settings", "shopping_lists", "shopping_items", "debts"];
+    const tables = ["categories", "accounts", "transactions", "budgets", "achievements", "user_progress", "settings", "shopping_lists", "shopping_items", "debts", "geofences"];
     let hasChanges = false;
 
     for (const table of tables) {

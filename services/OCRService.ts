@@ -1,5 +1,6 @@
 import * as FileSystem from "expo-file-system/legacy";
 import { useSettingsStore } from "../store/useSettingsStore";
+import { AIService } from "./AIService";
 
 export interface OCRResult {
   amount?: number;
@@ -12,7 +13,7 @@ export interface OCRResult {
 export class OCRService {
   private static getGeminiUrl() {
     const apiKey = process.env.EXPO_PUBLIC_GEMINI_API_KEY;
-    const model = useSettingsStore.getState().aiModel;
+    const model = useSettingsStore.getState().aiModelOCR;
     return `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
   }
 
@@ -52,17 +53,15 @@ export class OCRService {
       console.log("Gemini Response:", JSON.stringify(data, null, 2));
 
       if (data.error) {
+        await AIService.handleModelError(data.error, "ocr");
         throw new Error(`Gemini Error: ${data.error.message}`);
       }
 
       let textResponse = data.candidates?.[0]?.content?.parts?.[0]?.text || "";
       if (!textResponse) throw new Error("AI không phản hồi dữ liệu");
 
-      // Làm sạch textResponse nếu AI trả về kèm markdown ```json ... ```
-      textResponse = textResponse.replace(/```json|```/g, "").trim();
-
       try {
-        const parsed = JSON.parse(textResponse);
+        const parsed = AIService.cleanJSON(textResponse);
         return {
           amount: parsed.amount || 0,
           date: parsed.date || new Date().toISOString(),

@@ -23,6 +23,8 @@ import { LocationService } from "@/services/LocationService";
 import * as z from "zod";
 
 import { GlassCard } from "@/components/ui/GlassCard";
+import { Dialog } from "@/components/ui/Dialog";
+import { MapPin } from "lucide-react-native";
 import { OCRResult } from "@/services/OCRService";
 import { AccountSelector } from "./AccountSelector";
 import { AmountInput } from "./AmountInput";
@@ -110,6 +112,8 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
   >("expense");
   const [showDatePicker, setShowDatePicker] = useState(false);
   const [showScanner, setShowScanner] = useState(false);
+  const [locationDialogVisible, setLocationDialogVisible] = useState(false);
+  const [locationData, setLocationData] = useState<{name: string, coords: any} | null>(null);
 
   const {
     control,
@@ -264,31 +268,8 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
                 ? t("transactions.transfer") 
                 : (getCategoryById(data.categoryId || "")?.name || t("dashboard.unclassified"));
               
-              Alert.alert(
-                t("settings.location_reminder"),
-                t("settings.save_location_prompt", {
-                  name: categoryName,
-                  defaultValue: `Bạn có muốn mình nhắc ghi chép mỗi khi bạn rời khỏi khu vực "${categoryName}" này không?`
-                }),
-                [
-                  { text: t("common.no"), style: "cancel" },
-                  {
-                    text: t("common.yes"),
-                    onPress: async () => {
-                      const success = await LocationService.addGeofence(
-                        categoryName,
-                        coords.latitude,
-                        coords.longitude
-                      );
-                      if (success) {
-                        showToast(t("settings.location_saved", "Đã lưu địa điểm nhắc nhở!"));
-                        // Refresh geofencing service
-                        await LocationService.startGeofencing();
-                      }
-                    }
-                  }
-                ]
-              );
+              setLocationData({ name: categoryName, coords });
+              setLocationDialogVisible(true);
             }
           } catch (error) {
             console.error("Self-learning location error:", error);
@@ -409,6 +390,34 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
           />
         </View>
       </Modal>
+
+      <Dialog
+        visible={locationDialogVisible}
+        onClose={() => setLocationDialogVisible(false)}
+        onConfirm={async () => {
+          if (locationData) {
+            const success = await LocationService.addGeofence(
+              locationData.name,
+              locationData.coords.latitude,
+              locationData.coords.longitude
+            );
+            if (success) {
+              showToast(t("settings.location_saved", "Đã lưu địa điểm nhắc nhở!"));
+              await LocationService.startGeofencing();
+            }
+          }
+          setLocationDialogVisible(false);
+        }}
+        title={t("settings.location_reminder")}
+        description={t("settings.save_location_prompt", {
+          name: locationData?.name,
+          defaultValue: `Bạn có muốn mình nhắc ghi chép mỗi khi bạn rời khỏi khu vực "${locationData?.name}" này không?`
+        })}
+        confirmLabel={t("common.yes", "Đồng ý")}
+        cancelLabel={t("common.no", "Để sau")}
+        isDanger={false}
+        icon={MapPin}
+      />
     </View>
   );
 };
