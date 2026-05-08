@@ -29,6 +29,7 @@ interface SettingsState {
   isLoading: boolean;
   fetchSettings: () => Promise<void>;
   fetchAvailableModels: () => Promise<void>;
+  fetchExternalRates: () => Promise<void>;
   reset: () => void;
   updateGoldPrice: (price: number) => Promise<void>;
   updateExchangeRate: (key: string, price: number) => Promise<void>;
@@ -82,14 +83,70 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
     }
   },
 
+  fetchExternalRates: async () => {
+    const fetchRate = async (currency: string) => {
+      try {
+        const response = await fetch(
+          `https://fxapi.app/api/${currency}/vnd.json`,
+        );
+        const data = await response.json();
+        return data.rate || 0;
+      } catch (error) {
+        console.error(`Fetch ${currency} rate error:`, error);
+        return 0;
+      }
+    };
+
+    const [usdRate, eurRate, btcRate] = await Promise.all([
+      fetchRate("usd"),
+      fetchRate("eur"),
+      (async () => {
+        try {
+          const response = await fetch(
+            "https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=vnd,usd",
+          );
+          const data = await response.json();
+          return { vnd: data.bitcoin?.vnd || 0, usd: data.bitcoin?.usd || 0 };
+        } catch (error) {
+          console.error("Fetch BTC rate error:", error);
+          return { vnd: 0, usd: 0 };
+        }
+      })(),
+    ]);
+
+    try {
+      const currentRates = get().exchangeRates;
+      if (usdRate > 0 || eurRate > 0 || btcRate.vnd > 0) {
+        set({
+          exchangeRates: {
+            ...currentRates,
+            usd: usdRate > 0 ? Math.floor(usdRate) : currentRates.usd,
+            eur: eurRate > 0 ? Math.floor(eurRate) : currentRates.eur,
+            btc: btcRate.vnd > 0 ? Math.floor(btcRate.vnd) : currentRates.btc,
+            btc_usd:
+              btcRate.usd > 0 ? Math.floor(btcRate.usd) : currentRates.btc_usd,
+          },
+        });
+        console.log("External exchange rates updated:", {
+          usdRate,
+          eurRate,
+          btcRate,
+        });
+      }
+    } catch (error) {
+      console.error("Global fetch external rates error:", error);
+    }
+  },
+
   fetchSettings: async () => {
     const uid = auth.currentUser?.uid || "local_user";
     set({ isLoading: true });
     try {
       const db = await getDb();
 
-      // Fetch available models too
+      // Fetch available models and external rates
       get().fetchAvailableModels();
+      get().fetchExternalRates();
 
       // Fetch all settings for the current user or local user, prioritizing specific owner_id
       const allSettings = await db.getAllAsync<{ key: string; value: string }>(
@@ -331,9 +388,12 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
   ) => {
     const uid = auth.currentUser?.uid || "local_user";
 
-    const key = feature
-      ? `aiModel${feature.charAt(0).toUpperCase() + feature.slice(1)}`
-      : "aiModel";
+    const key =
+      feature === "ocr"
+        ? "aiModelOCR"
+        : feature
+          ? `aiModel${feature.charAt(0).toUpperCase() + feature.slice(1)}`
+          : "aiModel";
 
     try {
       const db = await getDb();

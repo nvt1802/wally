@@ -47,7 +47,7 @@ import { getAppBackground, useThemeColors } from "@/utils/theme";
 import * as Haptics from "expo-haptics";
 
 import { useTranslation } from "react-i18next";
-import { formatCurrency } from "@/utils/format";
+import { formatCurrency, formatCurrencyInput } from "@/utils/format";
 
 export default function SettingsScreen() {
   const router = useRouter();
@@ -408,7 +408,7 @@ export default function SettingsScreen() {
               }
               color="#EF4444"
               onPress={() => {
-                setTempLimit(dailySpendingLimit > 0 ? dailySpendingLimit.toString() : "");
+                setTempLimit(dailySpendingLimit > 0 ? formatCurrencyInput(dailySpendingLimit.toString()) : "");
                 setLimitDialogVisible(true);
               }}
               isLight={isLight}
@@ -606,7 +606,7 @@ export default function SettingsScreen() {
         visible={limitDialogVisible}
         onClose={() => setLimitDialogVisible(false)}
         onConfirm={async () => {
-          const limit = parseFloat(tempLimit) || 0;
+          const limit = parseFloat(tempLimit.replace(/[^0-9]/g, "")) || 0;
           await updateDailySpendingLimit(limit);
           setLimitDialogVisible(false);
           Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
@@ -627,7 +627,7 @@ export default function SettingsScreen() {
                 placeholderTextColor={isLight ? "#94A3B8" : "#475569"}
                 keyboardType="numeric"
                 value={tempLimit}
-                onChangeText={setTempLimit}
+                onChangeText={(text) => setTempLimit(formatCurrencyInput(text))}
                 autoFocus
               />
               <Text className={`${subTextColor} font-bold`}>VND</Text>

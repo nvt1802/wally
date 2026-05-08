@@ -9,6 +9,7 @@ import { Stack, useRouter } from "expo-router";
 import {
   ChevronLeft,
   CloudSync,
+  Edit2,
   MapPin,
   RefreshCw,
   ShieldAlert,
@@ -22,6 +23,7 @@ import {
   ScrollView,
   StatusBar,
   Text,
+  TextInput,
   TouchableOpacity,
   View,
 } from "react-native";
@@ -36,7 +38,9 @@ export default function GeofenceSettingsScreen() {
   const [loading, setLoading] = useState(true);
   const [syncing, setSyncing] = useState(false);
   const [deleteDialogVisible, setDeleteDialogVisible] = useState(false);
+  const [editDialogVisible, setEditDialogVisible] = useState(false);
   const [selectedGeofence, setSelectedGeofence] = useState<any>(null);
+  const [editedName, setEditedName] = useState("");
 
   useEffect(() => {
     loadGeofences();
@@ -65,6 +69,30 @@ export default function GeofenceSettingsScreen() {
     }
     setDeleteDialogVisible(false);
     setSelectedGeofence(null);
+  };
+
+  const handleEdit = (geofence: any) => {
+    setSelectedGeofence(geofence);
+    setEditedName(geofence.name);
+    setEditDialogVisible(true);
+  };
+
+  const confirmEdit = async () => {
+    if (!selectedGeofence || !editedName.trim()) return;
+
+    const success = await LocationService.updateGeofenceName(
+      selectedGeofence.id,
+      editedName.trim(),
+    );
+
+    if (success) {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      loadGeofences();
+      SyncService.sync();
+    }
+    setEditDialogVisible(false);
+    setSelectedGeofence(null);
+    setEditedName("");
   };
 
   const handleSync = async () => {
@@ -170,6 +198,12 @@ export default function GeofenceSettingsScreen() {
                     </Text>
                   </View>
                   <TouchableOpacity
+                    onPress={() => handleEdit(item)}
+                    className={`w-10 h-10 rounded-full ${isLight ? "bg-blue-500/5" : "bg-blue-500/10"} items-center justify-center ml-2`}
+                  >
+                    <Edit2 size={18} color="#3B82F6" />
+                  </TouchableOpacity>
+                  <TouchableOpacity
                     onPress={() => handleDelete(item.id, item.name)}
                     className={`w-10 h-10 rounded-full ${isLight ? "bg-red-500/5" : "bg-red-500/10"} items-center justify-center ml-2`}
                   >
@@ -210,6 +244,28 @@ export default function GeofenceSettingsScreen() {
         confirmLabel={t("common.delete", "Xóa")}
         isDanger={true}
         icon={ShieldAlert}
+      />
+
+      <Dialog
+        visible={editDialogVisible}
+        onClose={() => setEditDialogVisible(false)}
+        onConfirm={confirmEdit}
+        title={t("settings.edit_location_title", "Sửa tên vị trí")}
+        description={
+          <View className="w-full mt-4">
+            <TextInput
+              value={editedName}
+              onChangeText={setEditedName}
+              placeholder={t("settings.location_name_placeholder", "Tên vị trí")}
+              placeholderTextColor={isLight ? "#94a3b8" : "#475569"}
+              autoFocus
+              className={`w-full p-4 rounded-2xl border ${isLight ? "bg-slate-50 border-slate-200 text-slate-900" : "bg-slate-800 border-slate-700 text-white"} font-bold`}
+            />
+          </View>
+        }
+        confirmLabel={t("common.save", "Lưu")}
+        isDanger={false}
+        icon={Edit2}
       />
     </ImageBackground>
   );

@@ -10,6 +10,7 @@ import {
   X,
   Zap,
 } from "lucide-react-native";
+import * as ImagePicker from "expo-image-picker";
 import React, { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ActivityIndicator, Dimensions, Image, StyleSheet, Text, TouchableOpacity, View } from "react-native";
@@ -39,6 +40,7 @@ export const OCRScanner: React.FC<OCRScannerProps> = ({
   const [errorMsg, setErrorMsg] = useState("");
   const [showError, setShowError] = useState(false);
   const cameraRef = useRef<CameraView>(null);
+  const [flash, setFlash] = useState<"off" | "on">("off");
   const scanLineY = useSharedValue(0);
 
   // Animation for the scanning line
@@ -82,38 +84,27 @@ export const OCRScanner: React.FC<OCRScannerProps> = ({
     );
   }
 
-  const takePicture = async () => {
-    if (!cameraRef.current || isScanning) return;
-
+  const processImage = async (uri: string) => {
     try {
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
       setIsScanning(true);
-
-      const photo = await cameraRef.current.takePictureAsync({
-        quality: 0.7,
-        base64: false,
-      });
-
-      if (!photo) throw new Error("Could not take photo");
+      setCapturedImage(uri);
 
       // Optimize image (resize to avoid huge uploads)
       const manipulated = await ImageManipulator.manipulateAsync(
-        photo.uri,
+        uri,
         [{ resize: { width: 1200 } }],
         { compress: 0.7, format: ImageManipulator.SaveFormat.JPEG },
       );
 
-      setCapturedImage(manipulated.uri);
-
-      console.log("Photo captured:", manipulated.uri);
+      console.log("Processing image:", manipulated.uri);
       const result = await OCRService.scanReceipt(manipulated.uri);
       console.log("OCR Result:", result);
 
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       onScanComplete(result);
     } catch (error: any) {
-      console.error("Scan Error Details:", error);
-      setCapturedImage(null); // Reset to show camera again
+      console.error("Processing Error Details:", error);
+      setCapturedImage(null);
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
 
       const msg = error.message?.includes("Cloud Vision API")
@@ -127,6 +118,48 @@ export const OCRScanner: React.FC<OCRScannerProps> = ({
     }
   };
 
+  const takePicture = async () => {
+    if (!cameraRef.current || isScanning) return;
+
+    try {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+
+      const photo = await cameraRef.current.takePictureAsync({
+        quality: 0.7,
+        base64: false,
+      });
+
+      if (!photo) throw new Error("Could not take photo");
+      await processImage(photo.uri);
+    } catch (error: any) {
+      console.error("Take Picture Error:", error);
+    }
+  };
+
+  const pickImage = async () => {
+    if (isScanning) return;
+
+    try {
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ["images"],
+        allowsEditing: true,
+        quality: 0.7,
+      });
+
+      if (!result.canceled && result.assets && result.assets.length > 0) {
+        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+        await processImage(result.assets[0].uri);
+      }
+    } catch (error) {
+      console.error("Pick Image Error:", error);
+    }
+  };
+
+  const toggleFlash = () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    setFlash((current) => (current === "off" ? "on" : "off"));
+  };
+
   return (
     <View style={styles.container}>
       {!capturedImage ? (
@@ -134,6 +167,7 @@ export const OCRScanner: React.FC<OCRScannerProps> = ({
           ref={cameraRef}
           style={StyleSheet.absoluteFill}
           facing="back"
+          enableTorch={flash === "on"}
         />
       ) : (
         <Image 
@@ -174,7 +208,11 @@ export const OCRScanner: React.FC<OCRScannerProps> = ({
         {/* Footer Actions */}
         <BlurView intensity={30} style={styles.footer} tint="dark">
           <View className="flex-row justify-around items-center w-full px-10 pb-8">
-            <TouchableOpacity className="w-12 h-12 items-center justify-center rounded-full bg-white/10">
+            <TouchableOpacity
+              onPress={pickImage}
+              disabled={isScanning}
+              className={`w-12 h-12 items-center justify-center rounded-full bg-white/10 ${isScanning ? "opacity-50" : ""}`}
+            >
               <ImageIcon size={24} color="white" />
             </TouchableOpacity>
 
@@ -193,8 +231,12 @@ export const OCRScanner: React.FC<OCRScannerProps> = ({
               )}
             </TouchableOpacity>
 
-            <TouchableOpacity className="w-12 h-12 items-center justify-center rounded-full bg-white/10">
-              <Zap size={24} color="white" />
+            <TouchableOpacity
+              onPress={toggleFlash}
+              disabled={isScanning}
+              className={`w-12 h-12 items-center justify-center rounded-full ${flash === "on" ? "bg-yellow-500/80" : "bg-white/10"} ${isScanning ? "opacity-50" : ""}`}
+            >
+              <Zap size={24} color={flash === "on" ? "white" : "white"} />
             </TouchableOpacity>
           </View>
         </BlurView>

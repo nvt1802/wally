@@ -46,7 +46,7 @@ export const AccountCard: React.FC<AccountCardProps> = ({
               </Text>
               <Text className={`${subTextColor} text-[10px] font-bold`}>
                 {t("accounts.asset_buy_price")}:{" "}
-                {formatCurrency(account.assetPurchasePrice || 0)} /{" "}
+                {formatCurrency(account.assetPurchasePrice || 0, hideBalance)} /{" "}
                 {account.assetUnit}
               </Text>
             </View>
@@ -174,7 +174,7 @@ export const AccountCard: React.FC<AccountCardProps> = ({
               </Text>
               <Text className={`${subTextColor} text-[10px] font-bold`}>
                 {t("accounts.asset_buy_price")}:{" "}
-                {formatCurrency(account.assetPurchasePrice || 0)} /{" "}
+                {formatCurrency(account.assetPurchasePrice || 0, hideBalance)} /{" "}
                 {account.assetUnit}
               </Text>
             </View>

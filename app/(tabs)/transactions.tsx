@@ -43,7 +43,7 @@ export default function TransactionsScreen() {
   const { fetchCategories, getCategoryById } = useCategoryStore();
   const { fetchAccounts, getAccountById } = useAccountStore();
   const { showToast } = useToastStore();
-  const { appTheme, fetchSettings } = useSettingsStore();
+  const { appTheme, fetchSettings, hideBalance } = useSettingsStore();
 
   const { t, i18n } = useTranslation();
   const { user } = useAuthStore();
@@ -195,7 +195,7 @@ export default function TransactionsScreen() {
             className={`text-[14px] font-black ${item.type === "income" ? "text-green-400" : item.type === "expense" ? "text-red-400" : "text-blue-400"}`}
           >
             {item.type === "income" ? "+" : item.type === "expense" ? "-" : ""}
-            {formatCurrency(item.amount).replace("₫", "")}
+            {formatCurrency(item.amount, hideBalance).replace("₫", "")}
           </Text>
           <Text
             className={`${subTextColor} text-[8px] font-black uppercase tracking-wider`}
@@ -311,42 +311,42 @@ export default function TransactionsScreen() {
           <View
             className={`flex-row items-center justify-between p-2.5 rounded-2xl ${isLight ? "bg-black/5" : "bg-white/5"}`}
           >
-            <View className="flex-row items-center gap-4">
-              <View className="flex-row items-center gap-1.5">
-                <TrendingUp size={12} color="#4ADE80" />
-                <View>
-                  <Text className="text-green-400/60 text-[7px] font-black uppercase">
-                    {t("transactions.income")}
-                  </Text>
-                  <Text className={`${textColor} text-[13px] font-black`}>
-                    {formatCurrency(stats.income)}
-                  </Text>
+              <View className="flex-row items-center gap-4">
+                <View className="flex-row items-center gap-1.5">
+                  <TrendingUp size={12} color="#4ADE80" />
+                  <View>
+                    <Text className="text-green-400/60 text-[7px] font-black uppercase">
+                      {t("transactions.income")}
+                    </Text>
+                    <Text className={`${textColor} text-[13px] font-black`}>
+                      {formatCurrency(stats.income, hideBalance)}
+                    </Text>
+                  </View>
+                </View>
+                <View className="flex-row items-center gap-1.5">
+                  <TrendingDown size={12} color="#F87171" />
+                  <View>
+                    <Text className="text-red-400/60 text-[7px] font-black uppercase">
+                      {t("transactions.expense")}
+                    </Text>
+                    <Text className={`${textColor} text-[13px] font-black`}>
+                      {formatCurrency(stats.expense, hideBalance)}
+                    </Text>
+                  </View>
                 </View>
               </View>
-              <View className="flex-row items-center gap-1.5">
-                <TrendingDown size={12} color="#F87171" />
-                <View>
-                  <Text className="text-red-400/60 text-[7px] font-black uppercase">
-                    {t("transactions.expense")}
-                  </Text>
-                  <Text className={`${textColor} text-[13px] font-black`}>
-                    {formatCurrency(stats.expense)}
-                  </Text>
-                </View>
+              <View className="items-end">
+                <Text
+                  className={`${subTextColor} text-[7px] font-black uppercase`}
+                >
+                  {t("transactions.balance")}
+                </Text>
+                <Text
+                  className={`${textColor} text-[13px] font-black ${stats.income - stats.expense >= 0 ? "text-green-400" : "text-red-400"}`}
+                >
+                  {formatCurrency(stats.income - stats.expense, hideBalance)}
+                </Text>
               </View>
-            </View>
-            <View className="items-end">
-              <Text
-                className={`${subTextColor} text-[7px] font-black uppercase`}
-              >
-                {t("transactions.balance")}
-              </Text>
-              <Text
-                className={`${textColor} text-[13px] font-black ${stats.income - stats.expense >= 0 ? "text-green-400" : "text-red-400"}`}
-              >
-                {formatCurrency(stats.income - stats.expense)}
-              </Text>
-            </View>
           </View>
         </GlassCard>
 

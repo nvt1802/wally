@@ -145,26 +145,26 @@ export default function DashboardScreen() {
           <View className="py-2">
             <View className="flex-row justify-between items-center mb-3">
               <View>
-                <View className="flex-row items-center gap-2 mb-0.5">
-                  <Text
-                    className={`${subTextColor} text-[8px] font-black uppercase tracking-[1.5px]`}
-                  >
-                    {t("dashboard.total_balance")}
+                <Text
+                  className={`${subTextColor} text-[8px] font-black uppercase tracking-[1.5px] mb-0.5`}
+                >
+                  {t("dashboard.total_balance")}
+                </Text>
+                <View className="flex-row items-center gap-3">
+                  <Text className={`${textColor} text-2xl font-black`}>
+                    {formatCurrency(stats.totalAssets, hideBalance)}
                   </Text>
                   <TouchableOpacity
                     onPress={toggleHideBalance}
-                    hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                    hitSlop={{ top: 20, bottom: 20, left: 20, right: 20 }}
                   >
                     {hideBalance ? (
-                      <EyeOff size={10} color={iconColor} opacity={0.5} />
+                      <EyeOff size={18} color={iconColor} opacity={0.6} />
                     ) : (
-                      <Eye size={10} color={iconColor} opacity={0.5} />
+                      <Eye size={18} color={iconColor} opacity={0.6} />
                     )}
                   </TouchableOpacity>
                 </View>
-                <Text className={`${textColor} text-2xl font-black`}>
-                  {formatCurrency(stats.totalAssets, hideBalance)}
-                </Text>
               </View>
               <View
                 className={`w-8 h-8 rounded-full ${isLight ? "bg-black/5" : "bg-white/5"} items-center justify-center border ${isLight ? "border-black/10" : "border-white/10"}`}
@@ -322,7 +322,7 @@ export default function DashboardScreen() {
                           )}
                       </View>
                       <Text className={`${textColor} text-[16px] font-black`}>
-                        {formatCurrency(acc.currentBalance)}
+                        {formatCurrency(acc.currentBalance, hideBalance)}
                       </Text>
                     </View>
                   </View>

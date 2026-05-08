@@ -208,6 +208,25 @@ export const LocationService = {
   },
 
   /**
+   * Update geofence name
+   */
+  updateGeofenceName: async (id: string, newName: string) => {
+    try {
+      const { getDb } = await import("@/db/client");
+      const db = await getDb();
+      const now = new Date().toISOString();
+      await db.runAsync(
+        "UPDATE geofences SET name = ?, updated_at = ?, synced_at = NULL WHERE id = ?",
+        [newName, now, id],
+      );
+      return true;
+    } catch (error) {
+      console.error("Failed to update geofence name:", error);
+      return false;
+    }
+  },
+
+  /**
    * Get all geofences with full details for management UI
    */
   getGeofencesList: async () => {

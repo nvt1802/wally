@@ -229,17 +229,6 @@ export default function AISettingsScreen() {
                   />
                 ) : (
                   availableModels
-                    .filter((m) => {
-                      // Filter: Only multimodal for OCR
-                      if (selectingFeature === "ocr") {
-                        return (
-                          m.description.toLowerCase().includes("multimodal") ||
-                          m.name.includes("flash") ||
-                          m.name.includes("pro")
-                        );
-                      }
-                      return true;
-                    })
                     .map((model) => {
                       const currentFeatureModel = features.find(
                         (f) => f.id === selectingFeature,

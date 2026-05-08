@@ -1,7 +1,7 @@
 import { GlassCard } from "@/components/ui/GlassCard";
 import { useSettingsStore } from "@/store/useSettingsStore";
 import { useToastStore } from "@/store/useToastStore";
-import { formatCurrencyInput } from "@/utils/format";
+import { formatExchangeRate } from "@/utils/format";
 import { getAppBackground, useThemeColors } from "@/utils/theme";
 import * as Haptics from "expo-haptics";
 import { Stack, useRouter } from "expo-router";
@@ -30,7 +30,7 @@ import {
 } from "react-native";
 
 export default function ExchangeRatesScreen() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const router = useRouter();
   const { showToast } = useToastStore();
   const { appTheme, exchangeRates, updateExchangeRate } = useSettingsStore();
@@ -47,15 +47,18 @@ export default function ExchangeRatesScreen() {
 
   useEffect(() => {
     setRates({
-      gold: formatCurrencyInput(exchangeRates.gold.toString()),
-      usd: formatCurrencyInput(exchangeRates.usd.toString()),
-      eur: formatCurrencyInput(exchangeRates.eur.toString()),
-      btc: formatCurrencyInput(exchangeRates.btc.toString()),
+      gold: formatExchangeRate(exchangeRates.gold.toString()),
+      usd: formatExchangeRate(exchangeRates.usd.toString()),
+      eur: formatExchangeRate(exchangeRates.eur.toString()),
+      btc: formatExchangeRate(exchangeRates.btc.toString()),
     });
   }, [exchangeRates]);
 
   const handleUpdateRate = async (key: string) => {
-    const rawValue = rates[key as keyof typeof rates].replace(/[^0-9]/g, "");
+    const isVi = i18n.language === "vi";
+    const rawValue = rates[key as keyof typeof rates]
+      .replace(new RegExp(`\\${isVi ? "." : ","}`, "g"), "")
+      .replace(/,/g, ".");
     const value = parseFloat(rawValue);
 
     if (isNaN(value) || value < 0) {
@@ -83,6 +86,8 @@ export default function ExchangeRatesScreen() {
     onSave,
     icon: Icon,
     color,
+    secondaryValue,
+    secondaryLabel,
   }: {
     id: string;
     label: string;
@@ -92,6 +97,8 @@ export default function ExchangeRatesScreen() {
     onSave: () => void;
     icon: any;
     color: string;
+    secondaryValue?: string;
+    secondaryLabel?: string;
   }) => {
     const isEditing = editingKey === id;
 
@@ -121,7 +128,7 @@ export default function ExchangeRatesScreen() {
             </View>
           </View>
 
-          {!isEditing && (
+          {!isEditing && id !== "usd" && id !== "eur" && id !== "btc" && (
             <TouchableOpacity
               onPress={() => {
                 Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -142,7 +149,7 @@ export default function ExchangeRatesScreen() {
               <TextInput
                 className={`flex-1 ${textColor} font-bold text-lg`}
                 value={value}
-                onChangeText={(text) => onChange(formatCurrencyInput(text))}
+                onChangeText={(text) => onChange(formatExchangeRate(text))}
                 keyboardType="numeric"
                 autoFocus
                 placeholder={t("settings.exchange_rates.placeholder")}
@@ -163,11 +170,23 @@ export default function ExchangeRatesScreen() {
             </TouchableOpacity>
           </View>
         ) : (
-          <View className="flex-row items-baseline gap-1">
-            <Text className={`${textColor} text-2xl font-black`}>
-              {formatCurrencyInput(currentValue.toString()) || "0"}
-            </Text>
-            <Text className={`${subTextColor} text-xs font-bold`}>VND</Text>
+          <View>
+            <View className="flex-row items-baseline gap-1">
+              <Text className={`${textColor} text-2xl font-black`}>
+                {formatExchangeRate(currentValue.toString()) || "0"}
+              </Text>
+              <Text className={`${subTextColor} text-xs font-bold`}>VND</Text>
+            </View>
+            {secondaryValue && (
+              <View className="flex-row items-baseline gap-1 mt-1">
+                <Text className={`${subTextColor} text-sm font-bold`}>
+                  {secondaryValue}
+                </Text>
+                <Text className={`${subTextColor} text-[10px] font-medium`}>
+                  {secondaryLabel}
+                </Text>
+              </View>
+            )}
           </View>
         )}
       </GlassCard>
@@ -257,6 +276,10 @@ export default function ExchangeRatesScreen() {
             onSave={() => handleUpdateRate("btc")}
             icon={Bitcoin}
             color="#F97316"
+            secondaryValue={formatExchangeRate(
+              (exchangeRates.btc_usd || 0).toString(),
+            )}
+            secondaryLabel="USD"
           />
         </ScrollView>
       </KeyboardAvoidingView>
