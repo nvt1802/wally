@@ -12,19 +12,22 @@ import * as Haptics from "expo-haptics";
 import { useRouter } from "expo-router";
 import {
   ArrowLeftRight,
+  Award,
   Brain,
+  ChevronRight,
   CreditCard,
   Eye,
   EyeOff,
-  Lock,
+  Plus,
+  Sparkles,
   TrendingDown,
   TrendingUp,
   Users,
   Wallet,
-  Zap,
 } from "lucide-react-native";
 import { useCallback, useEffect, useMemo } from "react";
 import {
+  Image,
   ImageBackground,
   RefreshControl,
   ScrollView,
@@ -33,7 +36,7 @@ import {
   View,
 } from "react-native";
 
-import { getAppBackground, isLightTheme } from "@/utils/theme";
+import { getAppBackground, isLightTheme, useThemeColors } from "@/utils/theme";
 
 import { useAchievementStore } from "@/store/useAchievementStore";
 import { LinearGradient } from "expo-linear-gradient";
@@ -42,7 +45,9 @@ import { useTranslation } from "react-i18next";
 export default function DashboardScreen() {
   const { t } = useTranslation();
   const router = useRouter();
-  const { progress } = useAchievementStore();
+  const { progress, fetchData: fetchAchievements } = useAchievementStore();
+  const { primary, subText } = useThemeColors();
+
   const isAILocked = (progress?.level || 1) < 20;
 
   const {
@@ -73,10 +78,13 @@ export default function DashboardScreen() {
 
   const loadData = useCallback(async () => {
     try {
-      await fetchTransactions(currentMonth);
-      await fetchCategories();
-      await fetchAccounts();
-      await fetchSettings();
+      await Promise.all([
+        fetchTransactions(currentMonth),
+        fetchCategories(),
+        fetchAccounts(),
+        fetchSettings(),
+        fetchAchievements(),
+      ]);
     } catch (error) {
       console.error("Error refreshing data:", error);
     }
@@ -86,6 +94,7 @@ export default function DashboardScreen() {
     fetchCategories,
     fetchAccounts,
     fetchSettings,
+    fetchAchievements,
   ]);
 
   useEffect(() => {
@@ -110,6 +119,26 @@ export default function DashboardScreen() {
     return { income, expense, totalAssets };
   }, [transactions, accounts, exchangeRates]);
 
+  const renderAvatar = () => {
+    if (user?.photoURL) {
+      return (
+        <Image
+          source={{ uri: user.photoURL }}
+          className="w-10 h-10 rounded-full"
+        />
+      );
+    }
+    return (
+      <View
+        className={`w-10 h-10 rounded-full items-center justify-center ${isLight ? "bg-slate-200" : "bg-slate-800"}`}
+      >
+        <Text className={`${textColor} font-bold text-lg`}>
+          {(user?.displayName || user?.email || "W")[0].toUpperCase()}
+        </Text>
+      </View>
+    );
+  };
+
   return (
     <ImageBackground
       source={getAppBackground(appTheme)}
@@ -117,112 +146,185 @@ export default function DashboardScreen() {
       resizeMode="cover"
     >
       <ScrollView
-        className="flex-1 px-5 pt-[60px]"
+        className="flex-1 px-5 pt-[50px]"
         contentContainerStyle={{ paddingBottom: 160 }}
         showsVerticalScrollIndicator={false}
         refreshControl={
           <RefreshControl
             refreshing={loadingTransactions || loadingAccounts}
             onRefresh={loadData}
-            tintColor="#fff"
+            tintColor={isLight ? "#000" : "#fff"}
           />
         }
       >
-        {/* Standardized Header */}
-        <View className="mb-8 px-1">
-          <Text className={`${textColor} text-4xl font-black tracking-tight`}>
-            Wally
-          </Text>
-          <Text
-            className={`${subTextColor} text-[11px] font-black uppercase tracking-[3px] mt-1`}
+        {/* Dynamic Header with Profile & Level */}
+        <View className="flex-row items-center justify-between mb-8 px-1">
+          <View className="flex-1">
+            <View className="flex-row items-center gap-2">
+              <Text className={`${subTextColor} text-sm font-medium`}>
+                {t("dashboard.welcome_back")}
+              </Text>
+              <Text className={`${textColor} text-sm font-black`}>
+                {user?.displayName || user?.email?.split("@")[0]}
+              </Text>
+            </View>
+            <View className="flex-row items-center mt-1">
+              <TouchableOpacity
+                onPress={() => router.push("/profile" as any)}
+                className="flex-row items-center gap-1.5"
+              >
+                <View className="bg-yellow-500/20 px-2 py-0.5 rounded-full flex-row items-center gap-1">
+                  <Award size={10} color="#EAB308" />
+                  <Text className="text-yellow-500 text-[10px] font-black uppercase">
+                    Lvl {progress?.level || 1}
+                  </Text>
+                </View>
+                {/* Mini Progress Bar */}
+                <View
+                  className={`w-20 h-1 rounded-full ${isLight ? "bg-black/5" : "bg-white/10"}`}
+                >
+                  <View
+                    className="h-full bg-yellow-500 rounded-full"
+                    style={{
+                      width: `${Math.min(100, ((progress?.experience || 0) / ((progress?.level || 1) * 100)) * 100)}%`,
+                    }}
+                  />
+                </View>
+              </TouchableOpacity>
+            </View>
+          </View>
+          <TouchableOpacity
+            onPress={() => router.push("/profile" as any)}
+            className="p-1 rounded-full border border-white/20 shadow-sm"
           >
-            {t("dashboard.budget_status")}
-          </Text>
+            {renderAvatar()}
+          </TouchableOpacity>
         </View>
 
-        {/* Compact Summary Card */}
-        <GlassCard className="mb-6" borderRadius={24}>
-          <View className="py-2">
-            <View className="flex-row justify-between items-center mb-3">
-              <View>
+        {/* Total Assets Glass Card */}
+        <GlassCard className="mb-6 p-6" borderRadius={28}>
+          <View className="flex-row justify-between items-start mb-6">
+            <View>
+              <View className="flex-row items-center gap-2 mb-1">
+                <View
+                  className={`p-1.5 rounded-lg ${isLight ? "bg-black/5" : "bg-white/10"}`}
+                >
+                  <Wallet size={14} color={iconColor} />
+                </View>
                 <Text
-                  className={`${subTextColor} text-[8px] font-black uppercase tracking-[1.5px] mb-0.5`}
+                  className={`${subTextColor} text-[10px] font-black uppercase tracking-[2px]`}
                 >
                   {t("dashboard.total_balance")}
                 </Text>
-                <View className="flex-row items-center gap-3">
-                  <Text className={`${textColor} text-2xl font-black`}>
-                    {formatCurrency(stats.totalAssets, hideBalance)}
-                  </Text>
-                  <TouchableOpacity
-                    onPress={toggleHideBalance}
-                    hitSlop={{ top: 20, bottom: 20, left: 20, right: 20 }}
-                  >
-                    {hideBalance ? (
-                      <EyeOff size={18} color={iconColor} opacity={0.6} />
-                    ) : (
-                      <Eye size={18} color={iconColor} opacity={0.6} />
-                    )}
-                  </TouchableOpacity>
-                </View>
               </View>
-              <View
-                className={`w-8 h-8 rounded-full ${isLight ? "bg-black/5" : "bg-white/5"} items-center justify-center border ${isLight ? "border-black/10" : "border-white/10"}`}
-              >
-                <Wallet size={16} color={iconColor} />
-              </View>
-            </View>
-
-            <View
-              className={`flex-row items-center justify-between p-2.5 rounded-2xl ${isLight ? "bg-black/5" : "bg-white/5"}`}
-            >
               <View className="flex-row items-center gap-3">
-                <View className="flex-row items-center gap-1.5">
-                  <View className="w-5 h-5 rounded-full bg-green-500/20 items-center justify-center">
-                    <TrendingUp size={10} color="#4ADE80" />
-                  </View>
-                  <View>
-                    <Text className="text-green-400/60 text-[7px] font-black uppercase">
-                      {t("dashboard.income")}
-                    </Text>
-                    <Text className={`${textColor} text-[12px] font-bold`}>
-                      {formatCurrency(stats.income, hideBalance)}
-                    </Text>
-                  </View>
-                </View>
-                <View
-                  className={`w-[1px] h-6 ${isLight ? "bg-black/10" : "bg-white/10"}`}
-                />
-                <View className="flex-row items-center gap-1.5">
-                  <View className="w-5 h-5 rounded-full bg-red-500/20 items-center justify-center">
-                    <TrendingDown size={10} color="#F87171" />
-                  </View>
-                  <View>
-                    <Text className="text-red-400/60 text-[7px] font-black uppercase">
-                      {t("dashboard.expense")}
-                    </Text>
-                    <Text className={`${textColor} text-[12px] font-bold`}>
-                      {formatCurrency(stats.expense, hideBalance)}
-                    </Text>
-                  </View>
-                </View>
-              </View>
-
-              <View className="items-end">
-                <Text
-                  className={`${subTextColor} text-[7px] font-black uppercase`}
-                >
-                  {t("dashboard.balance_in_month")}
+                <Text className={`${textColor} text-3xl font-black`}>
+                  {formatCurrency(stats.totalAssets, hideBalance)}
                 </Text>
-                <Text
-                  className={`${textColor} text-[12px] font-black ${stats.income - stats.expense >= 0 ? "text-green-400" : "text-red-400"}`}
+                <TouchableOpacity
+                  onPress={toggleHideBalance}
+                  hitSlop={{ top: 20, bottom: 20, left: 20, right: 20 }}
                 >
-                  {formatCurrency(stats.income - stats.expense, hideBalance)}
-                </Text>
+                  {hideBalance ? (
+                    <EyeOff size={20} color={iconColor} opacity={0.4} />
+                  ) : (
+                    <Eye size={20} color={iconColor} opacity={0.4} />
+                  )}
+                </TouchableOpacity>
               </View>
             </View>
+            <TouchableOpacity
+              onPress={() => router.push("/reports" as any)}
+              className={`w-10 h-10 rounded-full items-center justify-center ${isLight ? "bg-black/5" : "bg-white/5"}`}
+            >
+              <Sparkles size={20} color={primary} />
+            </TouchableOpacity>
+          </View>
+
+          <View className="flex-row gap-4">
+            <LinearGradient
+              colors={
+                isLight
+                  ? ["rgba(34, 197, 94, 0.1)", "rgba(34, 197, 94, 0.02)"]
+                  : ["rgba(34, 197, 94, 0.2)", "rgba(34, 197, 94, 0.05)"]
+              }
+              className="flex-1 p-3 rounded-3xl border border-green-500/10 overflow-hidden"
+              style={{ borderRadius: 24 }}
+            >
+              <View className="flex-row items-center gap-1.5 mb-1">
+                <View className="w-5 h-5 rounded-full bg-green-500 items-center justify-center">
+                  <TrendingUp size={10} color="#fff" />
+                </View>
+                <Text className="text-green-500 text-[8px] font-black uppercase tracking-widest">
+                  {t("dashboard.income")}
+                </Text>
+              </View>
+              <Text className={`${textColor} text-[15px] font-black`}>
+                {formatCurrency(stats.income, hideBalance)}
+              </Text>
+            </LinearGradient>
+
+            <LinearGradient
+              colors={
+                isLight
+                  ? ["rgba(239, 68, 68, 0.1)", "rgba(239, 68, 68, 0.02)"]
+                  : ["rgba(239, 68, 68, 0.2)", "rgba(239, 68, 68, 0.05)"]
+              }
+              className="flex-1 p-3 rounded-3xl border border-red-500/10 overflow-hidden"
+              style={{ borderRadius: 24 }}
+            >
+              <View className="flex-row items-center gap-1.5 mb-1">
+                <View className="w-5 h-5 rounded-full bg-red-500 items-center justify-center">
+                  <TrendingDown size={10} color="#fff" />
+                </View>
+                <Text className="text-red-500 text-[8px] font-black uppercase tracking-widest">
+                  {t("dashboard.expense")}
+                </Text>
+              </View>
+              <Text className={`${textColor} text-[15px] font-black`}>
+                {formatCurrency(stats.expense, hideBalance)}
+              </Text>
+            </LinearGradient>
           </View>
         </GlassCard>
+
+        {/* AI Insight Card (Level 20+) */}
+        {!isAILocked && (
+          <TouchableOpacity
+            onPress={() => router.push("/ai-advisor" as any)}
+            activeOpacity={0.9}
+          >
+            <LinearGradient
+              colors={["#8B5CF6", "#6366F1"]}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 1 }}
+              className="mb-6 rounded-[28px] overflow-hidden p-[1px]"
+              style={{ borderRadius: 28 }}
+            >
+              <View
+                className={`p-4 rounded-[27px] ${isLight ? "bg-white/90" : "bg-black/80"} overflow-hidden`}
+                style={{ borderRadius: 27 }}
+              >
+                <View className="flex-row items-center justify-between">
+                  <View className="flex-row items-center gap-3">
+                    <View className="w-10 h-10 rounded-2xl bg-purple-500 items-center justify-center">
+                      <Brain size={22} color="#fff" />
+                    </View>
+                    <View>
+                      <Text className={`${textColor} text-[13px] font-black`}>
+                        {t("dashboard.ai_insight_ready")}
+                      </Text>
+                      <Text className={`${subTextColor} text-[10px]`}>
+                        {t("dashboard.ai_ready_hint")}
+                      </Text>
+                    </View>
+                  </View>
+                  <ChevronRight size={16} color={subText} />
+                </View>
+              </View>
+            </LinearGradient>
+          </TouchableOpacity>
+        )}
 
         {/* Weekly Spending Chart */}
         {(() => {
@@ -256,14 +358,21 @@ export default function DashboardScreen() {
         })()}
 
         {/* Accounts & Assets Section */}
-        <View className="flex-row justify-between items-center mb-3 px-1">
-          <Text
-            className={`${textColor} text-sm font-black uppercase tracking-widest opacity-60`}
-          >
-            {t("dashboard.accounts_assets")}
-          </Text>
+        <View className="flex-row justify-between items-center mb-4 px-1">
+          <View className="flex-row items-center gap-2">
+            <Text
+              className={`${textColor} text-sm font-black uppercase tracking-[2px] opacity-80`}
+            >
+              {t("dashboard.accounts_assets")}
+            </Text>
+            <View className="bg-blue-500/10 px-1.5 py-0.5 rounded-full">
+              <Text className="text-blue-500 text-[8px] font-black">
+                {accounts.length}
+              </Text>
+            </View>
+          </View>
           <TouchableOpacity onPress={() => router.push("/accounts" as any)}>
-            <Text className="text-blue-400 text-[10px] font-bold uppercase">
+            <Text className="text-blue-500 text-[10px] font-black uppercase tracking-wider">
               {t("dashboard.manage")}
             </Text>
           </TouchableOpacity>
@@ -272,8 +381,30 @@ export default function DashboardScreen() {
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
-          className="-mx-4 px-4 mb-6"
+          className="-mx-4 px-4 mb-8"
         >
+          {/* Quick Add Account Card */}
+          <TouchableOpacity
+            onPress={() => router.push("/accounts" as any)}
+            activeOpacity={0.8}
+            className="mr-3"
+          >
+            <View
+              className={`w-36 h-[145px] rounded-[32px] items-center justify-center border-2 border-dashed ${isLight ? "border-slate-300" : "border-slate-800"}`}
+            >
+              <View
+                className={`w-10 h-10 rounded-full ${isLight ? "bg-slate-100" : "bg-slate-900"} items-center justify-center mb-2`}
+              >
+                <Plus size={20} color={subText} />
+              </View>
+              <Text
+                className={`${subTextColor} text-[10px] font-black uppercase`}
+              >
+                {t("common.add")}
+              </Text>
+            </View>
+          </TouchableOpacity>
+
           {/* Regular Consumer Accounts */}
           {accounts
             .filter(
@@ -287,41 +418,42 @@ export default function DashboardScreen() {
               >
                 <GlassCard
                   className="w-44 h-[145px] mr-3 p-4"
-                  borderRadius={24}
+                  borderRadius={32}
                 >
                   <View className="flex-1 justify-between">
                     <View className="flex-row justify-between items-start">
                       <View
-                        className="w-8 h-8 rounded-xl items-center justify-center"
-                        style={{ backgroundColor: acc.color + "20" }}
+                        className="w-10 h-10 rounded-2xl items-center justify-center"
+                        style={{ backgroundColor: acc.color + "15" }}
                       >
-                        {getIcon(acc.icon, 16, acc.color)}
+                        {getIcon(acc.icon, 20, acc.color)}
                       </View>
-                      <CreditCard
-                        size={12}
-                        color={
-                          isLight ? "rgba(0,0,0,0.1)" : "rgba(255,255,255,0.1)"
-                        }
-                      />
+                      {acc.walletId &&
+                      acc.ownerId &&
+                      acc.ownerId !== user?.uid ? (
+                        <View className="bg-blue-500/20 p-1.5 rounded-lg">
+                          <Users size={12} color="#3B82F6" />
+                        </View>
+                      ) : (
+                        <CreditCard
+                          size={14}
+                          color={
+                            isLight
+                              ? "rgba(0,0,0,0.1)"
+                              : "rgba(255,255,255,0.1)"
+                          }
+                        />
+                      )}
                     </View>
 
                     <View>
-                      <View className="flex-row items-center mb-0.5">
-                        <Text
-                          className={`${subTextColor} text-[8px] font-black uppercase tracking-widest`}
-                          numberOfLines={1}
-                        >
-                          {acc.name}
-                        </Text>
-                        {acc.walletId &&
-                          acc.ownerId &&
-                          acc.ownerId !== user?.uid && (
-                            <View className="ml-1">
-                              <Users size={8} color="#60A5FA" />
-                            </View>
-                          )}
-                      </View>
-                      <Text className={`${textColor} text-[16px] font-black`}>
+                      <Text
+                        className={`${subTextColor} text-[9px] font-black uppercase tracking-widest mb-1`}
+                        numberOfLines={1}
+                      >
+                        {acc.name}
+                      </Text>
+                      <Text className={`${textColor} text-[18px] font-black`}>
                         {formatCurrency(acc.currentBalance, hideBalance)}
                       </Text>
                     </View>
@@ -366,18 +498,18 @@ export default function DashboardScreen() {
               >
                 <GlassCard
                   className={`w-44 h-[145px] mr-3 p-4 border ${isLight ? "border-yellow-500/10" : "border-yellow-500/20"}`}
-                  borderRadius={24}
+                  borderRadius={32}
                 >
                   <View className="flex-1 justify-between">
                     <View className="flex-row justify-between items-start">
-                      <View className="w-9 h-9 rounded-2xl items-center justify-center bg-yellow-500/20">
-                        {getIcon("TrendingUp", 18, "#EAB308")}
+                      <View className="w-10 h-10 rounded-2xl items-center justify-center bg-yellow-500/20">
+                        {getIcon("TrendingUp", 20, "#EAB308")}
                       </View>
                       <View
-                        className={`px-2 py-0.5 rounded-lg ${totalProfit >= 0 ? "bg-green-500/10" : "bg-red-500/10"}`}
+                        className={`px-2 py-1 rounded-lg ${totalProfit >= 0 ? "bg-green-500/10" : "bg-red-500/10"}`}
                       >
                         <Text
-                          className={`text-[7px] font-black ${totalProfit >= 0 ? "text-green-400" : "text-red-400"}`}
+                          className={`text-[8px] font-black ${totalProfit >= 0 ? "text-green-400" : "text-red-400"}`}
                         >
                           {totalProfit >= 0 ? "+" : ""}
                           {profitPercent.toFixed(1)}%
@@ -387,12 +519,12 @@ export default function DashboardScreen() {
 
                     <View>
                       <Text
-                        className="text-yellow-500/60 text-[8px] font-black uppercase tracking-widest mb-0.5"
+                        className="text-yellow-500/60 text-[9px] font-black uppercase tracking-widest mb-1"
                         numberOfLines={1}
                       >
                         {t("dashboard.total_accumulation")}
                       </Text>
-                      <Text className={`${textColor} text-[14px] font-black`}>
+                      <Text className={`${textColor} text-[15px] font-black`}>
                         {totalQuantity}{" "}
                         {investmentAccounts[0]?.assetUnit ||
                           t("dashboard.unit_gold")}
@@ -402,12 +534,7 @@ export default function DashboardScreen() {
                     <View
                       className={`pt-2 border-t ${isLight ? "border-black/5" : "border-white/5"}`}
                     >
-                      <Text
-                        className={`${subTextColor} text-[7px] font-black uppercase tracking-widest mb-0.5`}
-                      >
-                        {t("dashboard.exchange_value")}
-                      </Text>
-                      <Text className="text-yellow-500 text-[13px] font-black">
+                      <Text className="text-yellow-500 text-[14px] font-black">
                         {formatCurrency(totalValue, hideBalance)}
                       </Text>
                     </View>
@@ -419,29 +546,34 @@ export default function DashboardScreen() {
         </ScrollView>
 
         {/* Compact Recent Activity Section */}
-        <View className="flex-row justify-between items-center mb-3 px-1">
+        <View className="flex-row justify-between items-center mb-4 px-1">
           <Text
-            className={`${textColor} text-sm font-black uppercase tracking-widest opacity-60`}
+            className={`${textColor} text-sm font-black uppercase tracking-[2px] opacity-80`}
           >
             {t("dashboard.recent_transactions")}
           </Text>
           <TouchableOpacity onPress={() => router.push("/transactions" as any)}>
-            <Text className="text-blue-400 text-[10px] font-bold uppercase">
+            <Text className="text-blue-500 text-[10px] font-black uppercase tracking-wider">
               {t("dashboard.view_all")}
             </Text>
           </TouchableOpacity>
         </View>
 
         {transactions.length === 0 ? (
-          <GlassCard className="py-8 items-center" borderRadius={20}>
+          <GlassCard className="py-12 items-center" borderRadius={32}>
+            <View
+              className={`w-12 h-12 rounded-full ${isLight ? "bg-slate-100" : "bg-slate-900"} items-center justify-center mb-3`}
+            >
+              <ArrowLeftRight size={24} color={subText} opacity={0.5} />
+            </View>
             <Text
-              className={`${subTextColor} text-[10px] font-black uppercase tracking-widest`}
+              className={`${subTextColor} text-[11px] font-black uppercase tracking-[2px]`}
             >
               {t("transactions.empty")}
             </Text>
           </GlassCard>
         ) : (
-          <GlassCard borderRadius={24} className="p-1">
+          <GlassCard borderRadius={32} className="p-2">
             {transactions.slice(0, 5).map((item, index) => {
               const category = getCategoryById(item.categoryId || "");
               const account = accounts.find((a) => a.id === item.accountId);
@@ -453,35 +585,35 @@ export default function DashboardScreen() {
                     router.push("/transactions");
                   }}
                   activeOpacity={0.7}
-                  className={`flex-row items-center p-3 ${index !== transactions.slice(0, 5).length - 1 ? (isLight ? "border-b border-black/5" : "border-b border-white/5") : ""}`}
+                  className={`flex-row items-center p-3.5 ${index !== transactions.slice(0, 5).length - 1 ? (isLight ? "border-b border-black/5" : "border-b border-white/5") : ""}`}
                 >
                   <View
-                    className="w-10 h-10 rounded-xl items-center justify-center mr-3"
+                    className="w-11 h-11 rounded-2xl items-center justify-center mr-4"
                     style={{
                       backgroundColor: (category?.color || "#5B7FFF") + "15",
                     }}
                   >
                     {item.type === "transfer" ? (
-                      <ArrowLeftRight size={20} color="#3498DB" />
+                      <ArrowLeftRight size={22} color="#3498DB" />
                     ) : (
                       getIcon(
                         category?.icon || "HelpCircle",
-                        20,
-                        category?.color || "#fff",
+                        22,
+                        category?.color || (isLight ? "#000" : "#fff"),
                       )
                     )}
                   </View>
 
                   <View className="flex-1">
                     <Text
-                      className={`${textColor} text-[13px] font-bold mb-0.5`}
+                      className={`${textColor} text-[14px] font-bold mb-0.5`}
                       numberOfLines={1}
                     >
                       {item.type === "transfer"
                         ? t("transactions.transfer")
-                        : (category?.name || t("dashboard.unclassified"))}
+                        : category?.name || t("dashboard.unclassified")}
                     </Text>
-                    <Text className={`${subTextColor} text-[9px] font-medium`}>
+                    <Text className={`${subTextColor} text-[10px] font-medium`}>
                       {account?.name || t("dashboard.account")} •{" "}
                       {format(new Date(item.date), "HH:mm • dd/MM")}
                     </Text>
@@ -489,15 +621,19 @@ export default function DashboardScreen() {
 
                   <View className="items-end">
                     <Text
-                      className={`text-[14px] font-black ${
+                      className={`text-[15px] font-black ${
                         item.type === "income"
-                          ? "text-green-400"
+                          ? "text-green-500"
                           : item.type === "expense"
-                            ? "text-red-400"
-                            : "text-blue-400"
+                            ? "text-red-500"
+                            : "text-blue-500"
                       }`}
                     >
-                      {item.type === "income" ? "+" : item.type === "expense" ? "-" : ""}
+                      {item.type === "income"
+                        ? "+"
+                        : item.type === "expense"
+                          ? "-"
+                          : ""}
                       {formatCurrency(item.amount, hideBalance).replace(
                         "₫",
                         "",

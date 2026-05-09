@@ -2,13 +2,14 @@ import { useSettingsStore } from "@/store/useSettingsStore";
 import { isLightTheme } from "@/utils/theme";
 import { BlurView } from "expo-blur";
 import React from "react";
-import { StyleSheet, View, ViewStyle, StyleProp } from "react-native";
+import { StyleProp, StyleSheet, View, ViewStyle } from "react-native";
 
 interface GlassCardProps {
   children: React.ReactNode;
   className?: string;
   intensity?: number;
   borderRadius?: number;
+  borderOpacity?: number;
   style?: StyleProp<ViewStyle>;
 }
 
@@ -17,6 +18,7 @@ export const GlassCard = ({
   className = "",
   intensity,
   borderRadius = 32,
+  borderOpacity,
   style,
 }: GlassCardProps) => {
   const { appTheme } = useSettingsStore();
@@ -31,10 +33,16 @@ export const GlassCard = ({
   const paddingClass = match ? match[0] : "p-5";
   const containerClass = className.replace(/p[xytrbl]?-\d+/, "");
 
+  const defaultOpacity = isLight ? 0.05 : 0.1;
+  const opacity = borderOpacity !== undefined ? borderOpacity : defaultOpacity;
+  const borderColor = isLight
+    ? `rgba(0,0,0,${opacity})`
+    : `rgba(255,255,255,${opacity})`;
+
   return (
     <View
-      className={`overflow-hidden border ${isLight ? "border-black/5" : "border-white/10"} ${containerClass}`}
-      style={[{ borderRadius }, style]}
+      className={`overflow-hidden border ${containerClass}`}
+      style={[{ borderRadius, borderColor }, style]}
     >
       <BlurView
         intensity={finalIntensity}

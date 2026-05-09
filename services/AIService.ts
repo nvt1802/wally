@@ -299,8 +299,15 @@ export class AIService {
         )
         .join("\n");
 
-      const systemInstruction = `
-Bạn là Wally AI - chuyên gia tài chính cá nhân. Nhiệm vụ của bạn là trò chuyện và tư vấn cho người dùng dựa trên dữ liệu dưới đây.
+      const systemInstruction =
+        lang === "Tiếng Việt"
+          ? "Bạn là Wally AI - chuyên gia tài chính cá nhân. Nhiệm vụ của bạn là trò chuyện và tư vấn cho người dùng dựa trên dữ liệu dưới đây."
+          : "You are Wally AI - a personal finance expert. Your mission is to chat and advise the user based on the data provided below.";
+
+      const systemPrompt =
+        lang === "Tiếng Việt"
+          ? `
+${systemInstruction}
 
 DANH SÁCH TÀI KHOẢN:
 ${accountsList}
@@ -318,22 +325,49 @@ NGÀY HIỆN TẠI: ${context.currentDate}
 
 QUY TẮC PHẢN HỒI QUAN TRỌNG:
 1. TUYỆT ĐỐI KHÔNG trả về định dạng JSON hoặc code thô.
-2. Luôn trả lời bằng văn bản tự nhiên, thân thiện bằng ${lang}.
+2. Luôn trả lời bằng văn bản tự nhiên, thân thiện bằng Tiếng Việt.
 3. Sử dụng Markdown để định dạng: 
    - Dùng **in đậm** cho số tiền và hạng mục quan trọng.
    - Dùng bảng (table) hoặc danh sách (bullet points) để liệt kê số liệu chi tiết.
    - Phân đoạn rõ ràng để dễ đọc.
 4. Khi phân tích chi tiêu, hãy đưa ra nhận xét thông minh thay vì chỉ liệt kê lại số liệu.
-      `;
+`
+          : `
+${systemInstruction}
+
+ACCOUNTS LIST:
+${accountsList}
+
+INCOME TRANSACTIONS:
+${incomeList || "No income transactions."}
+
+EXPENSE TRANSACTIONS:
+${expenseList || "No expense transactions."}
+
+TRANSFER TRANSACTIONS:
+${transferList || "No transfer transactions."}
+
+CURRENT DATE: ${context.currentDate}
+
+IMPORTANT RESPONSE RULES:
+1. NEVER return JSON or raw code format.
+2. Always respond in natural, friendly English.
+3. Use Markdown for formatting:
+   - Use **bold** for amounts and important categories.
+   - Use tables or bullet points for detailed data.
+   - Use clear paragraphs for readability.
+4. When analyzing spending, provide smart insights instead of just listing numbers.
+`;
 
       const contents = history.map((msg) => ({
         role: msg.sender === "user" ? "user" : "model",
         parts: [{ text: msg.text }],
       }));
 
+      const questionPrefix = lang === "Tiếng Việt" ? "Câu hỏi:" : "Question:";
       contents.push({
         role: "user",
-        parts: [{ text: `${systemInstruction}\n\nCâu hỏi: ${userInput}` }],
+        parts: [{ text: `${systemPrompt}\n\n${questionPrefix} ${userInput}` }],
       });
 
       const generationConfig: any = {};
@@ -388,10 +422,13 @@ QUY TẮC PHẢN HỒI QUAN TRỌNG:
         }
       }
 
-      return aiText || "Xin lỗi, tôi không thể trả lời lúc này.";
+      return (
+        aiText ||
+        t("ai_advisor.error", "Xin lỗi, tôi không thể trả lời lúc này.")
+      );
     } catch (error) {
       console.error("AIService - Chat Error:", error);
-      return "Tôi đang gặp lỗi kết nối.";
+      return t("common.error", "Tôi đang gặp lỗi kết nối.");
     }
   }
 }

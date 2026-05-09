@@ -197,7 +197,7 @@ export default function RootLayout() {
       // Reset other strictly cloud-dependent stores if needed
       useAchievementStore.getState().reset();
     }
-  }, [isReady]);
+  }, [isReady, user]);
 
   // Init Geofencing
   const { locationReminderEnabled } = useSettingsStore();
@@ -248,27 +248,44 @@ export default function RootLayout() {
   return (
     <GestureHandlerRootView style={{ flex: 1, backgroundColor: "#0F172A" }}>
       <ThemeProvider value={customTheme}>
-        <Stack screenOptions={{ contentStyle: { backgroundColor: "#0F172A" } }}>
-          <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-          <Stack.Screen name="categories" options={{ headerShown: false }} />
-          <Stack.Screen name="reports" options={{ headerShown: false }} />
-          <Stack.Screen name="goals" options={{ headerShown: false }} />
-          <Stack.Screen name="ai-advisor" options={{ headerShown: false }} />
+        <Stack
+          screenOptions={{
+            headerShown: false,
+            contentStyle: { backgroundColor: "#0F172A" },
+          }}
+        >
+          <Stack.Screen name="(tabs)" />
+          <Stack.Screen name="categories" />
+          <Stack.Screen name="reports" />
+          <Stack.Screen name="goals" />
+          <Stack.Screen name="ai-advisor" />
+          <Stack.Screen
+            name="account-form"
+            options={{ animation: "slide_from_right" }}
+          />
+          <Stack.Screen
+            name="transaction-form"
+            options={{ animation: "slide_from_right" }}
+          />
           <Stack.Screen
             name="modal"
-            options={{ presentation: "modal", title: "Details" }}
+            options={{
+              headerShown: true,
+              presentation: "modal",
+              title: "Details",
+            }}
           />
           <Stack.Screen
             name="badges"
-            options={{ headerShown: false, animation: "slide_from_right" }}
+            options={{ animation: "slide_from_right" }}
           />
           <Stack.Screen
             name="rewards"
-            options={{ headerShown: false, animation: "slide_from_right" }}
+            options={{ animation: "slide_from_right" }}
           />
           <Stack.Screen
             name="profile"
-            options={{ headerShown: false, animation: "slide_from_right" }}
+            options={{ animation: "slide_from_right" }}
           />
         </Stack>
         <StatusBar style="light" />

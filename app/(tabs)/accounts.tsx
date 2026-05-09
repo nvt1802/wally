@@ -1,18 +1,15 @@
 import { AccountCard } from "@/components/accounts/AccountCard";
-import { AccountForm } from "@/components/accounts/AccountForm";
 import { GoalSummaryCard } from "@/components/accounts/GoalSummaryCard";
 import { InvestmentGroup } from "@/components/accounts/InvestmentGroup";
-import { SettlementModal } from "@/components/accounts/SettlementModal";
-import { BottomSheet } from "@/components/ui/BottomSheet";
 import { Dialog } from "@/components/ui/Dialog";
 import { GlassCard } from "@/components/ui/GlassCard";
 import { useAccountStore } from "@/store/useAccountStore";
 import { useGoalStore } from "@/store/useGoalStore";
 import { useSettingsStore } from "@/store/useSettingsStore";
 import { useToastStore } from "@/store/useToastStore";
-import { Account, AccountType } from "@/types";
+import { Account } from "@/types";
+import { formatCurrency } from "@/utils/format";
 import { getAppBackground, useThemeColors } from "@/utils/theme";
-import { zodResolver } from "@hookform/resolvers/zod";
 import * as Haptics from "expo-haptics";
 import { useRouter } from "expo-router";
 import {
@@ -20,11 +17,11 @@ import {
   ChevronUp,
   Coins,
   Landmark,
+  Layers,
   Plus,
   Wallet,
 } from "lucide-react-native";
-import React, { useEffect, useMemo, useState } from "react";
-import { useForm } from "react-hook-form";
+import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   ImageBackground,
@@ -34,68 +31,18 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
-import * as z from "zod";
-
-const getAccountSchema = (t: any) =>
-  z
-    .object({
-      name: z.string().min(1, t("accounts.error_name_required")),
-      type: z.enum(["cash", "bank", "e-wallet", "savings", "investment"]),
-      initialBalance: z.union([z.string(), z.number()]).optional(),
-      color: z.string().min(1),
-      icon: z.string().min(1),
-      bankName: z.string().optional(),
-      interestRate: z.union([z.string(), z.number()]).optional(),
-      term: z.union([z.string(), z.number()]).optional(),
-      startDate: z.string().optional(),
-      sourceAccountId: z.string().optional(),
-      assetQuantity: z.union([z.string(), z.number()]).optional(),
-      assetPurchasePrice: z.union([z.string(), z.number()]).optional(),
-      assetUnit: z.string().optional(),
-      assetType: z.string().optional(),
-      assetPurchaseDate: z.string().optional(),
-      receivingAccountId: z.string().optional(),
-    })
-    .refine(
-      (data) => {
-        if (
-          (data.type === "savings" || data.type === "investment") &&
-          !data.sourceAccountId
-        ) {
-          return false;
-        }
-        return true;
-      },
-      {
-        message: t("accounts.error_source_required"),
-        path: ["sourceAccountId"],
-      },
-    );
-
-type AccountFormData = any; // Dùng any tạm thời để tránh lỗi type sâu với Zod/HookForm khi thêm nhiều trường optional
 
 export default function AccountsScreen() {
   const router = useRouter();
-  const {
-    accounts,
-    fetchAccounts,
-    addAccount,
-    updateAccount,
-    deleteAccount,
-    settleSavingsAccount,
-  } = useAccountStore();
+  const { accounts, fetchAccounts, deleteAccount } = useAccountStore();
   const { goals, fetchGoals } = useGoalStore();
+  const { exchangeRates, appTheme, fetchSettings, hideBalance } =
+    useSettingsStore();
   const { showToast } = useToastStore();
-  const { exchangeRates, appTheme, fetchSettings } = useSettingsStore();
   const { t } = useTranslation();
-  const { textColor, subTextColor, isLight } = useThemeColors();
-  const [modalVisible, setModalVisible] = useState(false);
-  const [deleteModalVisible, setDeleteModalVisible] = useState(false);
-  const modalScrollViewRef = React.useRef<ScrollView>(null);
+  const { textColor, subTextColor, subText, isLight, primary } =
+    useThemeColors();
 
-  const [settleModalVisible, setSettleModalVisible] = useState(false);
-  const [settleAmount, setSettleAmount] = useState("");
-  const [editingAccount, setEditingAccount] = useState<Account | null>(null);
   const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>(
     {
       consumer: true,
@@ -103,223 +50,50 @@ export default function AccountsScreen() {
     },
   );
 
+  const [deleteModalVisible, setDeleteModalVisible] = useState(false);
+  const [accountToDelete, setAccountToDelete] = useState<Account | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+
   useEffect(() => {
     fetchAccounts();
     fetchGoals();
     fetchSettings();
   }, [fetchAccounts, fetchGoals, fetchSettings]);
 
-  const {
-    control,
-    handleSubmit,
-    reset,
-    setValue,
-    watch,
-    formState: { errors },
-  } = useForm<AccountFormData>({
-    resolver: zodResolver(getAccountSchema(t)),
-    defaultValues: {
-      name: "",
-      type: "bank",
-      initialBalance: "0",
-      color: "#5B7FFF",
-      icon: "Wallet",
-      bankName: "",
-      interestRate: "",
-      term: "",
-      startDate: new Date().toISOString().split("T")[0],
-      sourceAccountId: "",
-      assetQuantity: "",
-      assetPurchasePrice: "",
-      assetUnit: t("accounts.asset_unit_gold"),
-      assetType: "gold",
-      assetPurchaseDate: new Date().toISOString().split("T")[0],
-      receivingAccountId: "",
-    },
-  });
-
   const openAddModal = () => {
-    setEditingAccount(null);
-    reset({
-      name: "",
-      type: "bank",
-      initialBalance: "",
-      currency: "VND",
-      color: "#5B7FFF",
-      icon: "Wallet",
-      bankName: "",
-      interestRate: undefined,
-      term: undefined,
-      startDate: new Date().toISOString().split("T")[0],
-      sourceAccountId: "",
-      assetQuantity: "",
-      assetPurchasePrice: "",
-      assetUnit: t("accounts.asset_unit_gold"),
-      assetType: "gold",
-      assetPurchaseDate: new Date().toISOString().split("T")[0],
-      receivingAccountId: "",
-    });
-    setModalVisible(true);
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    router.push("/account-form");
   };
 
   const openAddModalWithType = (type: "savings" | "investment") => {
-    setEditingAccount(null);
-    reset({
-      name: "",
-      type: type,
-      initialBalance: "",
-      currency: "VND",
-      color: type === "savings" ? "#4ADE80" : "#EAB308",
-      icon: type === "savings" ? "PiggyBank" : "TrendingUp",
-      bankName: "",
-      interestRate: undefined,
-      term: undefined,
-      startDate: new Date().toISOString().split("T")[0],
-      sourceAccountId: "",
-      assetQuantity: "",
-      assetPurchasePrice: "",
-      assetUnit: t("accounts.asset_unit_gold"),
-      assetType: "gold",
-      assetPurchaseDate: new Date().toISOString().split("T")[0],
-      receivingAccountId: "",
-    });
-    setModalVisible(true);
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    router.push({ pathname: "/account-form", params: { type } });
   };
 
   const openEditModal = (account: Account) => {
-    setEditingAccount(account);
-    reset({
-      name: account.name,
-      type: account.type as any,
-      initialBalance: account.initialBalance.toString(),
-      currency: account.currency || "VND",
-      color: account.color || "#5B7FFF",
-      icon: account.icon || "Wallet",
-      bankName: account.bankName || "",
-      interestRate: account.interestRate?.toString() || "",
-      term: account.term?.toString() || "",
-      startDate: account.startDate
-        ? account.startDate.split("T")[0]
-        : new Date().toISOString().split("T")[0],
-      sourceAccountId: account.sourceAccountId || "",
-      assetQuantity: account.assetQuantity?.toString() || "",
-      assetPurchasePrice: account.assetPurchasePrice?.toString() || "",
-      assetUnit: account.assetUnit || t("accounts.asset_unit_gold"),
-      assetType: account.assetType || "gold",
-      assetPurchaseDate:
-        account.assetPurchaseDate || new Date().toISOString().split("T")[0],
-      receivingAccountId: account.receivingAccountId || "",
-    });
-    setModalVisible(true);
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    router.push({ pathname: "/account-form", params: { id: account.id } });
   };
 
-  const onSubmit = async (data: any) => {
-    try {
-      // Làm sạch dữ liệu số
-      const cleanBalance = (data.initialBalance || "0")
-        .toString()
-        .replace(/[^0-9.-]/g, "");
-      const cleanQuantity = data.assetQuantity
-        ? data.assetQuantity.toString().replace(/[^0-9.-]/g, "")
-        : "0";
-      const cleanPurchasePrice = data.assetPurchasePrice
-        ? data.assetPurchasePrice.toString().replace(/[^0-9.-]/g, "")
-        : "0";
-
-      const accountData: any = {
-        name: data.name,
-        type: data.type as AccountType,
-        currency: data.currency || "VND",
-        color: data.color,
-        icon: data.icon,
-      };
-
-      if (data.type === "investment") {
-        const quantity = parseFloat(cleanQuantity) || 0;
-        const purchasePrice = parseFloat(cleanPurchasePrice) || 0;
-        accountData.assetQuantity = quantity;
-        accountData.assetPurchasePrice = purchasePrice;
-        accountData.assetUnit = data.assetUnit;
-        accountData.assetType = data.assetType;
-        accountData.assetPurchaseDate = data.assetPurchaseDate;
-        // initialBalance cho tích lũy = số lượng * giá mua
-        accountData.initialBalance = quantity * purchasePrice;
-      } else {
-        accountData.initialBalance = parseFloat(cleanBalance) || 0;
-      }
-
-      if (data.type === "savings") {
-        const cleanRate = data.interestRate
-          ? data.interestRate.toString().replace(/[^0-9.-]/g, "")
-          : "";
-        const cleanTerm = data.term
-          ? data.term.toString().replace(/[^0-9]/g, "")
-          : "";
-
-        accountData.bankName = data.bankName;
-        accountData.interestRate = cleanRate ? parseFloat(cleanRate) : null;
-        accountData.term = cleanTerm ? parseInt(cleanTerm) : null;
-        accountData.startDate = data.startDate;
-        accountData.sourceAccountId = data.sourceAccountId;
-        accountData.receivingAccountId = data.receivingAccountId;
-      }
-
-      if (data.type === "investment") {
-        accountData.sourceAccountId = data.sourceAccountId;
-      }
-
-      if (editingAccount) {
-        await updateAccount(editingAccount.id, accountData);
-        showToast(t("accounts.success_update"));
-      } else {
-        await addAccount(accountData);
-        showToast(t("accounts.success_add"));
-      }
-      setModalVisible(false);
-    } catch (error: any) {
-      console.error("Submit error:", error);
-      showToast(`${t("accounts.error_save")}: ${error.message || ""}`, "error");
-    }
+  const confirmDelete = (account: Account) => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    setAccountToDelete(account);
+    setDeleteModalVisible(true);
   };
-
-  const onFormError = (errors: any) => {
-    console.log("Form validation errors:", errors);
-    showToast(t("accounts.validation_error"), "error");
-  };
-
-  const [isDeleting, setIsDeleting] = useState(false);
 
   const handleDelete = async () => {
-    if (!editingAccount || isDeleting) return;
-
+    if (!accountToDelete || isDeleting) return;
     try {
       setIsDeleting(true);
-      await deleteAccount(editingAccount.id);
-      setDeleteModalVisible(false);
-      setModalVisible(false);
+      await deleteAccount(accountToDelete.id);
       showToast(t("accounts.success_delete"), "info");
+      setDeleteModalVisible(false);
     } catch (error) {
       console.error("Delete error:", error);
       showToast(t("accounts.error_delete"), "error");
     } finally {
       setIsDeleting(false);
-    }
-  };
-
-  const handleSettle = async () => {
-    if (!editingAccount || !settleAmount) {
-      showToast(t("accounts.settle_input_error"), "error");
-      return;
-    }
-    try {
-      await settleSavingsAccount(editingAccount.id, parseFloat(settleAmount));
-      setSettleModalVisible(false);
-      setModalVisible(false);
-      setSettleAmount("");
-      showToast(t("accounts.success_settle"), "info");
-    } catch (error) {
-      console.error("Settle error:", error);
-      showToast(t("accounts.error_settle"), "error");
+      setAccountToDelete(null);
     }
   };
 
@@ -339,7 +113,6 @@ export default function AccountsScreen() {
     totalCurrentValue: number;
   }
 
-  // Nhóm tài sản theo loại (ví dụ: Gold)
   const groupedAssets = useMemo<AssetGroup[]>(() => {
     const groups: Record<string, AssetGroup> = {};
 
@@ -360,7 +133,7 @@ export default function AccountsScreen() {
 
       groups[type].accounts.push({
         ...acc,
-        currentBalance: currentValue, // Cập nhật giá trị hiện tại dựa trên tỷ giá
+        currentBalance: currentValue,
       });
       groups[type].totalQuantity += acc.assetQuantity || 0;
       groups[type].totalInitialValue +=
@@ -370,6 +143,24 @@ export default function AccountsScreen() {
 
     return Object.values(groups);
   }, [investmentAccounts, exchangeRates]);
+
+  const consumerTotal = useMemo(
+    () =>
+      consumerAccounts.reduce((sum, acc) => sum + (acc.currentBalance || 0), 0),
+    [consumerAccounts],
+  );
+
+  const savingsTotal = useMemo(
+    () =>
+      savingsAccounts.reduce((sum, acc) => sum + (acc.currentBalance || 0), 0),
+    [savingsAccounts],
+  );
+
+  const investmentTotal = useMemo(
+    () =>
+      groupedAssets.reduce((sum, group) => sum + group.totalCurrentValue, 0),
+    [groupedAssets],
+  );
 
   const toggleGroup = (type: string) => {
     LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
@@ -386,6 +177,74 @@ export default function AccountsScreen() {
     return { totalTarget, totalCurrent, progress, count: goals.length };
   }, [goals]);
 
+  const renderSectionHeader = (
+    title: string,
+    count: number,
+    type: string,
+    color: string,
+    onAdd: () => void,
+    totalValue?: number,
+  ) => (
+    <View className="flex-row items-center justify-between mb-3 mt-4">
+      <TouchableOpacity
+        className="flex-1 flex-row items-center justify-between"
+        onPress={() => {
+          Haptics.selectionAsync();
+          toggleGroup(type);
+        }}
+        activeOpacity={0.7}
+      >
+        <View className="flex-row items-center">
+          <View
+            className="w-1 h-5 rounded-full mr-3"
+            style={{ backgroundColor: color }}
+          />
+          <View>
+            <Text
+              className={`${textColor} text-base font-black tracking-tight`}
+            >
+              {title}
+            </Text>
+            <Text
+              className={`${subTextColor} text-[10px] font-bold uppercase tracking-widest opacity-50`}
+            >
+              {count} {t("accounts.count_suffix", "tài khoản")}
+            </Text>
+          </View>
+        </View>
+
+        <View className="flex-row items-center gap-3">
+          {!expandedGroups[type] && totalValue !== undefined && (
+            <View
+              className={`px-3 py-1.5 rounded-2xl ${isLight ? "bg-black/5" : "bg-white/10"} border ${isLight ? "border-black/5" : "border-white/5"}`}
+            >
+              <Text className={`${textColor} text-[13px] font-black`}>
+                {formatCurrency(totalValue, hideBalance)}
+              </Text>
+            </View>
+          )}
+          <View className="opacity-30">
+            {expandedGroups[type] ? (
+              <ChevronUp size={18} color={textColor} />
+            ) : (
+              <ChevronDown size={18} color={textColor} />
+            )}
+          </View>
+        </View>
+      </TouchableOpacity>
+
+      <TouchableOpacity
+        onPress={() => {
+          Haptics.selectionAsync();
+          onAdd();
+        }}
+        className={`ml-4 w-9 h-9 rounded-2xl items-center justify-center ${isLight ? "bg-white shadow-sm" : "bg-white/10"} border border-white/10`}
+      >
+        <Plus size={18} color={color} strokeWidth={3} />
+      </TouchableOpacity>
+    </View>
+  );
+
   return (
     <ImageBackground
       source={getAppBackground(appTheme)}
@@ -393,19 +252,29 @@ export default function AccountsScreen() {
       resizeMode="cover"
     >
       <ScrollView
-        className="flex-1 px-5 pt-[60px]"
+        className="flex-1 px-5 pt-[50px]"
         contentContainerStyle={{ paddingBottom: 160 }}
+        showsVerticalScrollIndicator={false}
       >
-        <View className="flex-row justify-between items-center mb-8">
-          <View>
-            <Text className={`${textColor} text-3xl font-black tracking-tight`}>
-              {t("accounts.title")}
-            </Text>
-            <Text
-              className={`${subTextColor} text-[10px] font-black uppercase tracking-[2px]`}
+        <View className="mb-8 px-1">
+          <View className="flex-row items-center gap-3 mb-1">
+            <View
+              className={`w-10 h-10 rounded-2xl ${isLight ? "bg-black/5" : "bg-white/10"} items-center justify-center`}
             >
-              {t("accounts.subtitle")}
-            </Text>
+              <Layers size={22} color={primary} />
+            </View>
+            <View>
+              <Text
+                className={`${textColor} text-3xl font-black tracking-tight`}
+              >
+                {t("accounts.title")}
+              </Text>
+              <Text
+                className={`${subTextColor} text-[10px] font-black uppercase tracking-[3px]`}
+              >
+                {t("accounts.subtitle")}
+              </Text>
+            </View>
           </View>
         </View>
 
@@ -422,61 +291,31 @@ export default function AccountsScreen() {
 
         {/* 1. Tài khoản tiêu dùng */}
         <View className="mb-8">
-          <View className="flex-row items-center justify-between mb-4">
-            <TouchableOpacity
-              className="flex-row items-center gap-2 py-2"
-              onPress={() => {
-                Haptics.selectionAsync();
-                toggleGroup("consumer");
-              }}
-              activeOpacity={0.7}
-            >
-              <View className="w-1.5 h-1.5 rounded-full bg-blue-400/40" />
-              <Text
-                className={`${subTextColor} text-[10px] font-black tracking-widest uppercase`}
-              >
-                {t("accounts.consumer_section")}
-              </Text>
-              {expandedGroups["consumer"] ? (
-                <ChevronUp
-                  size={14}
-                  color={isLight ? "rgba(0,0,0,0.4)" : "rgba(255,255,255,0.4)"}
-                />
-              ) : (
-                <ChevronDown
-                  size={14}
-                  color={isLight ? "rgba(0,0,0,0.4)" : "rgba(255,255,255,0.4)"}
-                />
-              )}
-            </TouchableOpacity>
-            <TouchableOpacity
-              onPress={() => {
-                Haptics.selectionAsync();
-                openAddModal();
-              }}
-              className="w-6 h-6 rounded-full bg-blue-500/20 items-center justify-center"
-            >
-              <Plus size={14} color="#5B7FFF" />
-            </TouchableOpacity>
-          </View>
+          {renderSectionHeader(
+            t("accounts.consumer_section"),
+            consumerAccounts.length,
+            "consumer",
+            "#3B82F6",
+            openAddModal,
+            consumerTotal,
+          )}
 
           {expandedGroups["consumer"] &&
             (consumerAccounts.length === 0 ? (
-              <TouchableOpacity onPress={openAddModal}>
-                <GlassCard intensity={15} className="border-blue-500/10">
-                  <View className="flex-row items-center opacity-40">
-                    <View className="w-12 h-12 rounded-2xl bg-blue-500/10 items-center justify-center mr-4">
-                      <Wallet size={24} color="#5B7FFF" />
-                    </View>
-                    <View>
-                      <Text className={`${textColor} text-base font-bold`}>
-                        {t("accounts.placeholder_consumer")}
-                      </Text>
-                      <Text className={`${subTextColor} text-xs`}>
-                        {t("accounts.placeholder_consumer_desc")}
-                      </Text>
-                    </View>
+              <TouchableOpacity onPress={openAddModal} activeOpacity={0.8}>
+                <GlassCard
+                  className="py-10 items-center border-dashed border-blue-500/20"
+                  borderRadius={32}
+                >
+                  <View className="w-14 h-14 rounded-3xl bg-blue-500/10 items-center justify-center mb-4">
+                    <Wallet size={32} color="#3B82F6" opacity={0.6} />
                   </View>
+                  <Text className={`${textColor} text-base font-black mb-1`}>
+                    {t("accounts.placeholder_consumer")}
+                  </Text>
+                  <Text className={`${subTextColor} text-xs text-center px-6`}>
+                    {t("accounts.placeholder_consumer_desc")}
+                  </Text>
                 </GlassCard>
               </TouchableOpacity>
             ) : (
@@ -485,6 +324,7 @@ export default function AccountsScreen() {
                   key={acc.id}
                   account={acc}
                   onPress={openEditModal}
+                  onDelete={confirmDelete}
                 />
               ))
             ))}
@@ -492,61 +332,34 @@ export default function AccountsScreen() {
 
         {/* 2. Tài khoản tiết kiệm */}
         <View className="mb-8">
-          <View className="flex-row items-center justify-between mb-4">
-            <TouchableOpacity
-              className="flex-row items-center gap-2 py-2"
-              onPress={() => {
-                Haptics.selectionAsync();
-                toggleGroup("savings");
-              }}
-              activeOpacity={0.7}
-            >
-              <View className="w-1.5 h-1.5 rounded-full bg-green-400/40" />
-              <Text
-                className={`${subTextColor} text-[10px] font-black tracking-widest uppercase`}
-              >
-                {t("accounts.savings_section")}
-              </Text>
-              {expandedGroups["savings"] ? (
-                <ChevronUp
-                  size={14}
-                  color={isLight ? "rgba(0,0,0,0.4)" : "rgba(255,255,255,0.4)"}
-                />
-              ) : (
-                <ChevronDown
-                  size={14}
-                  color={isLight ? "rgba(0,0,0,0.4)" : "rgba(255,255,255,0.4)"}
-                />
-              )}
-            </TouchableOpacity>
-            <TouchableOpacity
-              onPress={() => {
-                Haptics.selectionAsync();
-                openAddModalWithType("savings");
-              }}
-              className="w-6 h-6 rounded-full bg-green-500/20 items-center justify-center"
-            >
-              <Plus size={14} color="#4ADE80" />
-            </TouchableOpacity>
-          </View>
+          {renderSectionHeader(
+            t("accounts.savings_section"),
+            savingsAccounts.length,
+            "savings",
+            "#10B981",
+            () => openAddModalWithType("savings"),
+            savingsTotal,
+          )}
 
           {expandedGroups["savings"] &&
             (savingsAccounts.length === 0 ? (
-              <TouchableOpacity onPress={() => openAddModalWithType("savings")}>
-                <GlassCard intensity={15} className="border-green-500/10">
-                  <View className="flex-row items-center opacity-40">
-                    <View className="w-12 h-12 rounded-2xl bg-green-500/10 items-center justify-center mr-4">
-                      <Landmark size={24} color="#4ADE80" />
-                    </View>
-                    <View>
-                      <Text className={`${textColor} text-base font-bold`}>
-                        {t("accounts.placeholder_savings")}
-                      </Text>
-                      <Text className={`${subTextColor} text-xs`}>
-                        {t("accounts.placeholder_savings_desc")}
-                      </Text>
-                    </View>
+              <TouchableOpacity
+                onPress={() => openAddModalWithType("savings")}
+                activeOpacity={0.8}
+              >
+                <GlassCard
+                  className="py-10 items-center border-dashed border-emerald-500/20"
+                  borderRadius={32}
+                >
+                  <View className="w-14 h-14 rounded-3xl bg-emerald-500/10 items-center justify-center mb-4">
+                    <Landmark size={32} color="#10B981" opacity={0.6} />
                   </View>
+                  <Text className={`${textColor} text-base font-black mb-1`}>
+                    {t("accounts.placeholder_savings")}
+                  </Text>
+                  <Text className={`${subTextColor} text-xs text-center px-6`}>
+                    {t("accounts.placeholder_savings_desc")}
+                  </Text>
                 </GlassCard>
               </TouchableOpacity>
             ) : (
@@ -555,6 +368,7 @@ export default function AccountsScreen() {
                   key={acc.id}
                   account={acc}
                   onPress={openEditModal}
+                  onDelete={confirmDelete}
                 />
               ))
             ))}
@@ -562,103 +376,52 @@ export default function AccountsScreen() {
 
         {/* 3. Tích lũy */}
         <View className="mb-8">
-          <View className="flex-row items-center justify-between mb-4">
-            <View className="flex-row items-center gap-2">
-              <View className="w-1.5 h-1.5 rounded-full bg-yellow-500/40" />
-              <Text
-                className={`${subTextColor} text-[10px] font-black tracking-widest uppercase`}
-              >
-                {t("accounts.investment_section")}
-              </Text>
-            </View>
-            <TouchableOpacity
-              onPress={() => openAddModalWithType("investment")}
-              className="w-6 h-6 rounded-full bg-yellow-500/20 items-center justify-center"
-            >
-              <Plus size={14} color="#EAB308" />
-            </TouchableOpacity>
-          </View>
-
-          {groupedAssets.length === 0 ? (
-            <TouchableOpacity
-              onPress={() => openAddModalWithType("investment")}
-            >
-              <GlassCard intensity={15} className="border-yellow-500/10">
-                <View className="flex-row items-center opacity-40">
-                  <View className="w-12 h-12 rounded-2xl bg-yellow-500/10 items-center justify-center mr-4">
-                    <Coins size={24} color="#EAB308" />
-                  </View>
-                  <View>
-                    <Text className={`${textColor} text-base font-bold`}>
-                      {t("accounts.placeholder_investment")}
-                    </Text>
-                    <Text className={`${subTextColor} text-xs`}>
-                      {t("accounts.placeholder_investment_desc")}
-                    </Text>
-                  </View>
-                </View>
-              </GlassCard>
-            </TouchableOpacity>
-          ) : (
-            <View className="gap-2">
-              {groupedAssets.map((group) => (
-                <InvestmentGroup
-                  key={group.type}
-                  group={group}
-                  isExpanded={expandedGroups[group.type]}
-                  onToggle={toggleGroup}
-                  onEditAccount={openEditModal}
-                />
-              ))}
-            </View>
+          {renderSectionHeader(
+            t("accounts.investment_section"),
+            investmentAccounts.length,
+            "investment",
+            "#EAB308",
+            () => openAddModalWithType("investment"),
+            investmentTotal,
           )}
+
+          {expandedGroups["investment"] &&
+            (groupedAssets.length === 0 ? (
+              <TouchableOpacity
+                onPress={() => openAddModalWithType("investment")}
+                activeOpacity={0.8}
+              >
+                <GlassCard
+                  className="py-10 items-center border-dashed border-yellow-500/20"
+                  borderRadius={32}
+                >
+                  <View className="w-14 h-14 rounded-3xl bg-yellow-500/10 items-center justify-center mb-4">
+                    <Coins size={32} color="#EAB308" opacity={0.6} />
+                  </View>
+                  <Text className={`${textColor} text-base font-black mb-1`}>
+                    {t("accounts.placeholder_investment")}
+                  </Text>
+                  <Text className={`${subTextColor} text-xs text-center px-6`}>
+                    {t("accounts.placeholder_investment_desc")}
+                  </Text>
+                </GlassCard>
+              </TouchableOpacity>
+            ) : (
+              <View className="gap-2">
+                {groupedAssets.map((group) => (
+                  <InvestmentGroup
+                    key={group.type}
+                    group={group}
+                    isExpanded={expandedGroups[group.type]}
+                    onToggle={toggleGroup}
+                    onEditAccount={openEditModal}
+                    onDeleteAccount={confirmDelete}
+                  />
+                ))}
+              </View>
+            ))}
         </View>
       </ScrollView>
-
-      {/* Modal CRUD Tài khoản */}
-      <BottomSheet
-        visible={modalVisible}
-        onClose={() => {
-          setModalVisible(false);
-          setDeleteModalVisible(false);
-        }}
-        title={
-          editingAccount
-            ? t("accounts.edit_account")
-            : t("accounts.add_account")
-        }
-      >
-        <AccountForm
-          form={
-            {
-              control,
-              handleSubmit,
-              reset,
-              setValue,
-              watch,
-              formState: { errors },
-            } as any
-          }
-          editingAccount={editingAccount}
-          onDelete={() => setDeleteModalVisible(true)}
-          onSubmit={onSubmit}
-          onFormError={onFormError}
-          accounts={accounts}
-          modalScrollViewRef={modalScrollViewRef}
-          onSettle={() => {
-            setSettleAmount(editingAccount?.currentBalance.toString() || "");
-            setSettleModalVisible(true);
-          }}
-        />
-      </BottomSheet>
-
-      <SettlementModal
-        visible={settleModalVisible}
-        onClose={() => setSettleModalVisible(false)}
-        onConfirm={handleSettle}
-        amount={settleAmount}
-        onAmountChange={setSettleAmount}
-      />
 
       <Dialog
         visible={deleteModalVisible}
@@ -666,8 +429,11 @@ export default function AccountsScreen() {
         onConfirm={handleDelete}
         title={t("accounts.delete_confirm_title")}
         description={
-          <Text className={`${subTextColor} text-sm text-center leading-5`}>
-            {t("accounts.delete_confirm_desc", { name: editingAccount?.name })}
+          <Text
+            style={{ color: subText }}
+            className="text-sm text-center leading-5"
+          >
+            {t("accounts.delete_confirm_desc", { name: accountToDelete?.name })}
           </Text>
         }
         confirmLabel={

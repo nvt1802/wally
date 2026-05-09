@@ -16,16 +16,17 @@ import {
   Brain,
   CheckCircle2,
   Database,
+  HandCoins,
   Info,
   Lock,
+  Menu,
   RefreshCw,
   Share2,
+  ShieldAlert,
   ShieldCheck,
+  ShoppingBag,
   TrendingUp,
   Users,
-  ShoppingBag,
-  HandCoins,
-  ShieldAlert,
 } from "lucide-react-native";
 
 import { ProfileHeader } from "@/components/settings/ProfileHeader";
@@ -46,13 +47,26 @@ import {
 import { getAppBackground, useThemeColors } from "@/utils/theme";
 import * as Haptics from "expo-haptics";
 
-import { useTranslation } from "react-i18next";
 import { formatCurrency, formatCurrencyInput } from "@/utils/format";
+import { useTranslation } from "react-i18next";
 
 export default function SettingsScreen() {
   const router = useRouter();
-  const { appTheme, fetchSettings, dailySpendingLimit, updateDailySpendingLimit } = useSettingsStore();
-  const { textColor, subTextColor, isLight, text, subText, borderColor } = useThemeColors();
+  const {
+    appTheme,
+    fetchSettings,
+    dailySpendingLimit,
+    updateDailySpendingLimit,
+  } = useSettingsStore();
+  const {
+    textColor,
+    subTextColor,
+    isLight,
+    text,
+    subText,
+    borderColor,
+    primary,
+  } = useThemeColors();
 
   const { user, setUser } = useAuthStore();
   const [isSyncing, setIsSyncing] = useState(false);
@@ -248,14 +262,25 @@ export default function SettingsScreen() {
         contentContainerStyle={{ paddingBottom: 120 }}
       >
         <View className="px-6 pt-[60px] mb-8">
-          <Text className={`${textColor} text-3xl font-black tracking-tight`}>
-            {t("settings.title")}
-          </Text>
-          <Text
-            className={`${subTextColor} text-xs font-bold uppercase tracking-[4px]`}
-          >
-            {t("settings.system_section")}
-          </Text>
+          <View className="flex-row items-center gap-3">
+            <View
+              className={`w-10 h-10 rounded-2xl ${isLight ? "bg-black/5" : "bg-white/10"} items-center justify-center`}
+            >
+              <Menu size={22} color={primary} />
+            </View>
+            <View>
+              <Text
+                className={`${textColor} text-3xl font-black tracking-tight`}
+              >
+                {t("settings.title")}
+              </Text>
+              <Text
+                className={`${subTextColor} text-[10px] font-black uppercase tracking-[3px]`}
+              >
+                {t("settings.system_section")}
+              </Text>
+            </View>
+          </View>
         </View>
 
         <View className="px-6 mb-8">
@@ -292,11 +317,11 @@ export default function SettingsScreen() {
 
           {/* Detailed Settings List */}
           <View className="flex-row items-center gap-2 mb-4 ml-1">
-            <View
-              className={`w-1.5 h-1.5 rounded-full ${isLight ? "bg-purple-600" : "bg-purple-400/40"}`}
-            />
+            <View className="w-7 h-7 rounded-lg bg-blue-500/10 items-center justify-center">
+              <Database size={14} color="#3B82F6" />
+            </View>
             <Text
-              className={`${subTextColor} text-[10px] font-black tracking-widest uppercase`}
+              className={`${textColor} text-sm font-black tracking-wider uppercase`}
             >
               {t("settings.advanced_section")}
             </Text>
@@ -304,8 +329,8 @@ export default function SettingsScreen() {
 
           <GlassCard
             className="mb-8 p-1"
-            intensity={isLight ? 80 : 30}
-            borderRadius={24}
+            intensity={isLight ? 70 : 25}
+            borderRadius={28}
           >
             <SettingsListItem
               icon={Database}
@@ -356,13 +381,31 @@ export default function SettingsScreen() {
               text={text}
               subText={subText}
             />
-            <View
-              className={`h-[1px] ${isLight ? "bg-black/5" : "bg-white/5"} mx-4`}
-            />
+          </GlassCard>
+
+          <View className="flex-row items-center gap-2 mb-4 ml-1">
+            <View className="w-7 h-7 rounded-lg bg-purple-500/10 items-center justify-center">
+              <Brain size={14} color="#A855F7" />
+            </View>
+            <Text
+              className={`${textColor} text-sm font-black tracking-wider uppercase`}
+            >
+              Intelligence & Tools
+            </Text>
+          </View>
+
+          <GlassCard
+            className="mb-8 p-1"
+            intensity={isLight ? 70 : 25}
+            borderRadius={28}
+          >
             <SettingsListItem
               icon={Brain}
               title={t("ai_settings.title")}
-              subtitle={t("ai_settings.menu_subtitle", "Cấu hình mô hình Gemini & Gemma")}
+              subtitle={t(
+                "ai_settings.menu_subtitle",
+                "Cấu hình mô hình Gemini & Gemma",
+              )}
               color="#A855F7"
               onPress={() => router.push("/ai-settings")}
               isLight={isLight}
@@ -375,7 +418,10 @@ export default function SettingsScreen() {
             <SettingsListItem
               icon={ShoppingBag}
               title={t("settings.shopping_list", "Danh sách mua sắm")}
-              subtitle={t("settings.shopping_list_desc", "Quản lý đồ cần mua & đi chợ")}
+              subtitle={t(
+                "settings.shopping_list_desc",
+                "Quản lý đồ cần mua & đi chợ",
+              )}
               color="#6366F1"
               onPress={() => router.push("/shopping-list")}
               isLight={isLight}
@@ -388,7 +434,10 @@ export default function SettingsScreen() {
             <SettingsListItem
               icon={HandCoins}
               title={t("settings.debts", "Ghi nợ & Cho vay")}
-              subtitle={t("settings.debts_desc", "Theo dõi các khoản nợ & mượn")}
+              subtitle={t(
+                "settings.debts_desc",
+                "Theo dõi các khoản nợ & mượn",
+              )}
               color="#10B981"
               onPress={() => router.push("/debts")}
               isLight={isLight}
@@ -403,12 +452,18 @@ export default function SettingsScreen() {
               title={t("settings.daily_spending_limit")}
               subtitle={
                 dailySpendingLimit > 0
-                  ? t("settings.limit_set", { amount: formatCurrency(dailySpendingLimit) })
+                  ? t("settings.limit_set", {
+                      amount: formatCurrency(dailySpendingLimit),
+                    })
                   : t("settings.daily_spending_limit_desc")
               }
               color="#EF4444"
               onPress={() => {
-                setTempLimit(dailySpendingLimit > 0 ? formatCurrencyInput(dailySpendingLimit.toString()) : "");
+                setTempLimit(
+                  dailySpendingLimit > 0
+                    ? formatCurrencyInput(dailySpendingLimit.toString())
+                    : "",
+                );
                 setLimitDialogVisible(true);
               }}
               isLight={isLight}
@@ -418,19 +473,19 @@ export default function SettingsScreen() {
           </GlassCard>
 
           <View className="flex-row items-center gap-2 mb-4 ml-1 mt-6">
-            <View
-              className={`w-1.5 h-1.5 rounded-full ${isLight ? "bg-green-600" : "bg-green-400/40"}`}
-            />
+            <View className="w-7 h-7 rounded-lg bg-green-500/10 items-center justify-center">
+              <Lock size={14} color="#10B981" />
+            </View>
             <Text
-              className={`${subTextColor} text-[10px] font-black tracking-widest uppercase`}
+              className={`${textColor} text-sm font-black tracking-wider uppercase`}
             >
               {t("settings.security_section")}
             </Text>
           </View>
           <GlassCard
             className="mb-6 p-1"
-            intensity={isLight ? 70 : 20}
-            borderRadius={24}
+            intensity={isLight ? 70 : 25}
+            borderRadius={28}
           >
             <SettingsListItem
               icon={Lock}
@@ -526,11 +581,11 @@ export default function SettingsScreen() {
 
           {/* System & Info Section */}
           <View className="flex-row items-center gap-2 mb-4 ml-1 mt-6">
-            <View
-              className={`w-1.5 h-1.5 rounded-full ${isLight ? "bg-blue-600" : "bg-blue-400/40"}`}
-            />
+            <View className="w-7 h-7 rounded-lg bg-blue-500/10 items-center justify-center">
+              <Info size={14} color="#3B82F6" />
+            </View>
             <Text
-              className={`${subTextColor} text-[10px] font-black tracking-widest uppercase`}
+              className={`${textColor} text-sm font-black tracking-wider uppercase`}
             >
               {t("settings.system_section")}
             </Text>
@@ -538,8 +593,8 @@ export default function SettingsScreen() {
 
           <GlassCard
             className="mb-8 p-1"
-            intensity={isLight ? 70 : 20}
-            borderRadius={24}
+            intensity={isLight ? 70 : 25}
+            borderRadius={28}
           >
             <SettingsListItem
               icon={Share2}
@@ -574,6 +629,21 @@ export default function SettingsScreen() {
               subText={subText}
             />
           </GlassCard>
+          {/* Footer Info */}
+          <View className="items-center justify-center py-8 opacity-40">
+            <View className="flex-row items-center gap-2 mb-2">
+              <View className="w-6 h-[1px] bg-white/20" />
+              <Text
+                className={`${textColor} text-[10px] font-black uppercase tracking-[2px]`}
+              >
+                Wally Wallet
+              </Text>
+              <View className="w-6 h-[1px] bg-white/20" />
+            </View>
+            <Text className={`${subTextColor} text-[8px] font-bold`}>
+              Version 1.2.5 • Made with ❤️ by Wally Team
+            </Text>
+          </View>
         </View>
       </ScrollView>
 
@@ -618,9 +688,11 @@ export default function SettingsScreen() {
         description={
           <View className="w-full mt-4">
             <Text className={`${subTextColor} text-center text-xs mb-4`}>
-              {t("settings.daily_limit_modal_desc", "Hệ thống sẽ gửi cảnh báo khi bạn chi tiêu vượt quá hạn mức này trong ngày.")}
+              {t("settings.daily_limit_modal_desc")}
             </Text>
-            <View className={`h-16 rounded-2xl border ${borderColor} bg-black/5 flex-row items-center px-4`}>
+            <View
+              className={`h-16 rounded-2xl border ${borderColor} bg-black/5 flex-row items-center px-4`}
+            >
               <TextInput
                 className={`flex-1 ${textColor} text-xl font-black`}
                 placeholder="0"

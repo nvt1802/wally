@@ -1,4 +1,5 @@
-import { Mic, Scan } from "lucide-react-native";
+import { useThemeColors } from "@/utils/theme";
+import { Mic, Plus, Scan } from "lucide-react-native";
 import React from "react";
 import { useTranslation } from "react-i18next";
 import { ActivityIndicator, Text, TouchableOpacity, View } from "react-native";
@@ -21,30 +22,32 @@ export const TransactionHeader: React.FC<TransactionHeaderProps> = ({
   isProcessingVoice,
 }) => {
   const { t } = useTranslation();
+  const { primary, isLight } = useThemeColors();
+
+  if (isEditing) return null;
+
   return (
-    <View className="px-6 mb-5 flex-row justify-between items-end">
-      <View>
-        <Text className={`${textColor} text-3xl font-black tracking-tight`}>
-          {isEditing
-            ? t("transactions.header_edit")
-            : t("transactions.header_add")}
-        </Text>
-        <View className="flex-row items-center gap-2 mt-0.5">
-          <View
-            className={`w-1 h-1 rounded-full ${isEditing ? "bg-orange-500" : "bg-blue-500"}`}
-          />
+    <View className="px-6 mb-8 flex-row justify-between items-end">
+      <View className="flex-row items-center gap-3">
+        <View
+          className={`w-10 h-10 rounded-2xl ${isLight ? "bg-black/5" : "bg-white/10"} items-center justify-center`}
+        >
+          <Plus size={22} color={primary} />
+        </View>
+        <View>
+          <Text className={`${textColor} text-3xl font-black tracking-tight`}>
+            {t("transactions.header_add")}
+          </Text>
           <Text
-            className={`${subTextColor} text-[9px] font-black uppercase tracking-[1.5px]`}
+            className={`${subTextColor} text-[10px] font-black uppercase tracking-[3px]`}
           >
-            {isEditing
-              ? t("transactions.update_transaction")
-              : t("transactions.new_transaction")}
+            {t("transactions.new_transaction")}
           </Text>
         </View>
       </View>
 
-      {!isEditing && (onScanPress || onVoicePress) && (
-        <View className="flex-row gap-2">
+      {(onScanPress || onVoicePress) && (
+        <View className="flex-row gap-2 mb-1">
           {onVoicePress && (
             <TouchableOpacity
               onPress={onVoicePress}

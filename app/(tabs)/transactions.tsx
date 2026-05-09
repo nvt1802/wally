@@ -1,5 +1,4 @@
-import { TransactionEditForm } from "@/components/transactions/TransactionEditForm";
-import { BottomSheet } from "@/components/ui/BottomSheet";
+import { TransactionListItem } from "@/components/transactions/TransactionListItem";
 import { Dialog } from "@/components/ui/Dialog";
 import { GlassCard } from "@/components/ui/GlassCard";
 import { useAccountStore } from "@/store/useAccountStore";
@@ -9,61 +8,58 @@ import { useToastStore } from "@/store/useToastStore";
 import { useTransactionStore } from "@/store/useTransactionStore";
 import { Transaction } from "@/types";
 import { formatCurrency } from "@/utils/format";
-import { getIcon } from "@/utils/icons";
-import { getAppBackground, isLightTheme } from "@/utils/theme";
+import { getAppBackground, useThemeColors } from "@/utils/theme";
 
 import { useAuthStore } from "@/store/useAuthStore";
 import { format } from "date-fns";
 import { enUS as enLocale, vi as viLocale } from "date-fns/locale";
 import * as Haptics from "expo-haptics";
-import { useFocusEffect } from "expo-router";
+import { useFocusEffect, useRouter } from "expo-router";
 import {
-  ArrowLeftRight,
   ChevronLeft,
   ChevronRight,
-  Trash2,
+  History,
+  Search,
   TrendingDown,
   TrendingUp,
   Users,
+  X,
 } from "lucide-react-native";
 import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   ImageBackground,
   RefreshControl,
-  ScrollView,
+  SectionList,
   Text,
+  TextInput,
   TouchableOpacity,
   View,
 } from "react-native";
 
 export default function TransactionsScreen() {
+  const router = useRouter();
   const { transactions, fetchTransactions, deleteTransaction, isLoading } =
     useTransactionStore();
   const { fetchCategories, getCategoryById } = useCategoryStore();
   const { fetchAccounts, getAccountById } = useAccountStore();
   const { showToast } = useToastStore();
   const { appTheme, fetchSettings, hideBalance } = useSettingsStore();
+  const { textColor, subTextColor, primary, isLight } = useThemeColors();
 
   const { t, i18n } = useTranslation();
   const { user } = useAuthStore();
-  const isLight = isLightTheme(appTheme);
-  const textColor = isLight ? "text-slate-900" : "text-white";
-  const subTextColor = isLight ? "text-slate-500" : "text-slate-400";
   const iconColor = isLight ? "#0F172A" : "#FFFFFF";
-
-  const dateLocale = i18n.language === "vi" ? viLocale : enLocale;
 
   const [currentDate, setCurrentDate] = useState(new Date());
   const [deleteModalVisible, setDeleteModalVisible] = useState(false);
-  const [editModalVisible, setEditModalVisible] = useState(false);
   const [transactionToDelete, setTransactionToDelete] = useState<string | null>(
     null,
   );
-  const [editingTransactionId, setEditingTransactionId] = useState<
-    string | null
-  >(null);
   const [showShared, setShowShared] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+
+  const dateLocale = i18n.language === "vi" ? viLocale : enLocale;
 
   const monthString = format(currentDate, "yyyy-MM");
   const monthDisplay = format(currentDate, t("transactions.month_format"));
@@ -83,10 +79,23 @@ export default function TransactionsScreen() {
 
   const filteredTransactions = useMemo(() => {
     return transactions.filter((t) => {
-      if (showShared) return true;
-      return !t.walletId || t.walletId === user?.uid;
+      const isSharedMatch = showShared
+        ? true
+        : !t.walletId || t.walletId === user?.uid;
+      if (!isSharedMatch) return false;
+
+      if (!searchQuery) return true;
+
+      const category = t.categoryId ? getCategoryById(t.categoryId) : null;
+      const query = searchQuery.toLowerCase();
+
+      return (
+        (t.note || "").toLowerCase().includes(query) ||
+        (category?.name || "").toLowerCase().includes(query) ||
+        t.amount.toString().includes(query)
+      );
     });
-  }, [transactions, showShared, user?.uid]);
+  }, [transactions, showShared, searchQuery, user?.uid, getCategoryById]);
 
   const stats = useMemo(() => {
     const income = filteredTransactions
@@ -122,107 +131,7 @@ export default function TransactionsScreen() {
     }
   };
 
-  const renderItem = ({
-    item,
-    index,
-    isLast,
-  }: {
-    item: Transaction;
-    index: number;
-    isLast: boolean;
-  }) => {
-    const category = item.categoryId ? getCategoryById(item.categoryId) : null;
-    const account = getAccountById(item.accountId);
-    const toAccount = item.toAccountId
-      ? getAccountById(item.toAccountId)
-      : null;
-
-    return (
-      <TouchableOpacity
-        key={item.id}
-        onPress={() => {
-          Haptics.selectionAsync();
-        }}
-        onLongPress={() => {
-          Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-          setEditingTransactionId(item.id);
-          setEditModalVisible(true);
-        }}
-        activeOpacity={0.7}
-        className={`flex-row items-center p-3 ${!isLast ? `border-b ${isLight ? "border-black/5" : "border-white/5"}` : ""}`}
-      >
-        <View
-          className="w-10 h-10 rounded-xl items-center justify-center mr-3"
-          style={{ backgroundColor: (category?.color || "#5B7FFF") + "15" }}
-        >
-          {item.type === "transfer" ? (
-            <ArrowLeftRight size={20} color="#3498DB" />
-          ) : (
-            getIcon(
-              category?.icon || "HelpCircle",
-              20,
-              category?.color || "#fff",
-            )
-          )}
-        </View>
-
-        <View className="flex-1">
-          <Text
-            className={`${textColor} text-[13px] font-bold mb-0.5`}
-            numberOfLines={1}
-          >
-            {item.note ||
-              (item.type === "transfer"
-                ? t("transactions.transfer")
-                : category?.name)}
-          </Text>
-          <View className="flex-row items-center gap-1">
-            <Text className={`${subTextColor} text-[9px] font-medium`}>
-              {item.type === "transfer"
-                ? `${account?.name}${account?.walletId && account?.ownerId !== user?.uid ? " (S)" : ""} → ${toAccount?.name}${toAccount?.walletId && toAccount?.ownerId !== user?.uid ? " (S)" : ""}`
-                : account?.name}
-              {" • "}
-              {format(new Date(item.date), "HH:mm")}
-            </Text>
-            {account?.walletId && account?.ownerId !== user?.uid && (
-              <Users size={8} color="#60A5FA" />
-            )}
-          </View>
-        </View>
-
-        <View className="items-end mr-3">
-          <Text
-            className={`text-[14px] font-black ${item.type === "income" ? "text-green-400" : item.type === "expense" ? "text-red-400" : "text-blue-400"}`}
-          >
-            {item.type === "income" ? "+" : item.type === "expense" ? "-" : ""}
-            {formatCurrency(item.amount, hideBalance).replace("₫", "")}
-          </Text>
-          <Text
-            className={`${subTextColor} text-[8px] font-black uppercase tracking-wider`}
-          >
-            VND
-          </Text>
-        </View>
-
-        <TouchableOpacity
-          onPress={() => {
-            Haptics.selectionAsync();
-            handleDelete(item.id);
-          }}
-          className="p-1"
-        >
-          <Trash2
-            size={12}
-            color={
-              isLight ? "rgba(15, 23, 42, 0.15)" : "rgba(255,255,255,0.15)"
-            }
-          />
-        </TouchableOpacity>
-      </TouchableOpacity>
-    );
-  };
-
-  const groupedTransactions = useMemo(() => {
+  const sections = useMemo(() => {
     const groups: Record<string, Transaction[]> = {};
 
     filteredTransactions.forEach((t) => {
@@ -230,7 +139,13 @@ export default function TransactionsScreen() {
       if (!groups[dateKey]) groups[dateKey] = [];
       groups[dateKey].push(t);
     });
-    return Object.entries(groups).sort((a, b) => b[0].localeCompare(a[0]));
+
+    return Object.entries(groups)
+      .sort((a, b) => b[0].localeCompare(a[0]))
+      .map(([date, items]) => ({
+        title: date,
+        data: [{ id: date, items }], // One item per section containing all transactions for that day
+      }));
   }, [filteredTransactions]);
 
   return (
@@ -241,16 +156,23 @@ export default function TransactionsScreen() {
     >
       <View className="flex-1 px-5 pt-[60px]">
         {/* Header Section */}
-        <View className="flex-row items-center justify-between">
-          <View>
-            <Text className={`${textColor} text-3xl font-black tracking-tight`}>
-              {t("transactions.title")}
-            </Text>
-            <Text
-              className={`${subTextColor} text-[10px] font-black uppercase tracking-[2px] mt-0.5`}
+        <View className="flex-row items-center justify-between mb-8">
+          <View className="flex-row items-center gap-3">
+            <View
+              className={`w-10 h-10 rounded-2xl ${isLight ? "bg-black/5" : "bg-white/10"} items-center justify-center`}
             >
-              {t("transactions.subtitle")}
-            </Text>
+              <History size={22} color={primary} />
+            </View>
+            <View>
+              <Text className={`${textColor} text-3xl font-black tracking-tight`}>
+                {t("transactions.title")}
+              </Text>
+              <Text
+                className={`${subTextColor} text-[10px] font-black uppercase tracking-[3px]`}
+              >
+                {t("transactions.subtitle")}
+              </Text>
+            </View>
           </View>
 
           <TouchableOpacity
@@ -279,7 +201,7 @@ export default function TransactionsScreen() {
           </TouchableOpacity>
         </View>
 
-        <View className="flex-row items-center justify-between mb-5">
+        <View className="flex-row items-center justify-between mb-4">
           <TouchableOpacity
             onPress={() => {
               Haptics.selectionAsync();
@@ -307,52 +229,72 @@ export default function TransactionsScreen() {
           </TouchableOpacity>
         </View>
 
-        <GlassCard className="mb-5" borderRadius={20}>
-          <View
-            className={`flex-row items-center justify-between p-2.5 rounded-2xl ${isLight ? "bg-black/5" : "bg-white/5"}`}
-          >
-              <View className="flex-row items-center gap-4">
-                <View className="flex-row items-center gap-1.5">
-                  <TrendingUp size={12} color="#4ADE80" />
-                  <View>
-                    <Text className="text-green-400/60 text-[7px] font-black uppercase">
-                      {t("transactions.income")}
-                    </Text>
-                    <Text className={`${textColor} text-[13px] font-black`}>
-                      {formatCurrency(stats.income, hideBalance)}
-                    </Text>
-                  </View>
-                </View>
-                <View className="flex-row items-center gap-1.5">
-                  <TrendingDown size={12} color="#F87171" />
-                  <View>
-                    <Text className="text-red-400/60 text-[7px] font-black uppercase">
-                      {t("transactions.expense")}
-                    </Text>
-                    <Text className={`${textColor} text-[13px] font-black`}>
-                      {formatCurrency(stats.expense, hideBalance)}
-                    </Text>
-                  </View>
-                </View>
-              </View>
-              <View className="items-end">
-                <Text
-                  className={`${subTextColor} text-[7px] font-black uppercase`}
-                >
-                  {t("transactions.balance")}
-                </Text>
-                <Text
-                  className={`${textColor} text-[13px] font-black ${stats.income - stats.expense >= 0 ? "text-green-400" : "text-red-400"}`}
-                >
-                  {formatCurrency(stats.income - stats.expense, hideBalance)}
-                </Text>
-              </View>
+        {/* Search Bar */}
+        <GlassCard className="mb-4 px-3 py-0.5" borderRadius={18}>
+          <View className="flex-row items-center">
+            <Search
+              size={16}
+              color={subTextColor === "text-slate-500" ? "#64748B" : "#94A3B8"}
+            />
+            <TextInput
+              value={searchQuery}
+              onChangeText={setSearchQuery}
+              placeholder={t(
+                "transactions.search_placeholder",
+                "Tìm kiếm ghi chú, danh mục...",
+              )}
+              placeholderTextColor={isLight ? "#94A3B8" : "#64748B"}
+              className={`flex-1 h-10 ml-2 text-[13px] font-bold ${textColor}`}
+            />
+            {searchQuery.length > 0 && (
+              <TouchableOpacity onPress={() => setSearchQuery("")}>
+                <X size={16} color={iconColor} opacity={0.5} />
+              </TouchableOpacity>
+            )}
           </View>
         </GlassCard>
 
-        <ScrollView
+        <GlassCard className="mb-5" borderRadius={20}>
+          <View
+            className={`flex-row items-center justify-between p-3 rounded-2xl ${isLight ? "bg-black/5" : "bg-white/5"}`}
+          >
+            <View className="flex-row items-center justify-between flex-1 px-2">
+              <View className="flex-row items-center gap-2">
+                <View className="w-8 h-8 rounded-full bg-green-500/10 items-center justify-center">
+                  <TrendingUp size={14} color="#22C55E" />
+                </View>
+                <View>
+                  <Text className="text-green-500/60 text-[8px] font-black uppercase">
+                    {t("transactions.income")}
+                  </Text>
+                  <Text className={`${textColor} text-[14px] font-black`}>
+                    {formatCurrency(stats.income, hideBalance)}
+                  </Text>
+                </View>
+              </View>
+              <View className="flex-row items-center gap-2">
+                <View className="w-8 h-8 rounded-full bg-red-500/10 items-center justify-center">
+                  <TrendingDown size={14} color="#EF4444" />
+                </View>
+                <View>
+                  <Text className="text-red-500/60 text-[8px] font-black uppercase">
+                    {t("transactions.expense")}
+                  </Text>
+                  <Text className={`${textColor} text-[14px] font-black`}>
+                    {formatCurrency(stats.expense, hideBalance)}
+                  </Text>
+                </View>
+              </View>
+            </View>
+          </View>
+        </GlassCard>
+
+        <SectionList
+          sections={sections}
+          keyExtractor={(item) => item.id}
           showsVerticalScrollIndicator={false}
           contentContainerStyle={{ paddingBottom: 160 }}
+          stickySectionHeadersEnabled={false}
           refreshControl={
             <RefreshControl
               refreshing={isLoading}
@@ -360,73 +302,68 @@ export default function TransactionsScreen() {
               tintColor={isLight ? "#0F172A" : "#fff"}
             />
           }
-        >
-          {groupedTransactions.length === 0 ? (
+          renderItem={({ item }) => (
+            <GlassCard
+              intensity={25}
+              borderRadius={24}
+              className="p-0 overflow-hidden"
+            >
+              {item.items.map((trans, idx) => (
+                <TransactionListItem
+                  key={trans.id}
+                  item={trans}
+                  category={
+                    trans.categoryId ? getCategoryById(trans.categoryId) : null
+                  }
+                  account={getAccountById(trans.accountId)}
+                  toAccount={
+                    trans.toAccountId ? getAccountById(trans.toAccountId) : null
+                  }
+                  isLast={idx === item.items.length - 1}
+                  isLight={isLight}
+                  textColor={textColor}
+                  subTextColor={subTextColor}
+                  hideBalance={hideBalance}
+                  userUid={user?.uid}
+                  t={t}
+                  onDelete={handleDelete}
+                  onEdit={(id) => {
+                    router.push({
+                      pathname: "/transaction-form",
+                      params: { id },
+                    });
+                  }}
+                />
+              ))}
+            </GlassCard>
+          )}
+          renderSectionHeader={({ section: { title } }) => (
+            <View className="flex-row items-center gap-2 mb-3 mt-6 ml-1">
+              <View
+                className={`w-1.5 h-1.5 rounded-full ${isLight ? "bg-slate-900/20" : "bg-white/20"}`}
+              />
+              <Text
+                className={`${subTextColor} text-[10px] font-black uppercase tracking-[2px]`}
+              >
+                {format(new Date(title), t("transactions.date_format"), {
+                  locale: dateLocale,
+                })}
+              </Text>
+            </View>
+          )}
+          ListEmptyComponent={
             <View className="items-center justify-center py-20">
               <Text
                 className={`${subTextColor} text-sm font-black uppercase tracking-widest`}
               >
-                {t("transactions.empty")}
+                {searchQuery
+                  ? t("transactions.no_results", "Không có kết quả")
+                  : t("transactions.empty")}
               </Text>
             </View>
-          ) : (
-            groupedTransactions.map(([date, items]) => (
-              <View key={date} className="mb-6">
-                <View className="flex-row items-center gap-2 mb-2 ml-1">
-                  <View
-                    className={`w-1.5 h-1.5 rounded-full ${isLight ? "bg-slate-900/20" : "bg-white/20"}`}
-                  />
-                  <Text
-                    className={`${subTextColor} text-[10px] font-black uppercase tracking-[2px]`}
-                  >
-                    {format(new Date(date), t("transactions.date_format"), {
-                      locale: dateLocale,
-                    })}
-                  </Text>
-                </View>
-                <GlassCard intensity={25} borderRadius={24} className="p-1">
-                  {items.map((item, index) =>
-                    renderItem({
-                      item,
-                      index,
-                      isLast: index === items.length - 1,
-                    }),
-                  )}
-                </GlassCard>
-              </View>
-            ))
-          )}
-        </ScrollView>
+          }
+        />
       </View>
-
-      <BottomSheet
-        visible={editModalVisible}
-        onClose={() => {
-          setEditModalVisible(false);
-          setEditingTransactionId(null);
-        }}
-        title={t("transactions.edit_title")}
-      >
-        {editingTransactionId && (
-          <TransactionEditForm
-            transactionId={editingTransactionId}
-            onSuccess={() => {
-              setEditModalVisible(false);
-              setEditingTransactionId(null);
-              loadData();
-            }}
-            onCancel={() => {
-              setEditModalVisible(false);
-              setEditingTransactionId(null);
-            }}
-            onDelete={(id) => {
-              setEditModalVisible(false);
-              setEditingTransactionId(null);
-              handleDelete(id);
-            }}
-          />
-        )}
-      </BottomSheet>
 
       <Dialog
         visible={deleteModalVisible}

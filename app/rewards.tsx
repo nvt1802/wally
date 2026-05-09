@@ -46,12 +46,7 @@ export default function RewardsScreen() {
   const router = useRouter();
   const { t } = useTranslation();
   const { appTheme } = useSettingsStore();
-  const {
-    text: textColor,
-    subText: subTextColor,
-    isLight,
-    primary,
-  } = useThemeColors();
+  const { text, subText, isLight, primary } = useThemeColors();
 
   const { progress, fetchData } = useAchievementStore();
 
@@ -76,7 +71,7 @@ export default function RewardsScreen() {
         >
           <ChevronLeft size={24} color={isLight ? "#1F2937" : "white"} />
         </TouchableOpacity>
-        <Text style={{ color: textColor }} className="text-xl font-black">
+        <Text style={{ color: text }} className="text-xl font-black">
           {t("achievements.rewards_title", "Phần thưởng") as string}
         </Text>
         <View style={{ width: 44 }} />
@@ -115,31 +110,55 @@ export default function RewardsScreen() {
                   >
                     <RewardIcon
                       size={22}
-                      color={isUnlocked ? primary : subTextColor}
+                      color={isUnlocked ? primary : subText}
                       fill={isUnlocked ? `${primary}20` : "transparent"}
                     />
                   </View>
 
                   <View style={styles.headerInfo}>
                     <View style={styles.typeBadgeRow}>
-                      <View style={[styles.typePill, { backgroundColor: isLight ? "#F1F5F9" : "rgba(255,255,255,0.06)" }]}>
-                        <Text style={[styles.typeText, { color: subTextColor }]}>
-                          {t(`achievements.rewards.type.${reward.type}`, reward.type).toUpperCase()}
+                      <View
+                        style={[
+                          styles.typePill,
+                          {
+                            backgroundColor: isLight
+                              ? "#F1F5F9"
+                              : "rgba(255,255,255,0.06)",
+                          },
+                        ]}
+                      >
+                        <Text style={[styles.typeText, { color: subText }]}>
+                          {t(
+                            `achievements.rewards.type.${reward.type}`,
+                            reward.type,
+                          ).toUpperCase()}
                         </Text>
                       </View>
                       <View
                         style={[
                           styles.levelTagSmall,
-                          { backgroundColor: isUnlocked ? `${primary}20` : "rgba(0,0,0,0.1)" },
+                          {
+                            backgroundColor: isUnlocked
+                              ? `${primary}20`
+                              : "rgba(0,0,0,0.1)",
+                          },
                         ]}
                       >
-                        <Text style={[styles.levelTagText, { color: isUnlocked ? primary : subTextColor }]}>
+                        <Text
+                          style={[
+                            styles.levelTagText,
+                            { color: isUnlocked ? primary : subText },
+                          ]}
+                        >
                           LVL {reward.level}
                         </Text>
                       </View>
                     </View>
-                    <Text style={[styles.rewardNameText, { color: textColor }]}>
-                      {t(`achievements.rewards.items.${reward.id}.name`, reward.name)}
+                    <Text style={[styles.rewardNameText, { color: text }]}>
+                      {t(
+                        `achievements.rewards.items.${reward.id}.name`,
+                        reward.name,
+                      )}
                     </Text>
                   </View>
                 </View>
@@ -147,23 +166,38 @@ export default function RewardsScreen() {
                 <View style={styles.divider} />
 
                 <View style={styles.cardBody}>
-                  <Text style={[styles.rewardDescText, { color: subTextColor }]}>
-                    {t(`achievements.rewards.items.${reward.id}.description`, reward.description)}
+                  <Text style={[styles.rewardDescText, { color: subText }]}>
+                    {t(
+                      `achievements.rewards.items.${reward.id}.description`,
+                      reward.description,
+                    )}
                   </Text>
 
                   <View style={styles.footerRow}>
                     <View style={styles.statusGroup}>
                       {isUnlocked ? (
                         <View style={styles.unlockedRow}>
-                          <View style={[styles.dot, { backgroundColor: "#10B981" }]} />
-                          <Text style={[styles.rewardStatusText, { color: "#10B981" }]}>
+                          <View
+                            style={[styles.dot, { backgroundColor: "#10B981" }]}
+                          />
+                          <Text
+                            style={[
+                              styles.rewardStatusText,
+                              { color: "#10B981" },
+                            ]}
+                          >
                             {t("achievements.claimed", "Đã mở khóa")}
                           </Text>
                         </View>
                       ) : (
                         <View style={styles.lockedRow}>
-                          <Lock size={12} color={subTextColor} />
-                          <Text style={[styles.rewardStatusText, { color: subTextColor }]}>
+                          <Lock size={12} color={subText} />
+                          <Text
+                            style={[
+                              styles.rewardStatusText,
+                              { color: subText },
+                            ]}
+                          >
                             {t("profile.locked", "Cần cấp")} {reward.level}
                           </Text>
                         </View>
@@ -172,7 +206,8 @@ export default function RewardsScreen() {
 
                     {!isUnlocked && progress && (
                       <Text style={[styles.neededText, { color: primary }]}>
-                        {reward.level - progress.level} {t("profile.levels_to_go", "cấp nữa")}
+                        {reward.level - progress.level}{" "}
+                        {t("profile.levels_to_go", "cấp nữa")}
                       </Text>
                     )}
                   </View>

@@ -1,4 +1,5 @@
 import { GlassCard } from "@/components/ui/GlassCard";
+import { LEVEL_REWARDS } from "@/constants/rewards";
 import { auth } from "@/lib/firebase";
 import { useAchievementStore } from "@/store/useAchievementStore";
 import { useSettingsStore } from "@/store/useSettingsStore";
@@ -22,12 +23,7 @@ export default function AchievementsScreen() {
   const router = useRouter();
   const { t } = useTranslation();
   const { appTheme } = useSettingsStore();
-  const {
-    text: textColor,
-    subText: subTextColor,
-    isLight,
-    primary,
-  } = useThemeColors();
+  const { text, subText, isLight, primary } = useThemeColors();
 
   const { achievements, progress, fetchData } = useAchievementStore();
 
@@ -41,8 +37,7 @@ export default function AchievementsScreen() {
 
   // Combine achievements with level badges
   const combinedBadges = React.useMemo(() => {
-    const { LEVEL_REWARDS } = require("@/constants/rewards");
-    const levelBadges = LEVEL_REWARDS.filter((r: any) => r.type === "badge").map((r: any) => ({
+    const levelBadges = LEVEL_REWARDS.map((r: any) => ({
       id: r.id,
       title: r.name,
       description: r.description,
@@ -52,14 +47,17 @@ export default function AchievementsScreen() {
       criteria_value: 1,
       criteria_type: "level",
       xp_reward: 0, // Level rewards don't give XP themselves
-      is_level_reward: true
+      is_level_reward: true,
     }));
 
-    return [...achievements, ...levelBadges];
+    return [
+      ...achievements.map((a) => ({ ...a, is_level_reward: false as const })),
+      ...levelBadges,
+    ];
   }, [achievements, progress]);
 
   const renderIcon = (iconName: string, unlocked: boolean) => {
-    const color = unlocked ? primary : subTextColor;
+    const color = unlocked ? primary : subText;
     const size = 32;
     const lucideName = iconName?.toLowerCase();
 
@@ -118,7 +116,7 @@ export default function AchievementsScreen() {
         >
           <ChevronLeft size={24} color={isLight ? "#1F2937" : "white"} />
         </TouchableOpacity>
-        <Text style={{ color: textColor }} className="text-xl font-black">
+        <Text style={{ color: text }} className="text-xl font-black">
           {t("achievements.badges", "Huy hiệu") as string}
         </Text>
         <View style={{ width: 44 }} />
@@ -151,7 +149,10 @@ export default function AchievementsScreen() {
                     },
                   ]}
                 >
-                  {renderIcon(ach.icon_name || (ach as any).icon, ach.is_unlocked)}
+                  {renderIcon(
+                    ach.icon_name || (ach as any).icon,
+                    ach.is_unlocked,
+                  )}
                   {ach.is_unlocked && (
                     <View
                       style={[styles.unlockedSparkle, { borderColor: primary }]}
@@ -161,20 +162,26 @@ export default function AchievementsScreen() {
 
                 <View style={styles.badgeTextInfo}>
                   <Text
-                    style={{ color: textColor }}
+                    style={{ color: text }}
                     className="text-base font-black mb-0.5"
                   >
-                    {ach.is_level_reward 
-                      ? ach.title 
-                      : t(`achievements.items.${ach.id.split("@@")[0]}.title`, ach.title)}
+                    {ach.is_level_reward
+                      ? ach.title
+                      : t(
+                          `achievements.items.${ach.id.split("@@")[0]}.title`,
+                          ach.title,
+                        )}
                   </Text>
                   <Text
-                    style={{ color: subTextColor }}
+                    style={{ color: subText }}
                     className="text-[11px] font-bold leading-4 opacity-90"
                   >
                     {ach.is_level_reward
                       ? ach.description
-                      : t(`achievements.items.${ach.id.split("@@")[0]}.description`, ach.description)}
+                      : t(
+                          `achievements.items.${ach.id.split("@@")[0]}.description`,
+                          ach.description,
+                        )}
                   </Text>
                 </View>
 
@@ -222,7 +229,9 @@ export default function AchievementsScreen() {
                       style={[
                         styles.largeFill,
                         {
-                          backgroundColor: ach.is_unlocked ? "#10B981" : primary,
+                          backgroundColor: ach.is_unlocked
+                            ? "#10B981"
+                            : primary,
                           width: `${Math.min(100, ((ach.progress || 0) / ach.criteria_value) * 100)}%`,
                         },
                       ]}
@@ -232,16 +241,14 @@ export default function AchievementsScreen() {
                     <Text
                       style={[
                         styles.progressStatusText,
-                        { color: ach.is_unlocked ? "#10B981" : subTextColor },
+                        { color: ach.is_unlocked ? "#10B981" : subText },
                       ]}
                     >
                       {ach.is_unlocked
                         ? t("achievements.unlocked")
                         : t("achievements.locked")}
                     </Text>
-                    <Text
-                      style={[styles.progressValueText, { color: textColor }]}
-                    >
+                    <Text style={[styles.progressValueText, { color: text }]}>
                       {ach.is_unlocked
                         ? `${ach.criteria_value} / ${ach.criteria_value}`
                         : `${Math.round(ach.progress || 0)} / ${ach.criteria_value}`}

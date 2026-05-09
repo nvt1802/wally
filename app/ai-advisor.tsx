@@ -29,10 +29,10 @@ import {
   User,
   X,
 } from "lucide-react-native";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import {
   ActivityIndicator,
-  Dimensions,
   ImageBackground,
   Keyboard,
   KeyboardAvoidingView,
@@ -72,20 +72,20 @@ const FeatureCard = ({
 }: any) => {
   const { isLight, textColor, subTextColor } = useThemeColors();
   return (
-    <TouchableOpacity onPress={onPress} className="mb-2">
-      <GlassCard borderRadius={16} className="p-3">
-        <View className="flex-row items-center mb-1.5">
+    <TouchableOpacity onPress={onPress} className="mb-3">
+      <GlassCard borderRadius={24} className="p-4">
+        <View className="flex-row items-center mb-2">
           <View
-            className={`w-8 h-8 rounded-lg items-center justify-center mr-2.5 ${colors.bg}`}
+            className={`w-10 h-10 rounded-2xl items-center justify-center mr-3 ${colors.bg}`}
           >
-            <Icon size={16} color={colors.icon} />
+            <Icon size={20} color={colors.icon} />
           </View>
-          <Text className={`${textColor} font-bold text-[13px] flex-1`}>
+          <Text className={`${textColor} font-bold text-base flex-1`}>
             {title}
           </Text>
-          <ChevronRight size={14} color={isLight ? "#94a3b8" : "#64748b"} />
+          <ChevronRight size={16} color={isLight ? "#94a3b8" : "#64748b"} />
         </View>
-        <Text className={`${subTextColor} text-[11px] leading-4 ml-[38px]`}>
+        <Text className={`${subTextColor} text-xs leading-5 ml-[52px]`}>
           {description}
         </Text>
       </GlassCard>
@@ -94,12 +94,12 @@ const FeatureCard = ({
 };
 
 export default function AIAdvisorScreen() {
-  const { width } = Dimensions.get("window");
   const router = useRouter();
   const { appTheme } = useSettingsStore();
-  const { isLight, textColor, subTextColor, primary, secondary } =
+  const { isLight, textColor, subTextColor, text, subText, primary } =
     useThemeColors();
   const scrollViewRef = useRef<ScrollView>(null);
+  const { t, i18n } = useTranslation();
 
   const [input, setInput] = useState("");
   const [isListening, setIsListening] = useState(false);
@@ -113,6 +113,20 @@ export default function AIAdvisorScreen() {
   // Storage Keys
   const SESSIONS_KEY = "wally_chat_sessions_list";
   const SESSION_PREFIX = "wally_chat_session_";
+
+  const startNewChat = useCallback(() => {
+    const newId = Date.now().toString();
+    setCurrentSessionId(newId);
+    const welcomeMsg: Message = {
+      id: "1",
+      text: t("ai_advisor.assistant_hello"),
+      sender: "ai",
+      timestamp: new Date(),
+    };
+    setMessages([welcomeMsg]);
+    setShowWelcome(true);
+    setIsHistoryOpen(false);
+  }, [t]);
 
   // Load session list on mount
   useEffect(() => {
@@ -131,21 +145,7 @@ export default function AIAdvisorScreen() {
       }
     };
     loadSessions();
-  }, []);
-
-  const startNewChat = () => {
-    const newId = Date.now().toString();
-    setCurrentSessionId(newId);
-    const welcomeMsg: Message = {
-      id: "1",
-      text: "Xin chào! Tôi là Wally AI. Tôi có thể giúp gì cho bạn về quản lý tài chính hôm nay?",
-      sender: "ai",
-      timestamp: new Date(),
-    };
-    setMessages([welcomeMsg]);
-    setShowWelcome(true);
-    setIsHistoryOpen(false);
-  };
+  }, [startNewChat]);
 
   const loadSession = async (id: string) => {
     try {
@@ -178,7 +178,7 @@ export default function AIAdvisorScreen() {
       // Update session list
       const firstUserMsg =
         updatedMessages.find((m) => m.sender === "user")?.text ||
-        "Cuộc trò chuyện mới";
+        t("ai_advisor.new_chat");
       const title =
         firstUserMsg.length > 30
           ? firstUserMsg.substring(0, 30) + "..."
@@ -288,7 +288,7 @@ export default function AIAdvisorScreen() {
 
   const markdownStyles = {
     body: {
-      color: textColor === "text-slate-900" ? "#0F172A" : "#FFFFFF",
+      color: text,
       fontSize: 14,
       lineHeight: 22,
     },
@@ -411,7 +411,7 @@ export default function AIAdvisorScreen() {
           type: a.type,
         })),
         currentDate: format(new Date(), "yyyy-MM-dd"),
-        language: "vi",
+        language: i18n.language,
       };
 
       const response = await AIService.chatWithWally(
@@ -433,7 +433,7 @@ export default function AIAdvisorScreen() {
       console.error("AI Chat Error:", error);
       const errorMessage: Message = {
         id: (Date.now() + 1).toString(),
-        text: "Rất tiếc, tôi đang gặp chút trục trặc. Vui lòng thử lại sau nhé!",
+        text: t("ai_advisor.error"),
         sender: "ai",
         timestamp: new Date(),
       };
@@ -468,8 +468,8 @@ export default function AIAdvisorScreen() {
         keyboardVerticalOffset={Platform.OS === "ios" ? 0 : 0}
       >
         <View className="flex-1 pt-[60px]">
-          {/* Header */}
-          <View className="flex-row items-center justify-between mb-2 px-6">
+          {/* Standardized Header */}
+          <View className="flex-row items-center justify-between mb-4 px-6">
             <View className="flex-row items-center gap-4">
               <TouchableOpacity
                 onPress={() => router.back()}
@@ -478,19 +478,21 @@ export default function AIAdvisorScreen() {
                 <ArrowLeft size={20} color={isLight ? "#0F172A" : "#FFFFFF"} />
               </TouchableOpacity>
               <View>
-                <Text
-                  className={`${textColor} text-2xl font-black tracking-tight`}
-                >
-                  Wally AI
-                </Text>
-                <View className="flex-row items-center gap-2 mt-0.5">
-                  <View className="w-1.5 h-1.5 rounded-full bg-green-400" />
+                <View className="flex-row items-center gap-3">
+                  <View className="w-8 h-8 rounded-xl bg-indigo-500/10 items-center justify-center">
+                    <Sparkles size={16} color="#6366F1" />
+                  </View>
                   <Text
-                    className={`${subTextColor} text-[9px] font-black uppercase tracking-[1.5px]`}
+                    className={`${textColor} text-3xl font-black tracking-tight`}
                   >
-                    Trợ lý tài chính
+                    {t("ai_advisor.title")}
                   </Text>
                 </View>
+                <Text
+                  className={`${subTextColor} text-[10px] font-black uppercase tracking-[3px] ml-11 mt-1`}
+                >
+                  {t("ai_advisor.subtitle")}
+                </Text>
               </View>
             </View>
             <TouchableOpacity
@@ -507,7 +509,7 @@ export default function AIAdvisorScreen() {
             className="flex-1 px-5"
             showsVerticalScrollIndicator={false}
             contentContainerStyle={{
-              paddingBottom: 20,
+              paddingBottom: 40,
               paddingTop: 10,
               flexGrow: 1,
             }}
@@ -519,21 +521,22 @@ export default function AIAdvisorScreen() {
                 entering={FadeInDown.duration(800).delay(200)}
                 className="mb-8"
               >
-                <View className="flex-row items-center mb-8 px-2">
-                  <View className="w-16 h-16 rounded-[24px] bg-indigo-500 items-center justify-center mr-4 shadow-xl shadow-indigo-500/40">
-                    <Brain size={32} color="white" />
-                    <View className="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-white items-center justify-center shadow-lg">
-                      <Sparkles size={12} color="#6366F1" />
+                <View className="flex-row items-center mb-8 px-2 mt-4">
+                  <View className="w-20 h-20 rounded-[32px] bg-indigo-500 items-center justify-center mr-5 shadow-2xl shadow-indigo-500/40">
+                    <Brain size={40} color="white" />
+                    <View className="absolute -bottom-1 -right-1 w-8 h-8 rounded-full bg-white items-center justify-center shadow-lg">
+                      <Sparkles size={16} color="#6366F1" fill="#6366F1" />
                     </View>
                   </View>
 
                   <View className="flex-1">
-                    <Text className={`${textColor} text-xl font-bold mb-1`}>
-                      Chào mừng đến với Wally AI
+                    <Text className={`${textColor} text-2xl font-black mb-1`}>
+                      {t("ai_advisor.welcome_title")}
                     </Text>
-                    <Text className={`${subTextColor} text-[13px] leading-5`}>
-                      Tôi có thể giúp bạn phân tích chi tiêu và đưa ra lời
-                      khuyên tài chính thông minh.
+                    <Text
+                      className={`${subTextColor} text-[13px] leading-5 font-medium`}
+                    >
+                      {t("ai_advisor.welcome_desc")}
                     </Text>
                   </View>
                 </View>
@@ -541,28 +544,28 @@ export default function AIAdvisorScreen() {
                 <View className="w-full">
                   <FeatureCard
                     icon={PieChart}
-                    title="Phân tích chi tiêu"
-                    description="Hỏi tôi về xu hướng chi tiêu tháng này của bạn."
+                    title={t("ai_advisor.feature_analysis_title")}
+                    description={t("ai_advisor.feature_analysis_desc")}
                     onPress={() =>
-                      handleSend("Phân tích chi tiêu tháng này của tôi")
+                      handleSend(t("ai_advisor.feature_analysis_title"))
                     }
                     colors={{ bg: "bg-blue-500/10", icon: "#3B82F6" }}
                   />
                   <FeatureCard
                     icon={Target}
-                    title="Lời khuyên tiết kiệm"
-                    description="Cách để tối ưu hóa ngân sách và đạt được mục tiêu."
+                    title={t("ai_advisor.feature_advice_title")}
+                    description={t("ai_advisor.feature_advice_desc")}
                     onPress={() =>
-                      handleSend("Cho tôi lời khuyên để tiết kiệm tiền")
+                      handleSend(t("ai_advisor.feature_advice_title"))
                     }
                     colors={{ bg: "bg-emerald-500/10", icon: "#10B981" }}
                   />
                   <FeatureCard
                     icon={TrendingDown}
-                    title="Cảnh báo bất thường"
-                    description="Tôi sẽ tìm các khoản chi tiêu lạ hoặc cao hơn mức bình thường."
+                    title={t("ai_advisor.feature_anomaly_title")}
+                    description={t("ai_advisor.feature_anomaly_desc")}
                     onPress={() =>
-                      handleSend("Tôi có chi tiêu gì bất thường không?")
+                      handleSend(t("ai_advisor.feature_anomaly_title"))
                     }
                     colors={{ bg: "bg-rose-500/10", icon: "#F43F5E" }}
                   />
@@ -579,46 +582,49 @@ export default function AIAdvisorScreen() {
                     : undefined
                 }
                 layout={Layout.springify()}
-                className={`flex-row mb-5 ${
+                className={`flex-row mb-6 ${
                   msg.sender === "user" ? "justify-end" : "justify-start"
                 }`}
               >
                 {msg.sender === "ai" && (
-                  <View className="w-8 h-8 rounded-full bg-indigo-500 items-center justify-center mr-2 mt-auto mb-2">
-                    <Bot size={14} color="white" />
+                  <View className="w-8 h-8 rounded-xl bg-indigo-500 items-center justify-center mr-2 mt-auto mb-2 shadow-lg shadow-indigo-500/30">
+                    <Bot size={16} color="white" />
                   </View>
                 )}
-                <View style={{ maxWidth: "85%" }}>
+                <View style={{ maxWidth: "82%" }}>
                   {msg.sender === "user" ? (
                     <LinearGradient
-                      colors={[primary, secondary]}
+                      colors={["#6366F1", "#A855F7"]}
                       start={{ x: 0, y: 0 }}
                       end={{ x: 1, y: 1 }}
-                      style={{ borderRadius: 20, borderBottomRightRadius: 4 }}
-                      className="p-4 shadow-lg shadow-indigo-500/30"
+                      style={{ borderRadius: 24, borderBottomRightRadius: 4 }}
+                      className="p-4 shadow-xl shadow-indigo-500/20"
                     >
-                      <Text className="text-white text-[14px] leading-5 font-medium">
+                      <Text className="text-white text-[15px] leading-6 font-medium">
                         {msg.text}
                       </Text>
-                      <Text className="text-white/60 text-[8px] mt-2 text-right font-bold">
+                      <Text className="text-white/50 text-[9px] mt-2 text-right font-black tracking-widest">
                         {format(msg.timestamp, "HH:mm")}
                       </Text>
                     </LinearGradient>
                   ) : (
                     <GlassCard
-                      borderRadius={20}
+                      borderRadius={24}
                       style={{ borderBottomLeftRadius: 4 }}
-                      className={`p-4 ${isLight ? "bg-white/80" : "bg-slate-800/80"}`}
+                      className={`p-4 ${isLight ? "bg-white/80" : "bg-slate-900/40"}`}
                     >
                       <Markdown style={markdownStyles}>{msg.text}</Markdown>
-                      <View className="flex-row items-center justify-between mt-2">
+                      <View className="flex-row items-center justify-between mt-3 pt-3 border-t border-black/5">
+                        <View className="flex-row items-center gap-1.5">
+                          <Sparkles size={10} color="#6366F1" />
+                          <Text
+                            className={`${subTextColor} text-[9px] font-black uppercase tracking-widest opacity-60`}
+                          >
+                            {t("ai_advisor.assistant_name")}
+                          </Text>
+                        </View>
                         <Text
-                          className={`${subTextColor} text-[8px] font-bold opacity-60`}
-                        >
-                          Wally Assistant
-                        </Text>
-                        <Text
-                          className={`${subTextColor} text-[8px] opacity-60`}
+                          className={`${subTextColor} text-[9px] opacity-60 font-medium`}
                         >
                           {format(msg.timestamp, "HH:mm")}
                         </Text>
@@ -627,8 +633,8 @@ export default function AIAdvisorScreen() {
                   )}
                 </View>
                 {msg.sender === "user" && (
-                  <View className="w-8 h-8 rounded-full bg-slate-500/20 items-center justify-center ml-2 mt-auto mb-2 border border-white/20">
-                    <User size={14} color={isLight ? "#64748b" : "#FFFFFF"} />
+                  <View className="w-8 h-8 rounded-xl bg-slate-500/10 items-center justify-center ml-2 mt-auto mb-2 border border-black/5">
+                    <User size={16} color={isLight ? "#64748b" : "#FFFFFF"} />
                   </View>
                 )}
               </Animated.View>
@@ -639,14 +645,14 @@ export default function AIAdvisorScreen() {
                 entering={FadeIn.duration(400)}
                 className="flex-row mb-4 justify-start"
               >
-                <View className="w-8 h-8 rounded-full bg-indigo-500 items-center justify-center mr-2 mt-1">
-                  <Sparkles size={14} color="white" />
+                <View className="w-8 h-8 rounded-xl bg-indigo-500 items-center justify-center mr-2 mt-1 shadow-lg shadow-indigo-500/20">
+                  <Sparkles size={16} color="white" />
                 </View>
-                <GlassCard borderRadius={20} className="p-4 py-3">
-                  <View className="flex-row items-center gap-1.5 px-1">
-                    <ActivityIndicator size="small" color={primary} />
-                    <Text className={`${subTextColor} text-[11px] font-bold`}>
-                      Wally đang suy nghĩ...
+                <GlassCard borderRadius={20} className="p-4 py-3 bg-white/40">
+                  <View className="flex-row items-center gap-2 px-1">
+                    <ActivityIndicator size="small" color="#6366F1" />
+                    <Text className={`${subTextColor} text-xs font-bold`}>
+                      {t("ai_advisor.thinking")}
                     </Text>
                   </View>
                 </GlassCard>
@@ -657,42 +663,47 @@ export default function AIAdvisorScreen() {
           {/* Input Area */}
           <Animated.View
             entering={FadeInUp.delay(400)}
-            className="px-5 pb-8 pt-2"
+            className="px-5 pb-10 pt-2"
           >
             {!showWelcome && (
               <ScrollView
                 horizontal
                 showsHorizontalScrollIndicator={false}
                 className="mb-4"
-                contentContainerStyle={{ gap: 8 }}
+                contentContainerStyle={{ gap: 8, paddingHorizontal: 4 }}
               >
-                {["Tình hình tài chính?", "Tiết kiệm?", "Dự báo chi tiêu?"].map(
-                  (chip) => (
-                    <TouchableOpacity
-                      key={chip}
-                      onPress={() => handleSend(chip)}
+                {[
+                  t("ai_advisor.prompt_financial_status"),
+                  t("ai_advisor.prompt_saving"),
+                  t("ai_advisor.prompt_forecast"),
+                ].map((chip) => (
+                  <TouchableOpacity key={chip} onPress={() => handleSend(chip)}>
+                    <GlassCard
+                      borderRadius={16}
+                      className="py-2.5 px-5 border-indigo-500/20"
                     >
-                      <GlassCard
-                        borderRadius={12}
-                        className="py-2 px-4 border-indigo-500/20"
+                      <Text
+                        className={`${textColor} text-[11px] font-black uppercase tracking-widest`}
                       >
-                        <Text className={`${textColor} text-[11px] font-bold`}>
-                          {chip}
-                        </Text>
-                      </GlassCard>
-                    </TouchableOpacity>
-                  ),
-                )}
+                        {chip}
+                      </Text>
+                    </GlassCard>
+                  </TouchableOpacity>
+                ))}
               </ScrollView>
             )}
 
-            <GlassCard borderRadius={32} className="p-1.5 shadow-2xl">
+            <GlassCard
+              borderRadius={32}
+              className="p-2 shadow-2xl"
+              borderOpacity={0.1}
+            >
               <View className="flex-row items-end">
                 <TouchableOpacity
                   onPress={toggleVoice}
-                  className={`w-10 h-10 rounded-full items-center justify-center mb-0.5 ${
+                  className={`w-12 h-12 rounded-full items-center justify-center ${
                     isListening
-                      ? "bg-rose-500"
+                      ? "bg-rose-500 shadow-lg shadow-rose-500/40"
                       : isLight
                         ? "bg-slate-100"
                         : "bg-white/10"
@@ -700,7 +711,7 @@ export default function AIAdvisorScreen() {
                 >
                   <Animated.View style={micAnimatedStyle}>
                     <Mic
-                      size={18}
+                      size={20}
                       color={
                         isListening ? "white" : isLight ? "#64748b" : "#cbd5e1"
                       }
@@ -709,8 +720,8 @@ export default function AIAdvisorScreen() {
                 </TouchableOpacity>
 
                 <TextInput
-                  className={`flex-1 px-3 py-3 ${textColor} text-[14px] min-h-[44px] max-h-[120px]`}
-                  placeholder="Hỏi Wally về tài chính..."
+                  className={`flex-1 px-4 py-3 ${textColor} text-[15px] font-medium min-h-[48px] max-h-[120px]`}
+                  placeholder={t("ai_advisor.placeholder")}
                   placeholderTextColor={isLight ? "#94a3b8" : "#64748b"}
                   value={input}
                   onChangeText={setInput}
@@ -722,24 +733,19 @@ export default function AIAdvisorScreen() {
                 <TouchableOpacity
                   onPress={() => handleSend()}
                   disabled={isLoading || !input.trim()}
-                  style={{
-                    backgroundColor: input.trim() ? primary : "transparent",
-                  }}
-                  className={`w-10 h-10 rounded-full items-center justify-center mb-0.5 ${
-                    !input.trim() ? "opacity-30" : ""
+                  className={`w-12 h-12 rounded-full items-center justify-center ${
+                    input.trim()
+                      ? "bg-indigo-500 shadow-lg shadow-indigo-500/40"
+                      : "bg-slate-500/10 opacity-30"
                   }`}
                 >
-                  <Send
-                    size={18}
-                    color={
-                      input.trim() ? "white" : isLight ? "#64748b" : "#94a3b8"
-                    }
-                  />
+                  <Send size={20} color="white" />
                 </TouchableOpacity>
               </View>
             </GlassCard>
           </Animated.View>
         </View>
+
         {/* History Overlay */}
         {isHistoryOpen && (
           <Animated.View
@@ -758,9 +764,18 @@ export default function AIAdvisorScreen() {
             >
               <View className="flex-1 pt-14 px-6">
                 <View className="flex-row items-center justify-between mb-8">
-                  <Text className={`${textColor} text-2xl font-bold`}>
-                    Lịch sử Chat
-                  </Text>
+                  <View>
+                    <Text
+                      className={`${textColor} text-2xl font-black tracking-tight`}
+                    >
+                      {t("ai_advisor.history_title")}
+                    </Text>
+                    <Text
+                      className={`${subTextColor} text-[10px] font-black uppercase tracking-[2px] mt-1`}
+                    >
+                      {sessions.length} cuộc hội thoại
+                    </Text>
+                  </View>
                   <TouchableOpacity
                     onPress={() => setIsHistoryOpen(false)}
                     className="w-10 h-10 rounded-full bg-black/5 items-center justify-center"
@@ -771,22 +786,31 @@ export default function AIAdvisorScreen() {
 
                 <TouchableOpacity
                   onPress={startNewChat}
-                  className="flex-row items-center p-4 rounded-2xl bg-indigo-500 mb-6 shadow-lg shadow-indigo-500/30"
+                  className="flex-row items-center p-5 rounded-3xl bg-indigo-500 mb-8 shadow-xl shadow-indigo-500/30"
                 >
-                  <Plus size={20} color="white" />
-                  <Text className="text-white font-bold ml-3 text-lg">
-                    Cuộc trò chuyện mới
+                  <View className="w-10 h-10 rounded-2xl bg-white/20 items-center justify-center mr-4">
+                    <Plus size={20} color="white" />
+                  </View>
+                  <Text className="text-white font-black text-lg tracking-tight">
+                    {t("ai_advisor.new_chat")}
                   </Text>
                 </TouchableOpacity>
 
                 <ScrollView
                   className="flex-1"
                   showsVerticalScrollIndicator={false}
+                  contentContainerStyle={{ paddingBottom: 40 }}
                 >
                   {sessions.length === 0 ? (
-                    <View className="items-center justify-center py-20">
-                      <Text className={`${subTextColor} opacity-60 text-lg`}>
-                        Chưa có lịch sử nào
+                    <View className="items-center justify-center py-20 opacity-40">
+                      <Brain
+                        size={60}
+                        color={subText}
+                        strokeWidth={1}
+                        style={{ marginBottom: 16 }}
+                      />
+                      <Text className={`${subTextColor} text-lg font-bold`}>
+                        {t("ai_advisor.no_history")}
                       </Text>
                     </View>
                   ) : (
@@ -797,33 +821,40 @@ export default function AIAdvisorScreen() {
                       >
                         <TouchableOpacity
                           onPress={() => loadSession(session.id)}
-                          className={`flex-1 p-4 rounded-2xl ${
+                          className={`flex-1 p-5 rounded-3xl border ${
                             currentSessionId === session.id
-                              ? isLight
-                                ? "bg-indigo-500/10 border border-indigo-500/30"
-                                : "bg-indigo-500/20 border border-indigo-500/40"
+                              ? "bg-indigo-500/10 border-indigo-500/20"
                               : isLight
-                                ? "bg-black/5"
-                                : "bg-white/5"
+                                ? "bg-black/5 border-black/5"
+                                : "bg-white/5 border-white/5"
                           }`}
                         >
+                          <View className="flex-row items-center justify-between mb-2">
+                            <Text
+                              className={`${textColor} font-black text-base flex-1 mr-2`}
+                              numberOfLines={1}
+                            >
+                              {session.title}
+                            </Text>
+                            <Text
+                              className={`${subTextColor} text-[10px] font-bold`}
+                            >
+                              {format(new Date(session.timestamp), "dd/MM")}
+                            </Text>
+                          </View>
                           <Text
-                            className={`${textColor} font-bold mb-1`}
-                            numberOfLines={1}
+                            className={`${subTextColor} text-xs`}
+                            numberOfLines={2}
                           >
-                            {session.title}
-                          </Text>
-                          <Text
-                            className={`${subTextColor} text-[11px] opacity-60`}
-                          >
-                            {format(new Date(session.timestamp), "dd/MM HH:mm")}
+                            {session.lastMessage}
                           </Text>
                         </TouchableOpacity>
+
                         <TouchableOpacity
                           onPress={() => deleteSession(session.id)}
-                          className="w-10 h-10 items-center justify-center ml-2"
+                          className="w-12 h-12 rounded-2xl items-center justify-center ml-3 bg-rose-500/10"
                         >
-                          <Trash2 size={18} color="#F43F5E" />
+                          <Trash2 size={18} color="#F43F5E" opacity={0.6} />
                         </TouchableOpacity>
                       </View>
                     ))

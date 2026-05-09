@@ -18,14 +18,12 @@ import {
   Award,
   ChevronLeft,
   Cloud,
-  Crown,
   Edit3,
   LogOut,
   PieChart,
   PlusCircle,
   RefreshCw,
   Smartphone,
-  Star,
   Target,
   Trophy,
   Zap,
@@ -50,13 +48,7 @@ export default function ProfileScreen() {
   const { t, i18n } = useTranslation();
   const { logout } = useAuthStore();
   const { appTheme } = useSettingsStore();
-  const {
-    text: textColor,
-    subText: subTextColor,
-    isLight,
-    primary,
-    secondary,
-  } = useThemeColors();
+  const { text, subText, isLight, primary, secondary } = useThemeColors();
 
   const [isSyncing, setIsSyncing] = useState(false);
   const [lastSync, setLastSync] = useState<string | null>(null);
@@ -72,10 +64,7 @@ export default function ProfileScreen() {
   const renderAvatar = (user: any, isLight: boolean) => {
     if (user?.photoURL) {
       return (
-        <Image
-          source={{ uri: user.photoURL }}
-          style={styles.avatarImage}
-        />
+        <Image source={{ uri: user.photoURL }} style={styles.avatarImage} />
       );
     }
     return (
@@ -170,7 +159,7 @@ export default function ProfileScreen() {
             duration: 1500,
             useNativeDriver: true,
           }),
-        ])
+        ]),
       ).start();
     } else {
       pulseAnim.setValue(1);
@@ -227,10 +216,10 @@ export default function ProfileScreen() {
         colors: ["#F59E0B", "#EF4444"],
         icon: "star",
       };
-    return { 
-      name: level >= 2 ? "Tập Sự" : "Thành Viên", 
-      colors: [primary, secondary], 
-      icon: level >= 2 ? "award" : null 
+    return {
+      name: level >= 2 ? "Tập Sự" : "Thành Viên",
+      colors: [primary, secondary],
+      icon: level >= 2 ? "award" : null,
     };
   };
 
@@ -250,7 +239,7 @@ export default function ProfileScreen() {
         >
           <ChevronLeft size={24} color={isLight ? "#1F2937" : "white"} />
         </TouchableOpacity>
-        <Text style={{ color: textColor }} className="text-xl font-black">
+        <Text style={{ color: text }} className="text-xl font-black">
           {t("profile.title")}
         </Text>
         <View style={{ width: 44 }} />
@@ -276,9 +265,10 @@ export default function ProfileScreen() {
                     opacity: progress?.level && progress.level >= 20 ? 0.6 : 0,
                     backgroundColor: rank.colors[0],
                     shadowColor: rank.colors[0],
-                    shadowRadius: progress?.level && progress.level >= 30 ? 20 : 10,
+                    shadowRadius:
+                      progress?.level && progress.level >= 30 ? 20 : 10,
                     shadowOpacity: 0.8,
-                  }
+                  },
                 ]}
               />
               {progress?.level && progress.level >= 2 ? (
@@ -292,17 +282,25 @@ export default function ProfileScreen() {
                       shadowOpacity: 0.5,
                       shadowRadius: 10,
                       elevation: 10,
-                    }
+                    },
                   ]}
                 >
                   {renderAvatar(user, isLight)}
                 </LinearGradient>
               ) : (
-                <View style={[styles.avatarRingBasic, { borderColor: isLight ? "rgba(0,0,0,0.08)" : "rgba(255,255,255,0.12)" }]}>
+                <View
+                  style={[
+                    styles.avatarRingBasic,
+                    {
+                      borderColor: isLight
+                        ? "rgba(0,0,0,0.08)"
+                        : "rgba(255,255,255,0.12)",
+                    },
+                  ]}
+                >
                   {renderAvatar(user, isLight)}
                 </View>
               )}
-
 
               {/* Level Badge Overlay (Bottom Right) */}
               <View
@@ -320,7 +318,7 @@ export default function ProfileScreen() {
             <View style={styles.identityInfo}>
               <View style={styles.nameRow}>
                 <Text
-                  style={[styles.profileName, { color: textColor }]}
+                  style={[styles.profileName, { color: text }]}
                   numberOfLines={1}
                 >
                   {user?.displayName || user?.email?.split("@")[0]}
@@ -328,10 +326,7 @@ export default function ProfileScreen() {
               </View>
 
               <Text
-                style={[
-                  styles.profileEmail,
-                  { color: subTextColor },
-                ]}
+                style={[styles.profileEmail, { color: subText }]}
                 numberOfLines={1}
               >
                 {user?.email}
@@ -344,9 +339,9 @@ export default function ProfileScreen() {
             <View style={styles.levelLabels}>
               <View style={styles.xpLabelGroup}>
                 <Zap size={10} color={primary} fill={primary} />
-                <Text style={[styles.xpText, { color: textColor }]}>
+                <Text style={[styles.xpText, { color: text }]}>
                   {progress?.experience || 0}
-                  <Text style={{ color: subTextColor, fontWeight: "500" }}>
+                  <Text style={{ color: subText, fontWeight: "500" }}>
                     {" "}
                     / {(progress?.level || 1) * 100} XP
                   </Text>
@@ -390,7 +385,7 @@ export default function ProfileScreen() {
 
         {/* Cloud Sync Section */}
         <Text
-          style={{ color: subTextColor }}
+          style={{ color: subText }}
           className="text-[10px] font-black uppercase tracking-[3px] mb-4 ml-4"
         >
           {t("profile.cloud_status") as string}
@@ -407,7 +402,7 @@ export default function ProfileScreen() {
               <Cloud size={24} color={primary} />
             </View>
             <View style={{ flex: 1, marginLeft: 16 }}>
-              <Text style={{ color: textColor }} className="text-lg font-black">
+              <Text style={{ color: text }} className="text-lg font-black">
                 {
                   (isSyncing
                     ? t("profile.syncing")
@@ -415,7 +410,7 @@ export default function ProfileScreen() {
                 }
               </Text>
               <Text
-                style={{ color: subTextColor }}
+                style={{ color: subText }}
                 className="text-[11px] font-medium"
               >
                 {
@@ -443,17 +438,14 @@ export default function ProfileScreen() {
               <View key={device.id} style={styles.deviceRow}>
                 <Smartphone
                   size={16}
-                  color={device.isCurrent ? primary : subTextColor}
+                  color={device.isCurrent ? primary : subText}
                 />
                 <View className="flex-1 ml-3">
-                  <Text
-                    style={{ color: textColor }}
-                    className="text-xs font-bold"
-                  >
+                  <Text style={{ color: text }} className="text-xs font-bold">
                     {device.name}{" "}
                     {device.isCurrent && `(${t("profile.this_device")})`}
                   </Text>
-                  <Text style={{ color: subTextColor }} className="text-[10px]">
+                  <Text style={{ color: subText }} className="text-[10px]">
                     {device.model} • {device.os}
                   </Text>
                 </View>
@@ -469,9 +461,9 @@ export default function ProfileScreen() {
 
             {devices.length === 0 && (
               <View style={styles.deviceRow}>
-                <Smartphone size={16} color={subTextColor} />
+                <Smartphone size={16} color={subText} />
                 <Text
-                  style={{ color: textColor }}
+                  style={{ color: text }}
                   className="text-xs font-bold ml-2 flex-1"
                 >
                   {Device.deviceName || t("profile.this_device")}
@@ -525,7 +517,7 @@ export default function ProfileScreen() {
                     <Trophy size={26} color="#F59E0B" fill="#F59E0B30" />
                   </View>
                   <View style={styles.navCardContent}>
-                    <Text style={[styles.navCardTitle, { color: textColor }]}>
+                    <Text style={[styles.navCardTitle, { color: text }]}>
                       {t("achievements.badges", "Huy hiệu")}
                     </Text>
                     <View style={styles.navCardBadge}>
@@ -581,7 +573,7 @@ export default function ProfileScreen() {
                     <Award size={26} color={primary} fill={`${primary}30`} />
                   </View>
                   <View style={styles.navCardContent}>
-                    <Text style={[styles.navCardTitle, { color: textColor }]}>
+                    <Text style={[styles.navCardTitle, { color: text }]}>
                       {t("achievements.rewards_title", "Phần thưởng")}
                     </Text>
                     <View style={styles.navCardBadge}>
@@ -604,7 +596,7 @@ export default function ProfileScreen() {
         {/* How to Level Up Section */}
         <View style={styles.sectionHeader}>
           <Text
-            style={{ color: subTextColor }}
+            style={{ color: subText }}
             className="text-[10px] font-black uppercase tracking-[3px]"
           >
             {t("profile.how_to_level_up")}
@@ -663,7 +655,7 @@ export default function ProfileScreen() {
                   )}
                   {item.icon === "Edit3" && <Edit3 size={16} color={primary} />}
                 </View>
-                <Text style={[styles.xpLabel, { color: textColor }]}>
+                <Text style={[styles.xpLabel, { color: text }]}>
                   {item.label}
                 </Text>
                 <Text style={[styles.xpValue, { color: primary }]}>
@@ -677,7 +669,7 @@ export default function ProfileScreen() {
         {/* Level Progression Info */}
         <View style={styles.sectionHeader}>
           <Text
-            style={{ color: subTextColor }}
+            style={{ color: subText }}
             className="text-[10px] font-black uppercase tracking-[3px]"
           >
             {t("profile.level_milestones", "Bảng yêu cầu XP")}
@@ -702,7 +694,7 @@ export default function ProfileScreen() {
                     },
                   ]}
                 >
-                  <Text style={[styles.milestoneLvlText, { color: textColor }]}>
+                  <Text style={[styles.milestoneLvlText, { color: text }]}>
                     Lvl {lvl}
                   </Text>
                 </View>
@@ -712,7 +704,7 @@ export default function ProfileScreen() {
                 </Text>
               </View>
             ))}
-            <Text style={[styles.milestoneNote, { color: subTextColor }]}>
+            <Text style={[styles.milestoneNote, { color: subText }]}>
               *{" "}
               {t(
                 "profile.xp_formula_note",

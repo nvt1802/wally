@@ -22,6 +22,7 @@ interface InvestmentGroupProps {
   isExpanded: boolean;
   onToggle: (type: string) => void;
   onEditAccount: (account: Account) => void;
+  onDeleteAccount?: (account: Account) => void;
 }
 
 export const InvestmentGroup: React.FC<InvestmentGroupProps> = ({
@@ -29,9 +30,10 @@ export const InvestmentGroup: React.FC<InvestmentGroupProps> = ({
   isExpanded,
   onToggle,
   onEditAccount,
+  onDeleteAccount,
 }) => {
   const { t } = useTranslation();
-  const { textColor, subTextColor } = useThemeColors();
+  const { textColor, subTextColor, subText, isLight } = useThemeColors();
   const { hideBalance } = useSettingsStore();
 
   const profit = group.totalCurrentValue - group.totalInitialValue;
@@ -39,33 +41,33 @@ export const InvestmentGroup: React.FC<InvestmentGroupProps> = ({
     (group.totalCurrentValue / group.totalInitialValue - 1) * 100;
 
   return (
-    <View className="mb-6">
-      <GlassCard className="mb-2 p-0 overflow-hidden" borderRadius={24}>
+    <View className="mb-4">
+      <GlassCard className="p-0 overflow-hidden" borderRadius={32}>
         <TouchableOpacity
           activeOpacity={0.7}
           onPress={() => onToggle(group.type)}
-          className="p-4"
+          className="p-5"
         >
           <View className="flex-row items-center justify-between mb-2">
             <View className="flex-row items-center gap-3">
               <View
-                className="w-10 h-10 rounded-2xl items-center justify-center"
+                className="w-11 h-11 rounded-2xl items-center justify-center shadow-sm"
                 style={{
                   backgroundColor:
-                    group.type === "gold" ? "#EAB30820" : "#3B82F620",
+                    group.type === "gold" ? "#EAB30815" : "#3B82F615",
                 }}
               >
                 <TrendingUp
-                  size={20}
+                  size={24}
                   color={group.type === "gold" ? "#EAB308" : "#3B82F6"}
                 />
               </View>
               <View>
-                <Text className={`${textColor} text-lg font-black`}>
+                <Text className={`${textColor} text-[16px] font-black`}>
                   {t("common.total")} {t(`accounts.asset_${group.type}`)}
                 </Text>
                 <Text
-                  className={`${subTextColor} text-[10px] font-bold uppercase tracking-wider`}
+                  className={`${subTextColor} text-[10px] font-black uppercase tracking-widest`}
                 >
                   {Number(group.totalQuantity).toFixed(2)}{" "}
                   {group.accounts[0]?.assetUnit || ""}
@@ -73,48 +75,42 @@ export const InvestmentGroup: React.FC<InvestmentGroupProps> = ({
               </View>
             </View>
             <View className="items-end">
-              <Text className={`${textColor} text-lg font-black`}>
+              <Text className={`${textColor} text-[18px] font-black`}>
                 {formatCurrency(group.totalCurrentValue, hideBalance)}
               </Text>
-              <View className="flex-row items-center gap-1">
-                {isExpanded ? (
-                  <ChevronUp
-                    size={14}
-                    color={
-                      subTextColor === "text-slate-500" ? "#64748b" : "#94a3b8"
-                    }
-                  />
-                ) : (
-                  <ChevronDown
-                    size={14}
-                    color={
-                      subTextColor === "text-slate-500" ? "#64748b" : "#94a3b8"
-                    }
-                  />
-                )}
-                <Text
-                  className={`text-xs font-black ${profit >= 0 ? "text-green-400" : "text-red-400"}`}
+              <View className="flex-row items-center gap-1.5 mt-1">
+                <View
+                  className={`px-2 py-0.5 rounded-full ${profit >= 0 ? "bg-green-500/10" : "bg-red-500/10"}`}
                 >
-                  {profit >= 0 ? "+" : ""}
-                  {formatCurrency(profit, hideBalance)} (
-                  {profitPercent.toFixed(1)}%)
-                </Text>
+                  <Text
+                    className={`text-[9px] font-black ${profit >= 0 ? "text-green-500" : "text-red-500"}`}
+                  >
+                    {profit >= 0 ? "+" : ""}
+                    {profitPercent.toFixed(1)}%
+                  </Text>
+                </View>
+                {isExpanded ? (
+                  <ChevronUp size={14} color={subText} opacity={0.5} />
+                ) : (
+                  <ChevronDown size={14} color={subText} opacity={0.5} />
+                )}
               </View>
             </View>
           </View>
         </TouchableOpacity>
 
         {isExpanded && (
-          <View className="pb-4">
+          <View className="pb-2">
             <View
-              className={`h-[1px] w-full ${subTextColor === "text-slate-500" ? "bg-black/5" : "bg-white/5"} mb-2`}
+              className={`h-[1px] w-full ${isLight ? "bg-black/5" : "bg-white/5"} mb-2`}
             />
-            <View className="px-2">
+            <View className="px-1">
               {group.accounts.map((acc) => (
                 <AccountCard
                   key={acc.id}
                   account={acc}
                   onPress={onEditAccount}
+                  onDelete={onDeleteAccount}
                   isSmall={true}
                   noCard={true}
                 />

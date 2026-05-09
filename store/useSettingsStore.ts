@@ -26,6 +26,8 @@ interface SettingsState {
   aiModelOCR: string;
   availableModels: AIModelInfo[];
   dailySpendingLimit: number;
+  tabBarColor: string;
+  tabBarBgColor: string;
   isLoading: boolean;
   fetchSettings: () => Promise<void>;
   fetchAvailableModels: () => Promise<void>;
@@ -44,6 +46,8 @@ interface SettingsState {
   ) => Promise<void>;
   toggleHideBalance: () => Promise<void>;
   updateDailySpendingLimit: (limit: number) => Promise<void>;
+  updateTabBarColor: (color: string) => Promise<void>;
+  updateTabBarBgColor: (color: string) => Promise<void>;
 }
 
 export const useSettingsStore = create<SettingsState>((set, get) => ({
@@ -67,6 +71,8 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
   aiModelOCR: "gemini-1.5-flash",
   availableModels: [],
   dailySpendingLimit: 0,
+  tabBarColor: "#5B7FFF",
+  tabBarBgColor: "", // Empty string means use theme default
   isLoading: false,
 
   fetchAvailableModels: async () => {
@@ -197,6 +203,8 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
           settingsMap["aiModel"] ||
           "gemini-1.5-flash",
         dailySpendingLimit: parseFloat(settingsMap["dailySpendingLimit"]) || 0,
+        tabBarColor: settingsMap["tabBarColor"] || "#5B7FFF",
+        tabBarBgColor: settingsMap["tabBarBgColor"] || "",
       });
 
       console.log("Settings fetched successfully for user:", uid);
@@ -230,6 +238,8 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
       aiModelOCR: "gemini-1.5-flash",
       availableModels: [],
       dailySpendingLimit: 0,
+      tabBarColor: "#5B7FFF",
+      tabBarBgColor: "",
       isLoading: false,
     }),
 
@@ -419,6 +429,36 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
       set({ dailySpendingLimit: limit });
     } catch (error) {
       console.error("Update daily spending limit error:", error);
+      throw error;
+    }
+  },
+  updateTabBarColor: async (color: string) => {
+    const uid = auth.currentUser?.uid || "local_user";
+
+    try {
+      const db = await getDb();
+      await db.runAsync(
+        "INSERT OR REPLACE INTO settings (key, value, owner_id, updated_at) VALUES (?, ?, ?, ?)",
+        ["tabBarColor", color, uid, new Date().toISOString()],
+      );
+      set({ tabBarColor: color });
+    } catch (error) {
+      console.error("Update tab bar color error:", error);
+      throw error;
+    }
+  },
+  updateTabBarBgColor: async (color: string) => {
+    const uid = auth.currentUser?.uid || "local_user";
+
+    try {
+      const db = await getDb();
+      await db.runAsync(
+        "INSERT OR REPLACE INTO settings (key, value, owner_id, updated_at) VALUES (?, ?, ?, ?)",
+        ["tabBarBgColor", color, uid, new Date().toISOString()],
+      );
+      set({ tabBarBgColor: color });
+    } catch (error) {
+      console.error("Update tab bar bg color error:", error);
       throw error;
     }
   },

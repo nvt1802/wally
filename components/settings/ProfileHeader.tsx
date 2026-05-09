@@ -4,16 +4,10 @@ import { useThemeColors } from "@/utils/theme";
 import * as Haptics from "expo-haptics";
 import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
-import { ChevronRight, LogIn, Star, Trophy, Award, Crown, Zap } from "lucide-react-native";
+import { ChevronRight, LogIn, Star, Trophy } from "lucide-react-native";
 import * as React from "react";
 import { useTranslation } from "react-i18next";
-import {
-  Image,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
-} from "react-native";
+import { Image, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 
 interface ProfileHeaderProps {
   user: any;
@@ -36,15 +30,8 @@ export const ProfileHeader = ({
 }: ProfileHeaderProps) => {
   const router = useRouter();
   const { t } = useTranslation();
-  const {
-    primary,
-    secondary,
-    text: textColor,
-    subText: subTextColor,
-    isLight,
-  } = useThemeColors();
+  const { primary, secondary, text, subText, isLight } = useThemeColors();
   const { progress, achievements, fetchData } = useAchievementStore();
-
 
   React.useEffect(() => {
     if (user) {
@@ -52,17 +39,12 @@ export const ProfileHeader = ({
     }
   }, [user, fetchData]);
 
-
-
   const badgeCount = achievements.filter((a) => a.is_unlocked).length;
 
   const renderAvatar = (user: any, isLight: boolean) => {
     if (user.photoURL) {
       return (
-        <Image
-          source={{ uri: user.photoURL }}
-          style={styles.avatarImage}
-        />
+        <Image source={{ uri: user.photoURL }} style={styles.avatarImage} />
       );
     }
     return (
@@ -98,10 +80,10 @@ export const ProfileHeader = ({
         colors: ["#F59E0B", "#EF4444"],
         icon: "star",
       };
-    return { 
-      name: level >= 2 ? "Tập Sự" : "Thành Viên", 
-      colors: [primary, secondary], 
-      icon: level >= 2 ? "award" : null 
+    return {
+      name: level >= 2 ? "Tập Sự" : "Thành Viên",
+      colors: [primary, secondary],
+      icon: level >= 2 ? "award" : null,
     };
   };
 
@@ -166,14 +148,25 @@ export const ProfileHeader = ({
                 {renderAvatar(user, isLight)}
               </LinearGradient>
             ) : (
-              <View style={[styles.avatarRingBasic, { borderColor: isLight ? "rgba(0,0,0,0.08)" : "rgba(255,255,255,0.12)" }]}>
+              <View
+                style={[
+                  styles.avatarRingBasic,
+                  {
+                    borderColor: isLight
+                      ? "rgba(0,0,0,0.08)"
+                      : "rgba(255,255,255,0.12)",
+                  },
+                ]}
+              >
                 {renderAvatar(user, isLight)}
               </View>
             )}
 
-
             <View
-              style={[styles.levelBadgeFloating, { backgroundColor: rank.colors[0] }]}
+              style={[
+                styles.levelBadgeFloating,
+                { backgroundColor: rank.colors[0] },
+              ]}
             >
               <Text style={styles.levelBadgeText}>{progress?.level || 1}</Text>
             </View>
@@ -182,7 +175,7 @@ export const ProfileHeader = ({
           {/* Info Section */}
           <View style={styles.infoSection}>
             <Text
-              style={[styles.displayName, { color: textColor }]}
+              style={[styles.displayName, { color: text }]}
               numberOfLines={1}
             >
               {user.displayName || user.email?.split("@")[0]}
@@ -200,7 +193,7 @@ export const ProfileHeader = ({
                 ]}
               >
                 <Trophy size={10} color="#F59E0B" />
-                <Text style={[styles.statPillText, { color: textColor }]}>
+                <Text style={[styles.statPillText, { color: text }]}>
                   {badgeCount}
                 </Text>
               </View>
@@ -216,17 +209,15 @@ export const ProfileHeader = ({
                 ]}
               >
                 <Star size={10} color={primary} />
-                <Text style={[styles.statPillText, { color: textColor }]}>
+                <Text style={[styles.statPillText, { color: text }]}>
                   {progress?.experience || 0} XP
                 </Text>
               </View>
             </View>
           </View>
 
-          <ChevronRight size={20} color={subTextColor} />
+          <ChevronRight size={20} color={subText} />
         </TouchableOpacity>
-
-
       </GlassCard>
     </View>
   );

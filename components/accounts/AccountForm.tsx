@@ -3,7 +3,12 @@ import { Account } from "@/types";
 import { formatCurrency, formatCurrencyInput } from "@/utils/format";
 import { useThemeColors } from "@/utils/theme";
 import DateTimePicker from "@react-native-community/datetimepicker";
-import { Calendar as CalendarIcon, Check, Lock, Trash2 } from "lucide-react-native";
+import {
+  Calendar as CalendarIcon,
+  Check,
+  Lock,
+  Trash2,
+} from "lucide-react-native";
 import React, { useState } from "react";
 import { Controller, UseFormReturn } from "react-hook-form";
 import { useTranslation } from "react-i18next";
@@ -110,7 +115,7 @@ export const AccountForm: React.FC<AccountFormProps> = ({
                   },
                   {
                     id: "e-wallet",
-                    label: t("accounts.type_ewallet"),
+                    label: t("accounts.type_e-wallet"),
                     icon: "Coins",
                   },
                   {
@@ -149,9 +154,25 @@ export const AccountForm: React.FC<AccountFormProps> = ({
           control={control}
           name="color"
           render={({ field: { onChange, value } }) => {
-            const BASIC_COLORS = ["#5B7FFF", "#4ADE80", "#F87171", "#FB923C", "#A78BFA", "#F472B6"];
-            const PREMIUM_COLORS = ["#10B981", "#6366F1", "#F59E0B", "#EC4899", "#8B5CF6", "#06B6D4"];
-            const { useAchievementStore } = require("@/store/useAchievementStore");
+            const BASIC_COLORS = [
+              "#5B7FFF",
+              "#4ADE80",
+              "#F87171",
+              "#FB923C",
+              "#A78BFA",
+              "#F472B6",
+            ];
+            const PREMIUM_COLORS = [
+              "#10B981",
+              "#6366F1",
+              "#F59E0B",
+              "#EC4899",
+              "#8B5CF6",
+              "#06B6D4",
+            ];
+            const {
+              useAchievementStore,
+            } = require("@/store/useAchievementStore");
             const { progress } = useAchievementStore.getState();
             const isPremiumLocked = (progress?.level || 1) < 5;
 
@@ -169,8 +190,10 @@ export const AccountForm: React.FC<AccountFormProps> = ({
                     </TouchableOpacity>
                   ))}
                 </View>
-                
-                <Text className={`${subTextColor} text-[10px] mb-2 font-bold uppercase tracking-wider`}>
+
+                <Text
+                  className={`${subTextColor} text-[10px] mb-2 font-bold uppercase tracking-wider`}
+                >
                   Premium Colors {isPremiumLocked && " (LVL 5)"}
                 </Text>
                 <View className="flex-row flex-wrap gap-3">
@@ -492,7 +515,7 @@ export const AccountForm: React.FC<AccountFormProps> = ({
 
           <View className="mb-4">
             <Text className={`${subTextColor} text-[10px] mb-1`}>
-              Ngân hàng
+              {t("accounts.bank_name")}
             </Text>
             <Controller
               control={control}

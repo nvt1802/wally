@@ -113,7 +113,7 @@ export const PinScreen = ({
     setPin(pin.slice(0, -1));
   };
 
-  const { textColor, subTextColor, background, isLight } = useThemeColors();
+  const { text, subText, background, isLight } = useThemeColors();
 
   const getTitle = () => {
     if (customTitle) return customTitle;
@@ -126,15 +126,13 @@ export const PinScreen = ({
     <View style={[styles.container, { backgroundColor: background }]}>
       <View style={styles.header}>
         <Ionicons name="lock-closed" size={48} color="#10B981" />
-        <Text
-          style={[styles.title, { color: isLight ? textColor : "#FFFFFF" }]}
-        >
+        <Text style={[styles.title, { color: isLight ? text : "#FFFFFF" }]}>
           {getTitle()}
         </Text>
         <Text
           style={[
             styles.subtitle,
-            { color: isLight ? subTextColor : "rgba(255,255,255,0.6)" },
+            { color: isLight ? subText : "rgba(255,255,255,0.6)" },
           ]}
         >
           {error
@@ -194,7 +192,7 @@ export const PinScreen = ({
                   <Ionicons
                     name="backspace-outline"
                     size={28}
-                    color={isLight ? textColor : "#FFFFFF"}
+                    color={isLight ? text : "#FFFFFF"}
                   />
                 </TouchableOpacity>
               );
@@ -208,7 +206,7 @@ export const PinScreen = ({
                 <Text
                   style={[
                     styles.keyText,
-                    { color: isLight ? textColor : "#FFFFFF" },
+                    { color: isLight ? text : "#FFFFFF" },
                   ]}
                 >
                   {item}
@@ -221,9 +219,7 @@ export const PinScreen = ({
 
       {onCancel && (
         <TouchableOpacity style={styles.cancelButton} onPress={onCancel}>
-          <Text
-            style={{ color: isLight ? subTextColor : "rgba(255,255,255,0.5)" }}
-          >
+          <Text style={{ color: isLight ? subText : "rgba(255,255,255,0.5)" }}>
             Hủy bỏ
           </Text>
         </TouchableOpacity>
