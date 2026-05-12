@@ -750,5 +750,14 @@
     "model_gemma_27b_desc": "The most powerful Gemma model, intelligent and versatile.",
     "pro_tip_title": "💡 Pro Tip",
     "pro_tip_desc": "If you experience \"Quota Exceeded\" errors, switch to Gemma 3 for up to 14,400 requests per day."
+  },
+  "updates": {
+    "title": "New Version!",
+    "subtitle": "Version {{version}} is ready.",
+    "whats_new": "What's New:",
+    "update_now": "Update Now",
+    "later": "Later",
+    "downloading": "Downloading...",
+    "default_notes": "Performance improvements and bug fixes for a smoother experience."
   }
 }

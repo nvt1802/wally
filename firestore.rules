@@ -33,6 +33,9 @@ service cloud.firestore {
         request.auth.token.email == resource.data.toEmail ||
         resource.data.fromUid == request.auth.uid
       );
+    // --- SYSTEM CONFIG ---
+    match /system/config {
+      allow read: if true;
     }
   }
 }

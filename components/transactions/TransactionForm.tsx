@@ -1,31 +1,25 @@
+import { LocationService } from "@/services/LocationService";
 import { zodResolver } from "@hookform/resolvers/zod";
 import DateTimePicker from "@react-native-community/datetimepicker";
-import { formatCurrency } from "@/utils/format";
-import { getIcon } from "@/utils/icons";
-import { useThemeColors } from "@/utils/theme";
-import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import React, { useCallback, useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import {
-  ActivityIndicator,
   Alert,
   Modal,
   Platform,
-  ScrollView,
   StyleSheet,
   Text,
   TouchableOpacity,
   View,
 } from "react-native";
-import { LocationService } from "@/services/LocationService";
 import * as z from "zod";
 
-import { GlassCard } from "@/components/ui/GlassCard";
 import { Dialog } from "@/components/ui/Dialog";
-import { MapPin } from "lucide-react-native";
+import { GlassCard } from "@/components/ui/GlassCard";
 import { OCRResult } from "@/services/OCRService";
+import { MapPin } from "lucide-react-native";
 import { AccountSelector } from "./AccountSelector";
 import { AmountInput } from "./AmountInput";
 import { CategorySelector } from "./CategorySelector";
@@ -113,7 +107,10 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
   const [showDatePicker, setShowDatePicker] = useState(false);
   const [showScanner, setShowScanner] = useState(false);
   const [locationDialogVisible, setLocationDialogVisible] = useState(false);
-  const [locationData, setLocationData] = useState<{name: string, coords: any} | null>(null);
+  const [locationData, setLocationData] = useState<{
+    name: string;
+    coords: any;
+  } | null>(null);
 
   const {
     control,
@@ -195,6 +192,8 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
             categoryId: transaction.categoryId || "",
             note: transaction.note || "",
             date: transaction.date,
+            isRecurring: false,
+            frequency: "monthly",
           });
         }
       });
@@ -264,10 +263,12 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
           try {
             const coords = await LocationService.getCurrentLocation();
             if (coords) {
-              const categoryName = data.type === "transfer" 
-                ? t("transactions.transfer") 
-                : (getCategoryById(data.categoryId || "")?.name || t("dashboard.unclassified"));
-              
+              const categoryName =
+                data.type === "transfer"
+                  ? t("transactions.transfer")
+                  : getCategoryById(data.categoryId || "")?.name ||
+                    t("dashboard.unclassified");
+
               setLocationData({ name: categoryName, coords });
               setLocationDialogVisible(true);
             }
@@ -399,10 +400,12 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
             const success = await LocationService.addGeofence(
               locationData.name,
               locationData.coords.latitude,
-              locationData.coords.longitude
+              locationData.coords.longitude,
             );
             if (success) {
-              showToast(t("settings.location_saved", "Đã lưu địa điểm nhắc nhở!"));
+              showToast(
+                t("settings.location_saved", "Đã lưu địa điểm nhắc nhở!"),
+              );
               await LocationService.startGeofencing();
             }
           }
@@ -411,7 +414,7 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
         title={t("settings.location_reminder")}
         description={t("settings.save_location_prompt", {
           name: locationData?.name,
-          defaultValue: `Bạn có muốn mình nhắc ghi chép mỗi khi bạn rời khỏi khu vực "${locationData?.name}" này không?`
+          defaultValue: `Bạn có muốn mình nhắc ghi chép mỗi khi bạn rời khỏi khu vực "${locationData?.name}" này không?`,
         })}
         confirmLabel={t("common.yes", "Đồng ý")}
         cancelLabel={t("common.no", "Để sau")}

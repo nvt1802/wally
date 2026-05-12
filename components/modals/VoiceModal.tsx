@@ -29,6 +29,7 @@ export const VoiceModal: React.FC<VoiceModalProps> = ({
   const { text, subText, primary, isLight } = useThemeColors();
   const [transcript, setTranscript] = useState("");
   const [isListening, setIsListening] = useState(false);
+  const [isInitialized, setIsInitialized] = useState(false);
   const [hasNotified, setHasNotified] = useState(false);
 
   const scale = useSharedValue(1);
@@ -90,6 +91,7 @@ export const VoiceModal: React.FC<VoiceModalProps> = ({
         },
       );
       await VoiceService.start();
+      setIsInitialized(true);
     } catch (e) {
       console.error(e);
       setIsListening(false);
@@ -97,10 +99,13 @@ export const VoiceModal: React.FC<VoiceModalProps> = ({
   }, [onClose, onFinalResult, hasNotified, t]);
 
   const stopListening = useCallback(async () => {
-    await VoiceService.stop();
-    await VoiceService.destroy();
+    if (isInitialized) {
+      await VoiceService.stop();
+      await VoiceService.destroy();
+      setIsInitialized(false);
+    }
     setIsListening(false);
-  }, []);
+  }, [isInitialized]);
 
   useEffect(() => {
     if (visible) {
@@ -114,15 +119,19 @@ export const VoiceModal: React.FC<VoiceModalProps> = ({
         true,
       );
     } else {
-      stopListening();
+      if (isInitialized) {
+        stopListening();
+      }
       scale.value = 1;
     }
 
     return () => {
-      VoiceService.stop();
-      VoiceService.destroy();
+      if (isInitialized) {
+        VoiceService.stop();
+        VoiceService.destroy();
+      }
     };
-  }, [visible, scale, startListening, stopListening]);
+  }, [visible, scale, startListening, stopListening, isInitialized]);
 
   const micStyle = useAnimatedStyle(() => ({
     transform: [{ scale: scale.value }],

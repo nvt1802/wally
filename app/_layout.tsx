@@ -41,6 +41,8 @@ import {
   signInWithCredential,
 } from "firebase/auth";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
+import { checkForUpdates, UpdateConfig } from "@/services/UpdateService";
+import { UpdateModal } from "@/components/modals/UpdateModal";
 
 export const unstable_settings = {
   anchor: "(tabs)",
@@ -71,6 +73,10 @@ export default function RootLayout() {
     lockApp,
     AUTH_TIMEOUT,
   } = useSecurityStore();
+
+  const [updateConfig, setUpdateConfig] = React.useState<UpdateConfig | null>(
+    null,
+  );
 
   const appState = useRef(AppState.currentState);
 
@@ -233,6 +239,22 @@ export default function RootLayout() {
     setup();
   }, [checkMaturity]);
 
+  useEffect(() => {
+    if (isReady) {
+      const checkUpdate = async () => {
+        try {
+          const config = await checkForUpdates();
+          if (config?.hasUpdate) {
+            setUpdateConfig(config);
+          }
+        } catch (error) {
+          console.log("Check update failed:", error);
+        }
+      };
+      checkUpdate();
+    }
+  }, [isReady]);
+
   if (!isReady || isAuthLoading) {
     return null;
   }
@@ -305,6 +327,13 @@ export default function RootLayout() {
           ))}
 
         <LevelUpModal />
+
+        {updateConfig && (
+          <UpdateModal
+            config={updateConfig}
+            onClose={() => setUpdateConfig(null)}
+          />
+        )}
       </ThemeProvider>
     </GestureHandlerRootView>
   );

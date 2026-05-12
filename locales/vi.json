@@ -761,5 +761,14 @@
     "model_gemma_27b_desc": "Mạnh mẽ nhất dòng Gemma, thông minh và đa năng.",
     "pro_tip_title": "💡 Mẹo nhỏ",
     "pro_tip_desc": "Nếu bạn gặp lỗi \"Hết hạn mức\", hãy chuyển sang dòng Gemma 3 để có hạn mức lên tới 14,400 lần/ngày."
+  },
+  "updates": {
+    "title": "Cập nhật mới!",
+    "subtitle": "Phiên bản {{version}} đã sẵn sàng.",
+    "whats_new": "Có gì mới:",
+    "update_now": "Cập nhật ngay",
+    "later": "Để sau",
+    "downloading": "Đang tải...",
+    "default_notes": "Cải thiện hiệu năng và sửa lỗi để mang lại trải nghiệm mượt mà hơn."
   }
 }

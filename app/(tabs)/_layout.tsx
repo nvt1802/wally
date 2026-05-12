@@ -19,7 +19,6 @@ import {
 
 import * as Haptics from "expo-haptics";
 import Animated, {
-  SharedValue,
   useAnimatedStyle,
   useSharedValue,
   withSpring,
