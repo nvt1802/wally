@@ -22,10 +22,16 @@ export const UpdateModal: React.FC<UpdateModalProps> = ({
   const [progress, setProgress] = useState(0);
 
   const handleUpdate = async () => {
-    setIsDownloading(true);
-    await startUpdate(config.updateUrl, (p) => setProgress(p));
-    if (!config.isForceUpdate) {
-      setIsDownloading(false);
+    try {
+      setIsDownloading(true);
+      setProgress(0);
+      await startUpdate(config.updateUrl, (p) => setProgress(p));
+    } catch (error) {
+      console.error("Update failed:", error);
+    } finally {
+      if (!config.isForceUpdate) {
+        setIsDownloading(false);
+      }
     }
   };
 

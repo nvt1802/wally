@@ -6,7 +6,7 @@ import { AIService } from "@/services/AIService";
 import { OCRResult } from "@/services/OCRService";
 import { useSettingsStore } from "@/store/useSettingsStore";
 import { getAppBackground, isLightTheme } from "@/utils/theme";
-import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
+import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import React, { useState } from "react";
 import {
   ImageBackground,
@@ -18,6 +18,7 @@ import {
 } from "react-native";
 
 export default function AddTransactionScreen() {
+  const router = useRouter();
   const { id: transactionId } = useLocalSearchParams<{ id: string }>();
   const { appTheme } = useSettingsStore();
   const [showScanner, setShowScanner] = useState(false);
@@ -25,14 +26,12 @@ export default function AddTransactionScreen() {
   const [ocrData, setOcrData] = useState<OCRResult | undefined>(undefined);
   const [isProcessingVoice, setIsProcessingVoice] = useState(false);
 
-  const [formKey, setFormKey] = React.useState(0);
   const isLight = isLightTheme(appTheme);
   const textColor = isLight ? "text-slate-900" : "text-white";
   const subTextColor = isLight ? "text-slate-500" : "text-slate-400";
 
   useFocusEffect(
     React.useCallback(() => {
-      setFormKey((prev) => prev + 1);
       setOcrData(undefined); // Reset OCR data too
     }, []),
   );
@@ -93,7 +92,6 @@ export default function AddTransactionScreen() {
           />
 
           <TransactionForm
-            key={`${formKey}-${transactionId}`}
             transactionId={transactionId}
             ocrData={ocrData}
             onSuccess={() => {

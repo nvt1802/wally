@@ -1,16 +1,9 @@
 import { db } from "@/lib/firebase";
 import Constants from "expo-constants";
-import {
-  cacheDirectory,
-  createDownloadResumable,
-  getContentUriAsync,
-} from "expo-file-system/legacy";
-import * as IntentLauncher from "expo-intent-launcher";
 import * as Linking from "expo-linking";
-import * as Sharing from "expo-sharing";
 import { doc, getDoc } from "firebase/firestore";
 import i18next from "i18next";
-import { Platform } from "react-native";
+import { Alert } from "react-native";
 
 export interface UpdateConfig {
   hasUpdate: boolean;
@@ -62,67 +55,28 @@ export const checkForUpdates = async (): Promise<UpdateConfig | null> => {
 };
 
 /**
- * Tải và thực hiện cập nhật
+ * Tải và thực hiện cập nhật (Mở trình duyệt để tải thủ công)
  */
 export const startUpdate = async (
   url: string,
   onProgress: (progress: number) => void,
 ) => {
-  if (!url) return;
-
-  const directUrl = url;
-  console.log("Starting update from:", directUrl);
-  if (Platform.OS === "ios") {
-    // iOS không cho phép cài trực tiếp, mở App Store URL
-    Linking.openURL(directUrl);
+  if (!url) {
+    Alert.alert("Lỗi", "Không tìm thấy đường dẫn cập nhật.");
     return;
   }
 
-  // Android: Tải file APK
   try {
-    const filename = `Wally_v${Date.now()}.apk`;
-    const fileUri = `${cacheDirectory}${filename}`;
-
-    const downloadResumable = createDownloadResumable(
-      directUrl,
-      fileUri,
-      {},
-      (downloadProgress) => {
-        const progress =
-          downloadProgress.totalBytesWritten /
-          downloadProgress.totalBytesExpectedToWrite;
-        onProgress(progress);
-      },
-    );
-
-    const result = await downloadResumable.downloadAsync();
-
-    if (result) {
-      // Mở file APK để cài đặt
-      // Lưu ý: Cần expo-intent-launcher để thực hiện cài đặt mượt mà nhất trên Android
-      // Nếu chưa cài thư viện đó, ta có thể dùng sharing như một fallback
-      try {
-        const cUri = await getContentUriAsync(result.uri);
-
-        await IntentLauncher.startActivityAsync("android.intent.action.VIEW", {
-          data: cUri,
-          flags: 1, // FLAG_GRANT_READ_URI_PERMISSION
-          type: "application/vnd.android.package-archive",
-        });
-      } catch (e) {
-        console.error("Intent launcher error:", e);
-        // Fallback sang sharing nếu không có intent launcher
-        if (await Sharing.isAvailableAsync()) {
-          await Sharing.shareAsync(result.uri);
-        } else {
-          Linking.openURL(url);
-        }
-      }
+    // Mở link trực tiếp trong trình duyệt để người dùng tải về
+    const supported = await Linking.canOpenURL(url);
+    if (supported) {
+      await Linking.openURL(url);
+    } else {
+      Alert.alert("Lỗi", "Không thể mở đường dẫn này.");
     }
   } catch (error) {
-    console.error("Download error:", error);
-    // Cuối cùng nếu lỗi thì mở link trình duyệt
-    Linking.openURL(directUrl);
+    console.error("Error opening update URL:", error);
+    Alert.alert("Lỗi", "Đã xảy ra lỗi khi mở trình duyệt.");
   }
 };
 

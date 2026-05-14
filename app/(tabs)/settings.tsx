@@ -641,7 +641,8 @@ export default function SettingsScreen() {
               <View className="w-6 h-[1px] bg-white/20" />
             </View>
             <Text className={`${subTextColor} text-[8px] font-bold`}>
-              Version 1.2.5 • Made with ❤️ by Wally Team
+              Version {Constants.expoConfig?.version || "1.0.0"} • Made with ❤️
+              by Wally Team
             </Text>
           </View>
         </View>

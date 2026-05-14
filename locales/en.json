@@ -234,7 +234,10 @@
     "error_voice_recognition": "Voice recognition error. Please try again.",
     "show_shared_on": "Shared: Shown",
     "show_shared_off": "Shared: Hidden",
-    "search_placeholder": "Search notes, categories..."
+    "search_placeholder": "Search notes, categories...",
+    "select_date": "Select Date",
+    "select_time": "Select Transaction Time",
+    "time": "Time"
   },
   "ocr": {
     "camera_permission_title": "Wally needs camera access to scan receipts",
