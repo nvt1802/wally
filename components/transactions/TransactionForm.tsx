@@ -1,6 +1,7 @@
+import { DatePicker } from "@/components/ui/DatePicker";
+import { LoadingOverlay } from "@/components/ui/LoadingOverlay";
 import { LocationService } from "@/services/LocationService";
 import { zodResolver } from "@hookform/resolvers/zod";
-import DateTimePicker from "@react-native-community/datetimepicker";
 import * as Haptics from "expo-haptics";
 import React, { useCallback, useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
@@ -8,7 +9,6 @@ import { useTranslation } from "react-i18next";
 import {
   Alert,
   Modal,
-  Platform,
   StyleSheet,
   Text,
   TouchableOpacity,
@@ -106,6 +106,7 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
   >("expense");
   const [showDatePicker, setShowDatePicker] = useState(false);
   const [showScanner, setShowScanner] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
   const [locationDialogVisible, setLocationDialogVisible] = useState(false);
   const [locationData, setLocationData] = useState<{
     name: string;
@@ -210,6 +211,7 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
 
   const onSubmit = async (data: FormData) => {
     try {
+      setIsLoading(true);
       if (data.type !== "transfer" && !data.categoryId) {
         Alert.alert(t("common.error"), t("transactions.error_no_category"));
         return;
@@ -283,6 +285,8 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
     } catch (error) {
       console.error(error);
       Alert.alert(t("common.error"), t("transactions.error_save_transaction"));
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -365,32 +369,33 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
         </View>
       </View>
 
-      {showDatePicker && (
-        <DateTimePicker
-          value={new Date(watch("date"))}
-          mode="date"
-          display={Platform.OS === "ios" ? "spinner" : "default"}
-          onChange={(event, selectedDate) => {
-            setShowDatePicker(Platform.OS === "ios");
-            if (selectedDate) {
-              setValue("date", selectedDate.toISOString());
-            }
-          }}
-        />
+      <DatePicker
+        visible={showDatePicker}
+        value={new Date(watch("date"))}
+        onClose={() => setShowDatePicker(false)}
+        onChange={(date) => {
+          setValue("date", date.toISOString());
+        }}
+        isLight={isLight}
+        language={useSettingsStore.getState().language}
+        t={t}
+      />
+      <LoadingOverlay visible={isLoading} isLight={isLight} />
+      {showScanner && (
+        <Modal
+          visible={showScanner}
+          animationType="slide"
+          transparent={false}
+          onRequestClose={() => setShowScanner(false)}
+        >
+          <View style={StyleSheet.absoluteFill} className="bg-black">
+            <OCRScanner
+              onScanComplete={handleScanComplete}
+              onClose={() => setShowScanner(false)}
+            />
+          </View>
+        </Modal>
       )}
-      <Modal
-        visible={showScanner}
-        animationType="slide"
-        transparent={false}
-        onRequestClose={() => setShowScanner(false)}
-      >
-        <View style={StyleSheet.absoluteFill} className="bg-black">
-          <OCRScanner
-            onScanComplete={handleScanComplete}
-            onClose={() => setShowScanner(false)}
-          />
-        </View>
-      </Modal>
 
       <Dialog
         visible={locationDialogVisible}

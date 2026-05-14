@@ -240,7 +240,10 @@
     "error_voice_busy": "Dịch vụ giọng nói đang bận. Vui lòng thử lại sau.",
     "error_voice_no_input": "Không nghe thấy âm thanh. Vui lòng thử lại.",
     "error_voice_recognition": "Lỗi nhận diện giọng nói. Vui lòng thử lại.",
-    "search_placeholder": "Tìm kiếm ghi chú, danh mục..."
+    "search_placeholder": "Tìm kiếm ghi chú, danh mục...",
+    "select_date": "Chọn ngày",
+    "select_time": "Chọn giờ giao dịch",
+    "time": "Giờ"
   },
   "ocr": {
     "camera_permission_title": "Wally cần quyền truy cập camera để quét hóa đơn",

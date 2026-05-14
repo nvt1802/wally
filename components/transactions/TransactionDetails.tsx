@@ -44,7 +44,7 @@ export const TransactionDetails = <T extends FieldValues>({
             render={({ field: { value } }) => (
               <TouchableOpacity
                 activeOpacity={0.7}
-                className={`py-2.5 px-3 rounded-xl border ${isLight ? "border-black/5 bg-white" : "border-white/10 bg-black/20"}`}
+                className={`py-2.5 px-3 rounded-xl border flex-row justify-between items-center ${isLight ? "border-black/5 bg-white" : "border-white/10 bg-black/20"}`}
                 onPress={onShowDatePicker}
               >
                 <Text className={`${textColor} text-[11px] font-black`}>
@@ -52,6 +52,14 @@ export const TransactionDetails = <T extends FieldValues>({
                     locale: i18n.language === "vi" ? vi : enUS,
                   })}
                 </Text>
+                <View className="flex-row items-center gap-1.5">
+                  <View
+                    className={`w-[1px] h-3 ${isLight ? "bg-black/10" : "bg-white/10"}`}
+                  />
+                  <Text className={`${textColor} text-[11px] font-black`}>
+                    {format(new Date(value), "HH:mm")}
+                  </Text>
+                </View>
               </TouchableOpacity>
             )}
           />
