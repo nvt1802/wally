@@ -1,12 +1,12 @@
 import { GlassCard } from "@/components/ui/GlassCard";
 import {
-  Bell,
   Cloud,
   Coins,
   Languages,
   Palette,
   PieChart,
   RefreshCw,
+  Rocket,
 } from "lucide-react-native";
 import * as React from "react";
 import { useTranslation } from "react-i18next";
@@ -123,10 +123,10 @@ export const QuickActions = ({
         textColor={textColor}
       />
       <QuickTile
-        icon={Bell}
-        title={t("settings.quick_notify")}
+        icon={Rocket}
+        title={t("settings.quick_update", "Cập nhật")}
         color="#8B5CF6"
-        onPress={() => onAction("notify")}
+        onPress={() => onAction("update")}
         isLight={isLight}
         textColor={textColor}
       />

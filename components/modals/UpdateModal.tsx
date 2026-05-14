@@ -8,11 +8,13 @@ import { useTranslation } from "react-i18next";
 import { Modal, Text, TouchableOpacity, View } from "react-native";
 
 interface UpdateModalProps {
+  visible: boolean;
   config: UpdateConfig;
   onClose: () => void;
 }
 
 export const UpdateModal: React.FC<UpdateModalProps> = ({
+  visible,
   config,
   onClose,
 }) => {
@@ -36,7 +38,7 @@ export const UpdateModal: React.FC<UpdateModalProps> = ({
   };
 
   return (
-    <Modal transparent visible animationType="fade">
+    <Modal transparent visible={visible} animationType="fade">
       <View className="flex-1 bg-black/60 items-center justify-center p-6">
         <GlassCard className="w-full p-0 overflow-hidden" borderRadius={32}>
           <LinearGradient

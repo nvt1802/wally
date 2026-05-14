@@ -13,6 +13,7 @@ import { useFocusEffect, useRouter } from "expo-router";
 import { GoogleAuthProvider, signInWithCredential } from "firebase/auth";
 import {
   AlertCircle,
+  Bell,
   Brain,
   CheckCircle2,
   Database,
@@ -28,6 +29,10 @@ import {
   TrendingUp,
   Users,
 } from "lucide-react-native";
+
+import { UpdateModal } from "@/components/modals/UpdateModal";
+import { LoadingOverlay } from "@/components/ui/LoadingOverlay";
+import { checkForUpdates, UpdateConfig } from "@/services/UpdateService";
 
 import { ProfileHeader } from "@/components/settings/ProfileHeader";
 import { QuickActions } from "@/components/settings/QuickActions";
@@ -93,13 +98,40 @@ export default function SettingsScreen() {
     authenticateBiometric,
   } = useSecurityStore();
   const [pinModalVisible, setPinModalVisible] = useState(false);
+  const [pinMode, setPinMode] = useState<"set" | "verify">("set");
 
-  // Swipe to close logic for drawers
+  const [updateConfig, setUpdateConfig] = useState<UpdateConfig | null>(null);
+  const [isCheckingUpdate, setIsCheckingUpdate] = useState(false);
 
   const { t, i18n } = useTranslation();
 
+  const handleCheckUpdate = async () => {
+    Haptics.selectionAsync();
+    setIsCheckingUpdate(true);
+    try {
+      const config = await checkForUpdates();
+      if (config && config.hasUpdate) {
+        setUpdateConfig(config);
+      } else {
+        showInfo(
+          t("settings.update_title", "Cập nhật"),
+          t("settings.up_to_date", "Ứng dụng của bạn đã ở phiên bản mới nhất."),
+          "success",
+        );
+      }
+    } catch (error) {
+      console.error("Check update error:", error);
+      showInfo(
+        t("common.error"),
+        t("settings.update_error", "Không thể kiểm tra cập nhật lúc này."),
+        "warning",
+      );
+    } finally {
+      setIsCheckingUpdate(false);
+    }
+  };
+
   const [dbSize, setDbSize] = useState("0 B");
-  const [pinMode, setPinMode] = useState<"set" | "verify">("set");
 
   const showInfo = (
     title: string,
@@ -310,8 +342,7 @@ export default function SettingsScreen() {
               else if (action === "language") router.push("/language-settings");
               else if (action === "theme") router.push("/appearance");
               else if (action === "reports") router.push("/reports" as any);
-              else if (action === "notify")
-                router.push("/notifications-settings");
+              else if (action === "update") handleCheckUpdate();
             }}
           />
 
@@ -616,6 +647,22 @@ export default function SettingsScreen() {
               className={`h-[1px] ${isLight ? "bg-black/5" : "bg-white/5"} mx-4`}
             />
             <SettingsListItem
+              icon={Bell}
+              title={t("settings.notifications", "Thông báo")}
+              subtitle={t(
+                "settings.notifications_desc",
+                "Quản lý thông báo và nhắc nhở",
+              )}
+              color="#8B5CF6"
+              onPress={() => router.push("/notifications-settings")}
+              isLight={isLight}
+              text={text}
+              subText={subText}
+            />
+            <View
+              className={`h-[1px] ${isLight ? "bg-black/5" : "bg-white/5"} mx-4`}
+            />
+            <SettingsListItem
               icon={Info}
               title={t("settings.about")}
               subtitle={t("settings.about_desc")}
@@ -629,6 +676,18 @@ export default function SettingsScreen() {
               subText={subText}
             />
           </GlassCard>
+
+          {/* Update Modal */}
+          {updateConfig && (
+            <UpdateModal
+              visible={!!updateConfig}
+              config={updateConfig}
+              onClose={() => setUpdateConfig(null)}
+            />
+          )}
+
+          {/* Loading Overlay for update check */}
+          <LoadingOverlay visible={isCheckingUpdate} isLight={isLight} />
           {/* Footer Info */}
           <View className="items-center justify-center py-8 opacity-40">
             <View className="flex-row items-center gap-2 mb-2">

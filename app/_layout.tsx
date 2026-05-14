@@ -330,6 +330,7 @@ export default function RootLayout() {
 
         {updateConfig && (
           <UpdateModal
+            visible={!!updateConfig}
             config={updateConfig}
             onClose={() => setUpdateConfig(null)}
           />
