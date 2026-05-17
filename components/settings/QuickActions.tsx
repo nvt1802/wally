@@ -31,7 +31,7 @@ const QuickTile: React.FC<QuickTileProps> = ({
 }) => (
   <TouchableOpacity
     onPress={onPress}
-    className="w-[31%] mb-4"
+    className="w-[31%] mb-3"
     activeOpacity={0.7}
   >
     <GlassCard
@@ -75,7 +75,7 @@ export const QuickActions = ({
   const isCloudActionSync = !!user;
 
   return (
-    <View className="flex-row flex-wrap justify-between mb-8">
+    <View className="flex-row flex-wrap justify-between mb-5">
       <QuickTile
         icon={Coins}
         title={t("settings.quick_gold")}

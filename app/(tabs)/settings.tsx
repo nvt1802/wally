@@ -295,7 +295,7 @@ export default function SettingsScreen() {
         className="flex-1"
         contentContainerStyle={{ paddingBottom: 120 }}
       >
-        <View className="px-6 pt-[60px] mb-8">
+        <View className="px-6 pt-[60px] mb-5">
           <View className="flex-row items-center gap-3">
             <View
               className={`w-10 h-10 rounded-2xl ${isLight ? "bg-black/5" : "bg-white/10"} items-center justify-center`}
@@ -317,7 +317,7 @@ export default function SettingsScreen() {
           </View>
         </View>
 
-        <View className="px-6 mb-8">
+        <View className="px-6 mb-5">
           <ProfileHeader
             user={user}
             isSyncing={isSyncing}
@@ -349,7 +349,7 @@ export default function SettingsScreen() {
           />
 
           {/* Detailed Settings List */}
-          <View className="flex-row items-center gap-2 mb-4 ml-1">
+          <View className="flex-row items-center gap-2 mb-2 ml-1">
             <View className="w-7 h-7 rounded-lg bg-blue-500/10 items-center justify-center">
               <Database size={14} color="#3B82F6" />
             </View>
@@ -361,7 +361,7 @@ export default function SettingsScreen() {
           </View>
 
           <GlassCard
-            className="mb-8 p-1"
+            className="mb-5 p-1"
             intensity={isLight ? 70 : 25}
             borderRadius={28}
           >
@@ -416,7 +416,7 @@ export default function SettingsScreen() {
             />
           </GlassCard>
 
-          <View className="flex-row items-center gap-2 mb-4 ml-1">
+          <View className="flex-row items-center gap-2 mb-2 ml-1 mt-1">
             <View className="w-7 h-7 rounded-lg bg-purple-500/10 items-center justify-center">
               <Brain size={14} color="#A855F7" />
             </View>
@@ -428,7 +428,7 @@ export default function SettingsScreen() {
           </View>
 
           <GlassCard
-            className="mb-8 p-1"
+            className="mb-5 p-1"
             intensity={isLight ? 70 : 25}
             borderRadius={28}
           >
@@ -505,7 +505,7 @@ export default function SettingsScreen() {
             />
           </GlassCard>
 
-          <View className="flex-row items-center gap-2 mb-4 ml-1 mt-6">
+          <View className="flex-row items-center gap-2 mb-2 ml-1 mt-2">
             <View className="w-7 h-7 rounded-lg bg-green-500/10 items-center justify-center">
               <Lock size={14} color="#10B981" />
             </View>
@@ -516,7 +516,7 @@ export default function SettingsScreen() {
             </Text>
           </View>
           <GlassCard
-            className="mb-6 p-1"
+            className="mb-5 p-1"
             intensity={isLight ? 70 : 25}
             borderRadius={28}
           >
@@ -613,7 +613,7 @@ export default function SettingsScreen() {
           </GlassCard>
 
           {/* System & Info Section */}
-          <View className="flex-row items-center gap-2 mb-4 ml-1 mt-6">
+          <View className="flex-row items-center gap-2 mb-2 ml-1 mt-2">
             <View className="w-7 h-7 rounded-lg bg-blue-500/10 items-center justify-center">
               <Info size={14} color="#3B82F6" />
             </View>
@@ -625,7 +625,7 @@ export default function SettingsScreen() {
           </View>
 
           <GlassCard
-            className="mb-8 p-1"
+            className="mb-5 p-1"
             intensity={isLight ? 70 : 25}
             borderRadius={28}
           >

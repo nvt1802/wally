@@ -1,6 +1,5 @@
 import { GlassCard } from "@/components/ui/GlassCard";
 import { AIForecastResult, AIService } from "@/services/AIService";
-import { useAchievementStore } from "@/store/useAchievementStore";
 import { useCategoryStore } from "@/store/useCategoryStore";
 import { useSettingsStore } from "@/store/useSettingsStore";
 import { useTransactionStore } from "@/store/useTransactionStore";
@@ -18,10 +17,12 @@ import {
 import { enUS as enLocale, vi as viLocale } from "date-fns/locale";
 import { useRouter } from "expo-router";
 import {
-  ArrowLeft,
   ChevronLeft,
   ChevronRight,
   Lightbulb,
+  LineChart as LucideLineChart,
+  List as LucideList,
+  PieChart as LucidePieChart,
   TrendingDown,
   TrendingUp,
 } from "lucide-react-native";
@@ -240,14 +241,14 @@ export default function ReportsScreen() {
         <View className="flex-row items-center justify-between mb-6">
           <TouchableOpacity
             onPress={() => router.back()}
-            className={`w-10 h-10 rounded-full ${isLight ? "bg-black/5" : "bg-white/5"} items-center justify-center`}
+            className={`w-11 h-11 rounded-2xl ${isLight ? "bg-black/5" : "bg-white/10"} items-center justify-center border border-white/5`}
           >
-            <ArrowLeft size={20} color={iconColor} />
+            <ChevronLeft size={20} color={iconColor} />
           </TouchableOpacity>
           <Text className={`${textColor} text-xl font-black`}>
             {t("reports.title")}
           </Text>
-          <View className="w-10" />
+          <View className="w-11" />
         </View>
 
         {/* Month Selector */}
@@ -269,65 +270,168 @@ export default function ReportsScreen() {
         >
           {/* Summary Cards */}
           <View className="flex-row gap-3 mb-6">
-            <GlassCard className="flex-1 p-4" borderRadius={24}>
+            <GlassCard
+              className="flex-1 p-4 border border-white/5 bg-[#1E293B]/20"
+              borderRadius={24}
+            >
               <View className="w-8 h-8 rounded-full bg-green-500/20 items-center justify-center mb-2">
                 <TrendingUp size={16} color="#4ADE80" />
               </View>
               <Text
-                className={`${subTextColor} text-[10px] font-black uppercase mb-1`}
+                className={`${subTextColor} text-[10px] font-black uppercase mb-1 tracking-wider`}
               >
                 {t("reports.total_income")}
               </Text>
               <Text
-                className="text-green-400 text-lg font-black"
+                className="text-[#4ADE80] text-xl font-black"
                 numberOfLines={1}
               >
                 {formatCurrency(stats.income)}
               </Text>
-              {renderComparison(
-                calculateChange(stats.income, prevStats.income),
-              )}
             </GlassCard>
-            <GlassCard className="flex-1 p-4" borderRadius={24}>
-              <View className="w-8 h-8 rounded-full bg-red-500/20 items-center justify-center mb-2">
-                <TrendingDown size={16} color="#F87171" />
+            <GlassCard
+              className="flex-1 p-4 border border-white/5 bg-[#1E293B]/20"
+              borderRadius={24}
+            >
+              <View className="w-8 h-8 rounded-full bg-orange-500/20 items-center justify-center mb-2">
+                <TrendingDown size={16} color="#FB923C" />
               </View>
               <Text
-                className={`${subTextColor} text-[10px] font-black uppercase mb-1`}
+                className={`${subTextColor} text-[10px] font-black uppercase mb-1 tracking-wider`}
               >
                 {t("reports.total_expense")}
               </Text>
               <Text
-                className="text-red-400 text-lg font-black"
+                className="text-[#FB923C] text-xl font-black"
                 numberOfLines={1}
               >
                 {formatCurrency(stats.expense)}
               </Text>
-              {renderComparison(
-                calculateChange(stats.expense, prevStats.expense),
-              )}
             </GlassCard>
           </View>
 
-          {/* Smart Insight Banner */}
+          {/* Dynamic Summary Card (Highlight curved left border) */}
+          {stats.expense > 0 &&
+            (() => {
+              const expensePercentage =
+                stats.income > 0 ? (stats.expense / stats.income) * 100 : 0;
+              const expenseChange =
+                prevStats.expense > 0
+                  ? ((stats.expense - prevStats.expense) / prevStats.expense) *
+                    100
+                  : null;
+
+              const rawText =
+                stats.income > 0
+                  ? t("reports.spending_summary_with_income", {
+                      income: formatCurrency(stats.income),
+                      expense: formatCurrency(stats.expense),
+                      percent: expensePercentage.toFixed(1),
+                    })
+                  : t("reports.spending_summary_no_income", {
+                      expense: formatCurrency(stats.expense),
+                    });
+
+              const regex =
+                /(<income>.*?<\/income>|<expense>.*?<\/expense>|<percent>.*?<\/percent>)/g;
+              const parts = rawText.split(regex);
+
+              return (
+                <GlassCard
+                  className="mb-8 p-5 bg-[#0EA5E9]/5 border border-white/5 overflow-hidden"
+                  borderRadius={24}
+                >
+                  {/* Curved left accent line that perfectly hugs the card border */}
+                  <View
+                    className="absolute left-0 top-0 bottom-0 w-1 bg-[#06B6D4]"
+                    style={{
+                      borderTopLeftRadius: 24,
+                      borderBottomLeftRadius: 24,
+                    }}
+                  />
+
+                  <Text
+                    className={`${textColor} text-[13px] font-semibold leading-relaxed pl-1`}
+                  >
+                    {parts.map((part, index) => {
+                      if (part.startsWith("<income>")) {
+                        const content = part.replace(/<\/?income>/g, "");
+                        return (
+                          <Text
+                            key={index}
+                            className="font-black text-[#4ADE80]"
+                          >
+                            {content}
+                          </Text>
+                        );
+                      }
+                      if (part.startsWith("<expense>")) {
+                        const content = part.replace(/<\/?expense>/g, "");
+                        return (
+                          <Text
+                            key={index}
+                            className="font-black text-[#FB923C]"
+                          >
+                            {content}
+                          </Text>
+                        );
+                      }
+                      if (part.startsWith("<percent>")) {
+                        const content = part.replace(/<\/?percent>/g, "");
+                        return (
+                          <Text
+                            key={index}
+                            className="font-black text-[#06B6D4]"
+                          >
+                            {content}
+                          </Text>
+                        );
+                      }
+                      return part;
+                    })}
+                  </Text>
+
+                  {expenseChange !== null && (
+                    <View className="flex-row items-center gap-1.5 mt-3 pl-1">
+                      {expenseChange > 0 ? (
+                        <TrendingUp size={14} color="#F87171" />
+                      ) : (
+                        <TrendingDown size={14} color="#4ADE80" />
+                      )}
+                      <Text
+                        className={`${
+                          expenseChange > 0 ? "text-red-400" : "text-green-400"
+                        } text-[11px] font-black`}
+                      >
+                        {expenseChange > 0 ? "Cao hơn" : "Thấp hơn"}{" "}
+                        {Math.abs(expenseChange).toFixed(0)}%{" "}
+                        {t("reports.vs_last_month")}
+                      </Text>
+                    </View>
+                  )}
+                </GlassCard>
+              );
+            })()}
+
+          {/* Smart AI Forecast Banner */}
           {stats.expense > 0 && (
             <GlassCard
-              className="mb-6 p-4 border-l-4 border-indigo-500"
+              className="mb-8 p-4 border border-white/5 bg-[#1E293B]/20"
               borderRadius={24}
             >
               <View className="flex-row items-start gap-3">
                 <View className="w-10 h-10 rounded-2xl bg-indigo-500/20 items-center justify-center">
-                  <Lightbulb size={20} color="#6366F1" />
+                  <Lightbulb size={20} color="#818CF8" />
                 </View>
                 <View className="flex-1">
                   <View className="flex-row justify-between items-center mb-1">
                     <Text
-                      className={`${textColor} text-xs font-black uppercase`}
+                      className={`${textColor} text-xs font-black uppercase tracking-wider`}
                     >
                       Wally AI Forecast
                     </Text>
-                    <View className="bg-indigo-500 px-1.5 py-0.5 rounded-md">
-                      <Text className="text-[7px] text-white font-black">
+                    <View className="bg-indigo-500/30 px-1.5 py-0.5 rounded-md border border-indigo-500/20">
+                      <Text className="text-[7px] text-[#A5B4FC] font-black uppercase tracking-wider">
                         AI ACTIVE
                       </Text>
                     </View>
@@ -335,26 +439,32 @@ export default function ReportsScreen() {
 
                   {isAnalyzing ? (
                     <Text
-                      className={`${subTextColor} text-[11px] animate-pulse`}
+                      className={`${subTextColor} text-[11px] animate-pulse mt-1`}
                     >
                       {t("reports.ai_analyzing")}
                     </Text>
                   ) : (
                     <>
-                      <Text className={`${subTextColor} text-[10px] mb-2`}>
+                      <Text
+                        className={`${subTextColor} text-[11px] leading-relaxed mt-1 mb-2`}
+                      >
                         {aiResult?.analysis || t("reports.forecast_desc")}
                       </Text>
-                      <Text className="text-indigo-400 text-lg font-black mb-3">
-                        ~{" "}
-                        {formatCurrency(
-                          aiResult?.forecastAmount || stats.forecast,
-                        )}
-                      </Text>
+                      <View className="flex-row items-baseline gap-1">
+                        <Text className={`${textColor} text-xs opacity-60`}>
+                          {t("reports.monthly_forecast")}:
+                        </Text>
+                        <Text className="text-indigo-400 text-lg font-black">
+                          {formatCurrency(
+                            aiResult?.forecastAmount || stats.forecast,
+                          )}
+                        </Text>
+                      </View>
 
                       {aiResult?.insights && aiResult.insights.length > 0 && (
-                        <View className="pt-3 border-t border-white/5">
+                        <View className="pt-3 border-t border-white/5 mt-3">
                           <Text
-                            className={`${textColor} text-[10px] font-black uppercase mb-2 opacity-60`}
+                            className={`${textColor} text-[10px] font-black uppercase mb-2 opacity-50 tracking-wider`}
                           >
                             {t("reports.ai_insights_title")}
                           </Text>
@@ -363,9 +473,9 @@ export default function ReportsScreen() {
                               key={idx}
                               className="flex-row items-start mb-1.5 gap-2"
                             >
-                              <View className="w-1 h-1 rounded-full bg-indigo-500 mt-1.5" />
+                              <View className="w-1.5 h-1.5 rounded-full bg-indigo-500 mt-1.5" />
                               <Text
-                                className={`${subTextColor} text-[10px] leading-4`}
+                                className={`${subTextColor} text-[10.5px] leading-relaxed`}
                               >
                                 {insight}
                               </Text>
@@ -380,139 +490,189 @@ export default function ReportsScreen() {
             </GlassCard>
           )}
 
-          {/* Trend Line Chart */}
-          {stats.dailyCumulative.length > 0 && stats.expense > 0 && (
-            <GlassCard className="mb-6 p-4" borderRadius={24}>
-              <Text
-                className={`${subTextColor} text-[10px] font-black uppercase mb-4 tracking-widest`}
-              >
-                {t("reports.spending_trend")}
-              </Text>
-              <LineChart
-                data={{
-                  labels: [],
-                  datasets: [
-                    {
-                      data: stats.dailyCumulative,
-                      color: (opacity = 1) => `rgba(91, 127, 255, ${opacity})`,
-                      strokeWidth: 3,
-                    },
-                  ],
-                }}
-                width={screenWidth - 80}
-                height={180}
-                chartConfig={chartConfig}
-                bezier
-                style={{ marginLeft: -20 }}
-                withHorizontalLabels={false}
-                withInnerLines={false}
-                withDots={false}
-              />
-            </GlassCard>
-          )}
-
           {/* Expense Breakdown Pie Chart */}
-          <GlassCard className="mb-6 p-4" borderRadius={24}>
-            <Text
-              className={`${subTextColor} text-[10px] font-black uppercase mb-4 tracking-widest`}
-            >
-              {t("reports.expense_breakdown")}
-            </Text>
-            {stats.categoryBreakdown.length > 0 ? (
-              <>
-                <PieChart
-                  data={stats.categoryBreakdown}
-                  width={screenWidth - 40}
-                  height={200}
-                  chartConfig={chartConfig}
-                  accessor="amount"
-                  backgroundColor="transparent"
-                  paddingLeft={(screenWidth / 4).toString()}
-                  absolute
-                  hasLegend={false}
-                />
-                
-                {/* Custom Legend for Vertical Layout */}
-                <View className="flex-row flex-wrap justify-center gap-x-4 gap-y-2 mt-4 px-2">
-                  {stats.categoryBreakdown.map((item, index) => (
-                    <View key={index} className="flex-row items-center gap-1.5">
-                      <View
-                        className="w-2 h-2 rounded-full"
-                        style={{ backgroundColor: item.color }}
-                      />
-                      <Text className={`${subTextColor} text-[10px] font-bold`}>
-                        {item.name}
-                      </Text>
-                    </View>
-                  ))}
-                </View>
-              </>
-            ) : (
-              <View className="py-10 items-center">
-                <Text className={`${subTextColor} text-xs font-bold italic`}>
-                  {t("reports.no_data")}
-                </Text>
+          <View className="mb-4">
+            <View className="flex-row items-center mb-4 gap-2.5 ml-1">
+              <View className="w-8 h-8 rounded-xl bg-purple-500/10 items-center justify-center">
+                <LucidePieChart size={16} color="#A855F7" />
               </View>
-            )}
-          </GlassCard>
+              <Text className={`${textColor} text-base font-black`}>
+                {t("reports.spending_allocation", "Phân bổ chi tiêu")}
+              </Text>
+            </View>
 
-          {/* Detailed Category List */}
-          <Text
-            className={`${textColor} text-sm font-black uppercase tracking-widest mb-4 opacity-60 ml-1`}
-          >
-            {t("reports.category_detail")}
-          </Text>
-          <GlassCard borderRadius={24} className="p-1">
-            {stats.categoryBreakdown.map((cat, index) => {
-              const percentage = (cat.amount / stats.expense) * 100;
-              return (
-                <View
-                  key={cat.displayName}
-                  className={`p-4 ${index !== stats.categoryBreakdown.length - 1 ? (isLight ? "border-b border-black/5" : "border-b border-white/5") : ""}`}
-                >
-                  <View className="flex-row items-center justify-between mb-3">
-                    <View className="flex-row items-center gap-3">
-                      <View
-                        className="w-10 h-10 rounded-xl items-center justify-center"
-                        style={{ backgroundColor: cat.color + "15" }}
-                      >
-                        {getIcon(cat.icon || "HelpCircle", 20, cat.color)}
-                      </View>
-                      <View>
-                        <Text className={`${textColor} text-sm font-black`}>
-                          {cat.displayName}
-                        </Text>
-                        <Text className={`${subTextColor} text-[10px] font-bold`}>
-                          {percentage.toFixed(1)}% {t("reports.of_total")}
-                        </Text>
-                      </View>
-                    </View>
-                    <Text className={`${textColor} text-sm font-black`}>
-                      {formatCurrency(cat.amount)}
-                    </Text>
-                  </View>
-                  
-                  {/* Progress Bar */}
-                  <View className={`h-1.5 w-full rounded-full ${isLight ? "bg-black/5" : "bg-white/5"} overflow-hidden`}>
-                    <View 
-                      className="h-full rounded-full" 
-                      style={{ 
-                        backgroundColor: cat.color,
-                        width: `${percentage}%`
-                      }} 
+            <GlassCard className="p-4" borderRadius={24}>
+              {stats.categoryBreakdown.length > 0 ? (
+                <>
+                  <View className="items-center justify-center py-2">
+                    <PieChart
+                      data={stats.categoryBreakdown}
+                      width={screenWidth - 40}
+                      height={200}
+                      chartConfig={chartConfig}
+                      accessor="amount"
+                      backgroundColor="transparent"
+                      paddingLeft={(screenWidth / 5.2).toString()}
+                      absolute
+                      hasLegend={false}
                     />
                   </View>
+
+                  {/* Premium Custom Legend: 2 columns grid */}
+                  <View className="flex-row flex-wrap justify-between mt-4 px-2">
+                    {stats.categoryBreakdown.map((item, index) => {
+                      const percentage =
+                        stats.expense > 0
+                          ? (item.amount / stats.expense) * 100
+                          : 0;
+                      return (
+                        <View
+                          key={index}
+                          className="w-[48%] flex-row items-center gap-2 mb-3"
+                        >
+                          <View
+                            className="w-2.5 h-2.5 rounded-full"
+                            style={{ backgroundColor: item.color }}
+                          />
+                          <Text
+                            className={`${textColor} text-xs font-bold`}
+                            numberOfLines={1}
+                          >
+                            {item.displayName} ({percentage.toFixed(0)}%)
+                          </Text>
+                        </View>
+                      );
+                    })}
+                  </View>
+                </>
+              ) : (
+                <View className="py-10 items-center">
+                  <Text className={`${subTextColor} text-xs font-bold italic`}>
+                    {t("reports.no_data")}
+                  </Text>
                 </View>
-              );
-            })}
-            {stats.categoryBreakdown.length === 0 && (
-              <View className="py-6 items-center">
-                <Text className={`${subTextColor} text-xs font-bold italic`}>
-                  {t("reports.empty")}
+              )}
+            </GlassCard>
+          </View>
+
+          {/* Trend Line Chart */}
+          {stats.dailyCumulative.length > 0 && stats.expense > 0 && (
+            <View className="mb-4">
+              <View className="flex-row items-center mb-4 gap-2.5 ml-1">
+                <View className="w-8 h-8 rounded-xl bg-[#06B6D4]/10 items-center justify-center">
+                  <LucideLineChart size={16} color="#06B6D4" />
+                </View>
+                <Text className={`${textColor} text-base font-black`}>
+                  {t("reports.spending_trend", "Xu hướng hàng ngày")}
                 </Text>
               </View>
-            )}
-          </GlassCard>
+
+              <GlassCard className="p-4" borderRadius={24}>
+                <LineChart
+                  data={{
+                    labels: [],
+                    datasets: [
+                      {
+                        data: stats.dailyCumulative,
+                        color: (opacity = 1) => `rgba(6, 182, 212, ${opacity})`,
+                        strokeWidth: 3,
+                      },
+                    ],
+                  }}
+                  width={screenWidth - 80}
+                  height={180}
+                  chartConfig={{
+                    ...chartConfig,
+                    fillShadowGradientFrom: "#06B6D4",
+                    fillShadowGradientFromOpacity: 0.4,
+                    fillShadowGradientTo: "#06B6D4",
+                    fillShadowGradientToOpacity: 0.02,
+                  }}
+                  bezier
+                  style={{ marginLeft: -20 }}
+                  withHorizontalLabels={false}
+                  withInnerLines={false}
+                  withDots={false}
+                />
+              </GlassCard>
+            </View>
+          )}
+
+          {/* Detailed Category List */}
+          <View className="mb-4">
+            <View className="flex-row items-center mb-4 gap-2.5 ml-1">
+              <View className="w-8 h-8 rounded-xl bg-[#FB923C]/10 items-center justify-center">
+                <LucideList size={16} color="#FB923C" />
+              </View>
+              <Text className={`${textColor} text-base font-black`}>
+                {t("reports.category_details", "Chi tiết danh mục")}
+              </Text>
+            </View>
+
+            <GlassCard borderRadius={24} className="p-1 mb-6">
+              {stats.categoryBreakdown.map((cat, index) => {
+                const percentage =
+                  stats.expense > 0 ? (cat.amount / stats.expense) * 100 : 0;
+                return (
+                  <View
+                    key={cat.displayName}
+                    className={`p-4 ${
+                      index !== stats.categoryBreakdown.length - 1
+                        ? isLight
+                          ? "border-b border-black/5"
+                          : "border-b border-white/5"
+                        : ""
+                    }`}
+                  >
+                    <View className="flex-row items-center justify-between mb-2">
+                      <View className="flex-row items-center gap-3">
+                        <View
+                          className="w-10 h-10 rounded-2xl items-center justify-center"
+                          style={{
+                            backgroundColor: isLight
+                              ? "#F1F5F9"
+                              : "rgba(255, 255, 255, 0.08)",
+                          }}
+                        >
+                          {getIcon(cat.icon || "HelpCircle", 20, cat.color)}
+                        </View>
+                        <View>
+                          <Text className={`${textColor} text-sm font-black`}>
+                            {cat.displayName}
+                          </Text>
+                        </View>
+                      </View>
+                      <Text className={`${textColor} text-sm font-black`}>
+                        {formatCurrency(cat.amount)}
+                      </Text>
+                    </View>
+
+                    {/* Progress Bar beautifully aligned under name/icon and amount */}
+                    <View className="flex-row items-center pl-[52px]">
+                      <View
+                        className={`h-1.5 flex-1 rounded-full ${isLight ? "bg-black/5" : "bg-white/5"} overflow-hidden`}
+                      >
+                        <View
+                          className="h-full rounded-full"
+                          style={{
+                            backgroundColor: cat.color,
+                            width: `${percentage}%`,
+                          }}
+                        />
+                      </View>
+                    </View>
+                  </View>
+                );
+              })}
+              {stats.categoryBreakdown.length === 0 && (
+                <View className="py-8 items-center">
+                  <Text className={`${subTextColor} text-xs font-bold italic`}>
+                    {t("reports.empty")}
+                  </Text>
+                </View>
+              )}
+            </GlassCard>
+          </View>
         </ScrollView>
       </View>
     </ImageBackground>

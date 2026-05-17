@@ -162,6 +162,11 @@ export default function AccountsScreen() {
     [groupedAssets],
   );
 
+  const totalAssets = useMemo(
+    () => consumerTotal + savingsTotal + investmentTotal,
+    [consumerTotal, savingsTotal, investmentTotal],
+  );
+
   const toggleGroup = (type: string) => {
     LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
     setExpandedGroups((prev) => ({
@@ -277,6 +282,59 @@ export default function AccountsScreen() {
             </View>
           </View>
         </View>
+
+        {/* Total Assets Overview Card */}
+        <GlassCard
+          intensity={isLight ? 85 : 25}
+          borderRadius={28}
+          className="p-5 mb-5"
+        >
+          <Text
+            className={`${subTextColor} text-[9px] font-black uppercase tracking-[2px] mb-1`}
+          >
+            {t("accounts.total_assets", "Tổng tài sản")}
+          </Text>
+          <Text className={`${textColor} text-3xl font-black mb-4`}>
+            {formatCurrency(totalAssets, hideBalance)}
+          </Text>
+
+          <View
+            className={`h-[1px] w-full ${isLight ? "bg-black/5" : "bg-white/5"} mb-4`}
+          />
+
+          <View className="flex-row justify-between">
+            <View className="items-center flex-1 border-r border-slate-200/10 dark:border-white/5">
+              <Text
+                className={`${subTextColor} text-[8px] font-bold uppercase mb-0.5`}
+              >
+                {t("accounts.consumer", "Tiêu dùng")}
+              </Text>
+              <Text className={`${textColor} text-[11px] font-black`}>
+                {formatCurrency(consumerTotal, hideBalance)}
+              </Text>
+            </View>
+            <View className="items-center flex-1 border-r border-slate-200/10 dark:border-white/5">
+              <Text
+                className={`${subTextColor} text-[8px] font-bold uppercase mb-0.5`}
+              >
+                {t("accounts.savings", "Tiết kiệm")}
+              </Text>
+              <Text className={`${textColor} text-[11px] font-black`}>
+                {formatCurrency(savingsTotal, hideBalance)}
+              </Text>
+            </View>
+            <View className="items-center flex-1">
+              <Text
+                className={`${subTextColor} text-[8px] font-bold uppercase mb-0.5`}
+              >
+                {t("accounts.investment", "Tích lũy")}
+              </Text>
+              <Text className={`${textColor} text-[11px] font-black`}>
+                {formatCurrency(investmentTotal, hideBalance)}
+              </Text>
+            </View>
+          </View>
+        </GlassCard>
 
         <GoalSummaryCard
           totalTarget={goalSummary.totalTarget}

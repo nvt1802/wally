@@ -304,67 +304,77 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
           isLight={isLight}
         />
 
-        <AmountInput
-          control={control}
-          errors={errors}
-          isLight={isLight}
-          textColor={textColor}
-          subTextColor={subTextColor}
-          transactionType={transactionType}
-        />
-
         <View className="px-6 mt-4">
           <GlassCard
             intensity={isLight ? 85 : 25}
             borderRadius={24}
-            className="p-4"
+            className="p-5"
           >
-            <AccountSelector
+            <AmountInput
               control={control}
-              accounts={accounts}
-              transactionType={transactionType}
-              currentAccountId={currentAccountId}
-              textColor={textColor}
-              isLight={isLight}
               errors={errors}
-            />
-
-            <CategorySelector
-              control={control}
-              categories={categories}
-              transactionType={transactionType}
+              isLight={isLight}
               textColor={textColor}
               subTextColor={subTextColor}
-              isLight={isLight}
-              iconColor={iconColor}
-              errors={errors}
-            />
-
-            <TransactionDetails
-              control={control}
-              isLight={isLight}
-              textColor={textColor}
-              onShowDatePicker={() => setShowDatePicker(true)}
-              onNoteBlur={handleNoteBlur}
-              errors={errors}
-            />
-
-            <SubmitButton
-              isEditing={isEditing}
               transactionType={transactionType}
-              onPress={handleSubmit(onSubmit)}
+              noPadding={true}
+              noCard={true}
             />
 
-            {onCancel && (
-              <TouchableOpacity
-                onPress={onCancel}
-                className="mt-4 items-center py-3"
-              >
-                <Text className={`${subTextColor} font-bold`}>
-                  {t("transactions.cancel")}
-                </Text>
-              </TouchableOpacity>
-            )}
+            <View
+              className={`h-[1px] w-full mb-5 ${
+                isLight ? "bg-slate-200/50" : "bg-white/10"
+              }`}
+            />
+
+            <View className="gap-6">
+              <CategorySelector
+                control={control}
+                categories={categories}
+                transactionType={transactionType}
+                textColor={textColor}
+                subTextColor={subTextColor}
+                isLight={isLight}
+                iconColor={iconColor}
+                errors={errors}
+              />
+
+              <AccountSelector
+                control={control}
+                accounts={accounts}
+                transactionType={transactionType}
+                currentAccountId={currentAccountId}
+                textColor={textColor}
+                isLight={isLight}
+                errors={errors}
+              />
+
+              <TransactionDetails
+                control={control}
+                isLight={isLight}
+                textColor={textColor}
+                onShowDatePicker={() => setShowDatePicker(true)}
+                onNoteBlur={handleNoteBlur}
+                errors={errors}
+              />
+
+              <SubmitButton
+                isEditing={isEditing}
+                transactionType={transactionType}
+                onPress={handleSubmit(onSubmit)}
+              />
+
+              {onCancel && (
+                <TouchableOpacity
+                  onPress={onCancel}
+                  className="mt-2 items-center py-3"
+                >
+                  <Text className={`${subTextColor} font-bold`}>
+                    {t("transactions.cancel")}
+                  </Text>
+                </TouchableOpacity>
+              )}
+            </View>
           </GlassCard>
         </View>
       </View>

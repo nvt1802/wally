@@ -25,6 +25,7 @@ export default function AddTransactionScreen() {
   const [showVoice, setShowVoice] = useState(false);
   const [ocrData, setOcrData] = useState<OCRResult | undefined>(undefined);
   const [isProcessingVoice, setIsProcessingVoice] = useState(false);
+  const [focusKey, setFocusKey] = useState(0);
 
   const isLight = isLightTheme(appTheme);
   const textColor = isLight ? "text-slate-900" : "text-white";
@@ -33,6 +34,7 @@ export default function AddTransactionScreen() {
   useFocusEffect(
     React.useCallback(() => {
       setOcrData(undefined); // Reset OCR data too
+      setFocusKey((prev) => prev + 1); // Force form remount to clear old values
     }, []),
   );
 
@@ -92,6 +94,7 @@ export default function AddTransactionScreen() {
           />
 
           <TransactionForm
+            key={`add-form-${focusKey}`}
             transactionId={transactionId}
             ocrData={ocrData}
             onSuccess={() => {

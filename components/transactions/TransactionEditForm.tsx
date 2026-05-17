@@ -14,6 +14,7 @@ import { CategorySelector } from "./CategorySelector";
 import { SubmitButton } from "./SubmitButton";
 import { TransactionDetails } from "./TransactionDetails";
 import { TypeSwitcher } from "./TypeSwitcher";
+import { GlassCard } from "@/components/ui/GlassCard";
 
 import { useAccountStore } from "@/store/useAccountStore";
 import { useCategoryStore } from "@/store/useCategoryStore";
@@ -152,7 +153,7 @@ export const TransactionEditForm: React.FC<TransactionEditFormProps> = ({
   return (
     <View className="pb-4">
       {/* Header Section - Compact */}
-      <View className="mb-2">
+      <View className="mb-4">
         <TypeSwitcher
           transactionType={transactionType}
           onTypeChange={(type) => {
@@ -162,7 +163,13 @@ export const TransactionEditForm: React.FC<TransactionEditFormProps> = ({
           isLight={isLight}
           noPadding={true}
         />
+      </View>
 
+      <GlassCard
+        intensity={isLight ? 85 : 25}
+        borderRadius={24}
+        className="p-5"
+      >
         <AmountInput
           control={control}
           errors={errors}
@@ -171,41 +178,35 @@ export const TransactionEditForm: React.FC<TransactionEditFormProps> = ({
           subTextColor={subTextColor}
           transactionType={transactionType}
           noPadding={true}
+          noCard={true}
         />
-      </View>
 
-      {/* Fields Section - Ultra Compact */}
-      <View>
-        <View className="space-y-4">
-          <View>
-            <AccountSelector
-              control={control}
-              accounts={accounts}
-              transactionType={transactionType}
-              currentAccountId={currentAccountId}
-              textColor={textColor}
-              isLight={isLight}
-              errors={errors}
-            />
+        <View
+          className={`h-[1px] w-full mb-5 ${
+            isLight ? "bg-slate-200/50" : "bg-white/10"
+          }`}
+        />
 
-            <View
-              className={`h-[1px] w-full my-3 ${isLight ? "bg-black/5" : "bg-white/5"}`}
-            />
+        <View className="gap-6">
+          <CategorySelector
+            control={control}
+            categories={categories}
+            transactionType={transactionType}
+            textColor={textColor}
+            subTextColor={subTextColor}
+            isLight={isLight}
+            iconColor={iconColor}
+            errors={errors}
+          />
 
-            <CategorySelector
-              control={control}
-              categories={categories}
-              transactionType={transactionType}
-              textColor={textColor}
-              subTextColor={subTextColor}
-              isLight={isLight}
-              iconColor={iconColor}
-              errors={errors}
-            />
-          </View>
-
-          <View
-            className={`h-[1px] w-full ${isLight ? "bg-black/5" : "bg-white/5"}`}
+          <AccountSelector
+            control={control}
+            accounts={accounts}
+            transactionType={transactionType}
+            currentAccountId={currentAccountId}
+            textColor={textColor}
+            isLight={isLight}
+            errors={errors}
           />
 
           <TransactionDetails
@@ -239,7 +240,7 @@ export const TransactionEditForm: React.FC<TransactionEditFormProps> = ({
             </View>
           </View>
         </View>
-      </View>
+      </GlassCard>
 
       {showDatePicker && (
         <DateTimePicker

@@ -1,7 +1,6 @@
 import { Category } from "@/types";
 import { getIcon } from "@/utils/icons";
 import * as Haptics from "expo-haptics";
-import { Tag } from "lucide-react-native";
 import { Control, Controller, FieldValues, Path } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import { Text, TouchableOpacity, View } from "react-native";
@@ -36,11 +35,8 @@ export const CategorySelector = <T extends FieldValues>({
 
   return (
     <View className="mb-5">
-      <View className="flex-row items-center gap-2 mb-3">
-        <Tag size={12} color="#A855F7" />
-        <Text
-          className={`${textColor} text-[10px] font-black uppercase tracking-wider`}
-        >
+      <View className="mb-3">
+        <Text className="text-slate-400 dark:text-slate-500 text-[12px] font-bold">
           {t("transactions.category")}
         </Text>
       </View>
@@ -59,10 +55,14 @@ export const CategorySelector = <T extends FieldValues>({
                     onChange(cat.id);
                   }}
                   className="items-center mb-3"
-                  style={{ width: "20%" }}
+                  style={{ width: "25%" }}
                 >
                   <View
-                    className={`w-9 h-9 rounded-xl items-center justify-center mb-1 border ${isSelected ? "border-purple-500 bg-purple-500/10" : "border-transparent"}`}
+                    className={`w-11 h-11 rounded-2xl items-center justify-center mb-1.5 border ${
+                      isSelected
+                        ? "border-[#06B6D4] bg-[#06B6D4]/10 shadow-[0_0_10px_rgba(6,182,212,0.2)]"
+                        : "border-transparent"
+                    }`}
                     style={
                       !isSelected
                         ? {
@@ -75,13 +75,15 @@ export const CategorySelector = <T extends FieldValues>({
                   >
                     {getIcon(
                       cat.icon || "HelpCircle",
-                      16,
-                      isSelected ? "#A855F7" : cat.color || iconColor,
+                      20,
+                      isSelected ? "#06B6D4" : cat.color || iconColor,
                     )}
                   </View>
                   <Text
                     numberOfLines={1}
-                    className={`text-[7px] font-black uppercase text-center w-full px-0.5 ${isSelected ? "text-purple-600" : subTextColor}`}
+                    className={`text-[9px] font-bold text-center w-full px-0.5 ${
+                      isSelected ? "text-[#06B6D4]" : subTextColor
+                    }`}
                   >
                     {cat.name}
                   </Text>

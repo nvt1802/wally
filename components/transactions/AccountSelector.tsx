@@ -2,10 +2,10 @@ import { useAuthStore } from "@/store/useAuthStore";
 import { Account } from "@/types";
 import { getIcon } from "@/utils/icons";
 import * as Haptics from "expo-haptics";
-import { ArrowRightLeft, CreditCard, Users } from "lucide-react-native";
+import { Users } from "lucide-react-native";
 import { Control, Controller, FieldValues, Path } from "react-hook-form";
 import { useTranslation } from "react-i18next";
-import { Text, TouchableOpacity, View } from "react-native";
+import { ScrollView, Text, TouchableOpacity, View } from "react-native";
 
 interface AccountSelectorProps<T extends FieldValues> {
   control: Control<T>;
@@ -32,11 +32,8 @@ export const AccountSelector = <T extends FieldValues>({
     <>
       {/* Source Account */}
       <View className="mb-5">
-        <View className="flex-row items-center gap-2 mb-2.5">
-          <CreditCard size={12} color="#3B82F6" />
-          <Text
-            className={`${textColor} text-[10px] font-black uppercase tracking-wider`}
-          >
+        <View className="mb-3">
+          <Text className="text-slate-400 dark:text-slate-500 text-[12px] font-bold">
             {transactionType === "transfer"
               ? t("transactions.source")
               : t("transactions.account")}
@@ -52,7 +49,12 @@ export const AccountSelector = <T extends FieldValues>({
             );
 
             return (
-              <View className="flex-row flex-wrap gap-1.5">
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={{ paddingRight: 20 }}
+                className="flex-row"
+              >
                 {consumerAccounts.map((acc) => {
                   const isSelected = value === acc.id;
                   return (
@@ -62,38 +64,35 @@ export const AccountSelector = <T extends FieldValues>({
                         Haptics.selectionAsync();
                         onChange(acc.id);
                       }}
-                      className={`px-3 py-1.5 rounded-lg border ${isSelected ? "border-blue-500 bg-blue-500/10" : "border-transparent bg-slate-100/20"}`}
-                      style={
-                        !isSelected
-                          ? {
-                              backgroundColor: isLight
-                                ? "rgba(0,0,0,0.02)"
-                                : "rgba(255,255,255,0.03)",
-                            }
-                          : {}
-                      }
+                      className={`px-4 py-2.5 rounded-2xl border mr-2 flex-row items-center gap-2 ${
+                        isSelected
+                          ? "border-purple-500 bg-purple-500/10 shadow-[0_0_10px_rgba(168,85,247,0.2)]"
+                          : isLight
+                            ? "border-black/10 bg-transparent"
+                            : "border-white/10 bg-transparent"
+                      }`}
                     >
-                      <View className="flex-row items-center gap-1.5">
-                        {getIcon(
-                          acc.icon,
-                          11,
-                          isSelected ? "#3B82F6" : acc.color,
+                      {getIcon(
+                        acc.icon,
+                        14,
+                        isSelected ? "#A855F7" : acc.color,
+                      )}
+                      <Text
+                        className={`text-[12px] font-bold ${
+                          isSelected ? "text-purple-500" : textColor
+                        }`}
+                      >
+                        {acc.name}
+                      </Text>
+                      {acc.walletId &&
+                        acc.ownerId &&
+                        acc.ownerId !== user?.uid && (
+                          <Users size={10} color="#60A5FA" />
                         )}
-                        <Text
-                          className={`text-[10px] font-black ${isSelected ? "text-blue-600" : textColor}`}
-                        >
-                          {acc.name}
-                        </Text>
-                        {acc.walletId &&
-                          acc.ownerId &&
-                          acc.ownerId !== user?.uid && (
-                            <Users size={8} color="#60A5FA" />
-                          )}
-                      </View>
                     </TouchableOpacity>
                   );
                 })}
-              </View>
+              </ScrollView>
             );
           }}
         />
@@ -107,11 +106,8 @@ export const AccountSelector = <T extends FieldValues>({
       {/* Destination for Transfer */}
       {transactionType === "transfer" && (
         <View className="mb-5">
-          <View className="flex-row items-center gap-2 mb-2.5">
-            <ArrowRightLeft size={12} color="#F97316" />
-            <Text
-              className={`${textColor} text-[10px] font-black uppercase tracking-wider`}
-            >
+          <View className="mb-3">
+            <Text className="text-slate-400 dark:text-slate-500 text-[12px] font-bold">
               {t("transactions.destination")}
             </Text>
           </View>
@@ -119,7 +115,12 @@ export const AccountSelector = <T extends FieldValues>({
             control={control}
             name={"toAccountId" as Path<T>}
             render={({ field: { onChange, value } }) => (
-              <View className="flex-row flex-wrap gap-1.5">
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={{ paddingRight: 20 }}
+                className="flex-row"
+              >
                 {accounts
                   .filter(
                     (a) =>
@@ -135,38 +136,35 @@ export const AccountSelector = <T extends FieldValues>({
                           Haptics.selectionAsync();
                           onChange(acc.id);
                         }}
-                        className={`px-3 py-1.5 rounded-lg border ${isSelected ? "border-orange-500 bg-orange-500/10" : "border-transparent bg-slate-100/20"}`}
-                        style={
-                          !isSelected
-                            ? {
-                                backgroundColor: isLight
-                                  ? "rgba(0,0,0,0.02)"
-                                  : "rgba(255,255,255,0.03)",
-                              }
-                            : {}
-                        }
+                        className={`px-4 py-2.5 rounded-2xl border mr-2 flex-row items-center gap-2 ${
+                          isSelected
+                            ? "border-orange-500 bg-orange-500/10 shadow-[0_0_10px_rgba(249,115,22,0.2)]"
+                            : isLight
+                              ? "border-black/10 bg-transparent"
+                              : "border-white/10 bg-transparent"
+                        }`}
                       >
-                        <View className="flex-row items-center gap-1.5">
-                          {getIcon(
-                            acc.icon,
-                            11,
-                            isSelected ? "#F97316" : acc.color,
+                        {getIcon(
+                          acc.icon,
+                          14,
+                          isSelected ? "#F97316" : acc.color,
+                        )}
+                        <Text
+                          className={`text-[12px] font-bold ${
+                            isSelected ? "text-orange-500" : textColor
+                          }`}
+                        >
+                          {acc.name}
+                        </Text>
+                        {acc.walletId &&
+                          acc.ownerId &&
+                          acc.ownerId !== user?.uid && (
+                            <Users size={10} color="#60A5FA" />
                           )}
-                          <Text
-                            className={`text-[10px] font-black ${isSelected ? "text-orange-600" : textColor}`}
-                          >
-                            {acc.name}
-                          </Text>
-                          {acc.walletId &&
-                            acc.ownerId &&
-                            acc.ownerId !== user?.uid && (
-                              <Users size={8} color="#60A5FA" />
-                            )}
-                        </View>
                       </TouchableOpacity>
                     );
                   })}
-              </View>
+              </ScrollView>
             )}
           />
           {errors?.toAccountId && (
