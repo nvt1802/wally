@@ -93,6 +93,8 @@
     "layout_tip_title": "Drag Tip",
     "layout_tip_desc_drag": "Press and hold the 6-dots handle on the left of any section, then drag up or down to dynamically reorder.",
     "about_desc": "Explore all app features",
+    "auto_focus_amount": "Auto-focus Amount Input",
+    "auto_focus_amount_desc": "Automatically open keyboard to enter amount when entering record screen",
     "login_required_title": "Login Required",
     "login_required_desc": "Please login to use sync feature",
     "login_success_title": "Login Success",
@@ -712,33 +714,45 @@
           "name": "Level Ring",
           "description": "Your avatar starts having its own level-based color ring."
         },
+        "reward_lvl_3": {
+          "name": "Light Luxury Wallpaper",
+          "description": "Unlock the elegant, sleek fluid-gradient Light Luxury wallpaper."
+        },
         "reward_lvl_5": {
           "name": "Color Icon Set",
           "description": "Unlock a colorful set of icons for your accounts."
         },
+        "reward_lvl_7": {
+          "name": "Aurora Silk Wallpaper",
+          "description": "Unlock the ethereal light-premium Aurora Silk wallpaper."
+        },
         "reward_lvl_10": {
-          "name": "Radiant Glow",
-          "description": "Unlock a glowing effect around your avatar."
+          "name": "Gold Obsidian Wallpaper & Theme",
+          "description": "Unlock the luxurious Gold display theme along with the full-bleed Gold Obsidian marble wallpaper."
+        },
+        "reward_lvl_12": {
+          "name": "Midnight Neon Wallpaper",
+          "description": "Unlock the sleek, futuristic full-bleed Midnight Neon wallpaper."
         },
         "reward_lvl_15": {
-          "name": "Gold Luxury Theme",
-          "description": "Experience the premium gold theme for active users."
+          "name": "Radiant Glow",
+          "description": "Unlock a glowing visual aura around your avatar."
         },
         "reward_lvl_20": {
-          "name": "Analyst Badge",
-          "description": "Certification of professional financial management skills."
+          "name": "AI Expense Forecasting",
+          "description": "Unlock smart financial forecasting powered by AI analyzer."
         },
         "reward_lvl_25": {
           "name": "Energy Pulse",
-          "description": "Your avatar starts pulsing with energy (Animated Pulse)."
+          "description": "Your avatar gains a dynamic breathing animation."
         },
         "reward_lvl_30": {
-          "name": "Legendary Aura",
-          "description": "The most prestigious intense glow and pulse effect."
+          "name": "Midnight Nebula Wallpaper & Theme",
+          "description": "Unlock the cosmic Midnight display theme along with the breathtaking full-bleed Midnight Nebula wallpaper."
         },
         "reward_lvl_50": {
-          "name": "Midnight Deep Theme",
-          "description": "A mysterious and elegant dark theme for elite users."
+          "name": "Legendary Aura",
+          "description": "The ultimate glowing halo and breathing animation for legendary savers."
         }
       }
     },

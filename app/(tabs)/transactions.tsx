@@ -44,7 +44,8 @@ export default function TransactionsScreen() {
   const { fetchCategories, getCategoryById } = useCategoryStore();
   const { fetchAccounts, getAccountById } = useAccountStore();
   const { showToast } = useToastStore();
-  const { appTheme, fetchSettings, hideBalance } = useSettingsStore();
+  const { appTheme, backgroundImageSetting, fetchSettings, hideBalance } =
+    useSettingsStore();
   const { textColor, subTextColor, primary, isLight } = useThemeColors();
 
   const { t, i18n } = useTranslation();
@@ -150,7 +151,7 @@ export default function TransactionsScreen() {
 
   return (
     <ImageBackground
-      source={getAppBackground(appTheme)}
+      source={getAppBackground(appTheme, backgroundImageSetting)}
       className="flex-1"
       resizeMode="cover"
     >
@@ -164,7 +165,9 @@ export default function TransactionsScreen() {
               <History size={22} color={primary} />
             </View>
             <View>
-              <Text className={`${textColor} text-3xl font-black tracking-tight`}>
+              <Text
+                className={`${textColor} text-3xl font-black tracking-tight`}
+              >
                 {t("transactions.title")}
               </Text>
               <Text

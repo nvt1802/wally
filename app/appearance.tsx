@@ -4,6 +4,7 @@ import { useAchievementStore } from "@/store/useAchievementStore";
 import { useSettingsStore } from "@/store/useSettingsStore";
 import { getAppBackground, useThemeColors } from "@/utils/theme";
 import * as Haptics from "expo-haptics";
+import * as ImagePicker from "expo-image-picker";
 import { LinearGradient } from "expo-linear-gradient";
 import { Stack, useRouter } from "expo-router";
 import {
@@ -164,7 +165,7 @@ export default function AppearanceScreen() {
       id: "light_premium",
       title: t("settings.bg_aurora", "Aurora Silk"),
       source: require("@/assets/images/bg_light_premium.jpg"),
-      levelRequired: 0,
+      levelRequired: 7,
     },
     {
       id: "gold",
@@ -172,26 +173,99 @@ export default function AppearanceScreen() {
       source: require("@/assets/images/bg_gold.jpg"),
       levelRequired: 10,
     },
+
+    // New premium wallpapers
+    {
+      id: "light_luxury",
+      title: t("settings.bg_light_luxury", "Sáng Thượng Lưu"),
+      source: require("@/assets/images/bg_light_luxury.jpg"),
+      levelRequired: 3,
+    },
+    {
+      id: "dark_neon",
+      title: t("settings.bg_dark_neon", "Bóng Đêm Neon"),
+      source: require("@/assets/images/bg_dark_neon.jpg"),
+      levelRequired: 12,
+    },
+    {
+      id: "gold_obsidian",
+      title: t("settings.bg_gold_obsidian", "Vàng Hắc Thạch"),
+      source: require("@/assets/images/bg_gold_obsidian.jpg"),
+      levelRequired: 10,
+    },
+    {
+      id: "midnight_nebula",
+      title: t("settings.bg_midnight_nebula", "Tinh Vân Đêm Khuya"),
+      source: require("@/assets/images/bg_midnight_nebula.jpg"),
+      levelRequired: 30,
+    },
   ];
 
+  const isCustomImage =
+    backgroundImageSetting &&
+    (backgroundImageSetting.startsWith("file://") ||
+      backgroundImageSetting.startsWith("content://") ||
+      backgroundImageSetting.startsWith("data:") ||
+      backgroundImageSetting.startsWith("ph://"));
+
+  const customBgItem = isCustomImage
+    ? {
+        id: backgroundImageSetting,
+        title: t("settings.bg_custom", "Ảnh cá nhân"),
+        source: { uri: backgroundImageSetting },
+        levelRequired: 0,
+      }
+    : null;
+
   const filteredBackgrounds = (() => {
+    let list = [];
     switch (displayMode) {
       case "light":
-        return BACKGROUNDS.filter((bg) =>
-          ["light_premium", "light", "gold"].includes(bg.id),
+        list = BACKGROUNDS.filter((bg) =>
+          ["light_premium", "light", "gold", "light_luxury"].includes(bg.id),
         );
+        break;
       case "gold":
-        return BACKGROUNDS.filter((bg) => ["gold"].includes(bg.id));
-      case "midnight":
-        return BACKGROUNDS.filter((bg) =>
-          ["midnight", "forest", "ocean"].includes(bg.id),
+        list = BACKGROUNDS.filter((bg) =>
+          ["gold", "gold_obsidian"].includes(bg.id),
         );
+        break;
+      case "midnight":
+        list = BACKGROUNDS.filter((bg) =>
+          ["midnight", "forest", "ocean", "midnight_nebula"].includes(bg.id),
+        );
+        break;
       case "dark":
       default:
-        return BACKGROUNDS.filter((bg) =>
-          ["ocean", "forest", "sunset", "midnight", "gold"].includes(bg.id),
+        list = BACKGROUNDS.filter((bg) =>
+          [
+            "ocean",
+            "forest",
+            "sunset",
+            "midnight",
+            "gold",
+            "dark_neon",
+            "gold_obsidian",
+            "midnight_nebula",
+          ].includes(bg.id),
         );
+        break;
     }
+
+    // Sắp xếp: Đã mở khóa trước, Chưa mở khóa sau. Nếu cùng trạng thái, xếp theo levelRequired tăng dần.
+    const sorted = list.sort((a, b) => {
+      const aLocked = currentLevel < a.levelRequired;
+      const bLocked = currentLevel < b.levelRequired;
+      if (aLocked !== bLocked) {
+        return aLocked ? 1 : -1; // Đã mở khóa (-1) đứng trước Chưa mở khóa (1)
+      }
+      return a.levelRequired - b.levelRequired; // Sắp xếp theo cấp độ tăng dần
+    });
+
+    if (customBgItem) {
+      return [customBgItem, ...sorted];
+    }
+    return sorted;
   })();
 
   const handleDisplayModeSelect = async (
@@ -219,21 +293,32 @@ export default function AppearanceScreen() {
     switch (modeId) {
       case "light":
         list = BACKGROUNDS.filter((bg) =>
-          ["light_premium", "light", "gold"].includes(bg.id),
+          ["light_premium", "light", "gold", "light_luxury"].includes(bg.id),
         );
         break;
       case "gold":
-        list = BACKGROUNDS.filter((bg) => ["gold"].includes(bg.id));
+        list = BACKGROUNDS.filter((bg) =>
+          ["gold", "gold_obsidian"].includes(bg.id),
+        );
         break;
       case "midnight":
         list = BACKGROUNDS.filter((bg) =>
-          ["midnight", "forest", "ocean"].includes(bg.id),
+          ["midnight", "forest", "ocean", "midnight_nebula"].includes(bg.id),
         );
         break;
       case "dark":
       default:
         list = BACKGROUNDS.filter((bg) =>
-          ["ocean", "forest", "sunset", "midnight", "gold"].includes(bg.id),
+          [
+            "ocean",
+            "forest",
+            "sunset",
+            "midnight",
+            "gold",
+            "dark_neon",
+            "gold_obsidian",
+            "midnight_nebula",
+          ].includes(bg.id),
         );
         break;
     }
@@ -261,6 +346,36 @@ export default function AppearanceScreen() {
 
     Haptics.selectionAsync();
     await updateBackgroundImageSetting(bgId);
+  };
+
+  const handlePickImage = async () => {
+    try {
+      const { status } =
+        await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (status !== "granted") {
+        alert(
+          t(
+            "settings.camera_permission_required",
+            "Vui lòng cho phép quyền truy cập thư viện ảnh để sử dụng tính năng này!",
+          ),
+        );
+        return;
+      }
+
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ImagePicker.MediaTypeOptions.Images,
+        allowsEditing: true,
+        quality: 1,
+      });
+
+      if (!result.canceled && result.assets && result.assets.length > 0) {
+        const uri = result.assets[0].uri;
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+        await updateBackgroundImageSetting(uri);
+      }
+    } catch (error) {
+      console.error("Error picking image:", error);
+    }
   };
 
   return (
@@ -426,6 +541,30 @@ export default function AppearanceScreen() {
             showsHorizontalScrollIndicator={false}
             contentContainerStyle={{ paddingRight: 20 }}
           >
+            {/* Pick Custom Photo Card */}
+            <View className="items-center mr-4">
+              <TouchableOpacity
+                onPress={handlePickImage}
+                className={`w-[110px] h-[190px] rounded-[24px] overflow-hidden border-[3px] border-dashed ${
+                  isLight
+                    ? "border-black/15 bg-black/5"
+                    : "border-white/20 bg-white/5"
+                } items-center justify-center relative mb-2`}
+              >
+                <Plus size={24} color="#06B6D4" strokeWidth={3} />
+                <Text
+                  className={`text-[10px] ${
+                    isLight ? "text-slate-900/60" : "text-white/60"
+                  } font-black mt-2 text-center px-2`}
+                >
+                  {t("settings.pick_from_device", "Chọn ảnh...")}
+                </Text>
+              </TouchableOpacity>
+              <Text className={`text-[10px] font-black ${subTextColor}`}>
+                {t("settings.custom_photo", "Thiết bị")}
+              </Text>
+            </View>
+
             {filteredBackgrounds.map((bg) => {
               const isSelected = backgroundImageSetting === bg.id;
               const isLocked = currentLevel < bg.levelRequired;

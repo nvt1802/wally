@@ -63,6 +63,8 @@ export default function SettingsScreen() {
     fetchSettings,
     dailySpendingLimit,
     updateDailySpendingLimit,
+    autoFocusAmount,
+    updateAutoFocusAmount,
   } = useSettingsStore();
   const {
     textColor,
@@ -674,6 +676,35 @@ export default function SettingsScreen() {
               isLight={isLight}
               text={text}
               subText={subText}
+            />
+            <View
+              className={`h-[1px] ${isLight ? "bg-black/5" : "bg-white/5"} mx-4`}
+            />
+            <SettingsListItem
+              icon={Sliders}
+              title={t(
+                "settings.auto_focus_amount",
+                "Tự động lấy nét ô nhập tiền",
+              )}
+              subtitle={t(
+                "settings.auto_focus_amount_desc",
+                "Tự động mở bàn phím nhập số tiền khi vào màn hình ghi chép",
+              )}
+              color="#3B82F6"
+              isLight={isLight}
+              text={text}
+              subText={subText}
+              rightElement={
+                <Switch
+                  value={autoFocusAmount}
+                  onValueChange={async (value) => {
+                    Haptics.selectionAsync();
+                    await updateAutoFocusAmount(value);
+                  }}
+                  trackColor={{ false: "#334155", true: "#3B82F6" }}
+                  thumbColor="#FFFFFF"
+                />
+              }
             />
             <View
               className={`h-[1px] ${isLight ? "bg-black/5" : "bg-white/5"} mx-4`}

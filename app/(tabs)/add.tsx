@@ -20,7 +20,7 @@ import {
 export default function AddTransactionScreen() {
   const router = useRouter();
   const { id: transactionId } = useLocalSearchParams<{ id: string }>();
-  const { appTheme } = useSettingsStore();
+  const { appTheme, backgroundImageSetting } = useSettingsStore();
   const [showScanner, setShowScanner] = useState(false);
   const [showVoice, setShowVoice] = useState(false);
   const [ocrData, setOcrData] = useState<OCRResult | undefined>(undefined);
@@ -67,7 +67,7 @@ export default function AddTransactionScreen() {
 
   return (
     <ImageBackground
-      source={getAppBackground(appTheme)}
+      source={getAppBackground(appTheme, backgroundImageSetting)}
       className="flex-1"
       resizeMode="cover"
     >

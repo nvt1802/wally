@@ -203,6 +203,36 @@ export const AchievementService = {
       "SELECT * FROM user_progress WHERE id = ?",
       [uid],
     );
+
+    const checkAndSyncRewards = async (
+      userLevel: number,
+      unlockedJson: string,
+    ) => {
+      let unlocked: string[] = [];
+      try {
+        unlocked = JSON.parse(unlockedJson || "[]");
+      } catch {
+        unlocked = [];
+      }
+
+      const { LEVEL_REWARDS } = await import("@/constants/rewards");
+      let updated = false;
+      for (const r of LEVEL_REWARDS) {
+        if (userLevel >= r.level && !unlocked.includes(r.id)) {
+          unlocked.push(r.id);
+          updated = true;
+        }
+      }
+
+      if (updated) {
+        await db.runAsync(
+          "UPDATE user_progress SET unlocked_rewards = ? WHERE id = ?",
+          [JSON.stringify(unlocked), uid],
+        );
+      }
+      return unlocked;
+    };
+
     if (!row) {
       // Thử tạo mới nếu chưa có
       await AchievementService.initDefaultAchievements(uid);
@@ -211,20 +241,27 @@ export const AchievementService = {
         [uid],
       );
       if (!newRow) return { level: 1, experience: 0, checkin_streak: 0 };
+
+      const unlocked = await checkAndSyncRewards(
+        newRow.level,
+        newRow.unlocked_rewards,
+      );
       return {
         level: newRow.level,
         experience: newRow.experience,
         checkin_streak: newRow.checkin_streak,
         last_checkin_date: newRow.last_checkin_date,
-        unlocked_rewards: JSON.parse(newRow.unlocked_rewards || "[]"),
+        unlocked_rewards: unlocked,
       };
     }
+
+    const unlocked = await checkAndSyncRewards(row.level, row.unlocked_rewards);
     return {
       level: row.level,
       experience: row.experience,
       checkin_streak: row.checkin_streak,
       last_checkin_date: row.last_checkin_date,
-      unlocked_rewards: JSON.parse(row.unlocked_rewards || "[]"),
+      unlocked_rewards: unlocked,
     };
   },
 
@@ -289,12 +326,12 @@ export const AchievementService = {
       // Check for rewards at this new level
       const { LEVEL_REWARDS } = await import("@/constants/rewards");
       const reward = LEVEL_REWARDS.find((r) => r.level === newLevel);
-      
+
       if (reward) {
         // Get existing unlocked rewards
         const currentProgress = await db.getFirstAsync<any>(
           "SELECT unlocked_rewards FROM user_progress WHERE id = ?",
-          [uid]
+          [uid],
         );
         let unlocked = [];
         try {
@@ -308,7 +345,7 @@ export const AchievementService = {
           unlocked.push(reward.id);
           await db.runAsync(
             "UPDATE user_progress SET unlocked_rewards = ? WHERE id = ?",
-            [JSON.stringify(unlocked), uid]
+            [JSON.stringify(unlocked), uid],
           );
           console.log(`Unlocked reward: ${reward.name} for level ${newLevel}`);
         }
@@ -329,7 +366,7 @@ export const AchievementService = {
         ...state.progress!,
         level: newLevel,
         experience: newExp,
-      }
+      },
     }));
 
     // Refresh reactive store & Sync to cloud

@@ -26,7 +26,8 @@ export default function ReportsScreen() {
   const { t } = useTranslation();
   const { transactions, fetchTransactions, isLoading } = useTransactionStore();
   const { categories, fetchCategories } = useCategoryStore();
-  const { appTheme, fetchSettings } = useSettingsStore();
+  const { appTheme, backgroundImageSetting, fetchSettings } =
+    useSettingsStore();
 
   const isLight = isLightTheme(appTheme);
   const textColor = isLight ? "text-slate-900" : "text-white";
@@ -79,7 +80,7 @@ export default function ReportsScreen() {
 
   return (
     <ImageBackground
-      source={getAppBackground(appTheme)}
+      source={getAppBackground(appTheme, backgroundImageSetting)}
       className="flex-1"
       resizeMode="cover"
     >
@@ -214,7 +215,9 @@ export default function ReportsScreen() {
                           <Text className={`${textColor} text-sm font-black`}>
                             {item.displayName}
                           </Text>
-                          <Text className={`${subTextColor} text-[10px] font-bold`}>
+                          <Text
+                            className={`${subTextColor} text-[10px] font-bold`}
+                          >
                             {percentage.toFixed(1)}% {t("reports.of_total")}
                           </Text>
                         </View>

@@ -96,6 +96,8 @@
     "layout_tip_title": "Mẹo kéo thả",
     "layout_tip_desc_drag": "Chạm và giữ vào biểu tượng 6 chấm (Grip) bên trái, sau đó kéo lên hoặc xuống để thay đổi thứ tự hiển thị của các mục tức thì.",
     "about_desc": "Khám phá tất cả tính năng của ứng dụng",
+    "auto_focus_amount": "Tự động lấy nét ô nhập tiền",
+    "auto_focus_amount_desc": "Tự động mở bàn phím nhập số tiền khi vào màn hình ghi chép",
     "login_required_title": "Yêu cầu đăng nhập",
     "login_required_desc": "Vui lòng đăng nhập để sử dụng tính năng đồng bộ",
     "login_success_title": "Đăng nhập thành công",
@@ -758,33 +760,45 @@
           "name": "Vòng bo Sơ cấp",
           "description": "Avatar của bạn bắt đầu có màu sắc riêng biệt theo cấp độ."
         },
+        "reward_lvl_3": {
+          "name": "Hình nền Sáng Thượng Lưu",
+          "description": "Mở khóa hình nền Sáng Thượng Lưu với dải chuyển màu mượt mà đầy phong cách."
+        },
         "reward_lvl_5": {
           "name": "Bộ Icon Màu sắc",
           "description": "Mở khóa bộ icon đa dạng màu sắc cho các tài khoản."
         },
+        "reward_lvl_7": {
+          "name": "Hình nền Lụa Cực Quang",
+          "description": "Mở khóa hình nền Lụa Cực Quang với hiệu ứng lụa phát sáng thanh tao."
+        },
         "reward_lvl_10": {
-          "name": "Hào quang Rạng rỡ",
-          "description": "Mở khóa hiệu ứng tỏa sáng (Glow) quanh avatar."
+          "name": "Hình nền Vàng Hắc Thạch & Chủ đề Vàng Kim",
+          "description": "Mở khóa giao diện Vàng Kim quý phái cùng hình nền cẩm thạch Vàng Hắc Thạch tràn viền cực kỳ sang trọng."
+        },
+        "reward_lvl_12": {
+          "name": "Hình nền Bóng Đêm Neon",
+          "description": "Mở khóa hình nền Bóng Đêm Neon tràn viền mượt mà đầy huyền ảo."
         },
         "reward_lvl_15": {
-          "name": "Giao diện Gold Luxury",
-          "description": "Trải nghiệm giao diện vàng sang trọng dành cho người dùng tích cực."
+          "name": "Hào quang Rạng rỡ",
+          "description": "Mở khóa hiệu ứng tỏa sáng (Glow) quanh ảnh đại diện của bạn."
         },
         "reward_lvl_20": {
-          "name": "Huy hiệu Nhà Phân Tích",
-          "description": "Chứng nhận khả năng quản lý tài chính chuyên nghiệp."
+          "name": "Dự báo Chi tiêu AI",
+          "description": "Mở khóa tính năng dự báo chi tiêu thông minh dựa trên lịch sử giao dịch."
         },
         "reward_lvl_25": {
           "name": "Nhịp thở Năng lượng",
-          "description": "Avatar của bạn bắt đầu chuyển động nhịp nhàng (Pulse)."
+          "description": "Ảnh đại diện của bạn bắt đầu chuyển động nhịp thở (Pulse) đầy sinh động."
         },
         "reward_lvl_30": {
-          "name": "Hào quang Huyền thoại",
-          "description": "Hiệu ứng tỏa sáng rực rỡ và nhịp thở đẳng cấp nhất."
+          "name": "Hình nền Tinh Vân Đêm & Chủ đề Đêm Khuya",
+          "description": "Mở khóa giao diện Đêm Khuya huyền bí cùng hình nền Tinh Vân Đêm Khuya tràn viền tuyệt đẹp."
         },
         "reward_lvl_50": {
-          "name": "Giao diện Midnight Deep",
-          "description": "Giao diện tối huyền bí và đẳng cấp nhất dành cho VIP."
+          "name": "Hào quang Huyền thoại",
+          "description": "Hiệu ứng tỏa sáng cực đại rực rỡ và nhịp thở chuyển màu đẳng cấp nhất dành cho VIP."
         }
       }
     }

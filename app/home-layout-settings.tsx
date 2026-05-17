@@ -45,12 +45,8 @@ const ITEM_HEIGHT = 92; // Total vertical space occupied by each item (height + 
 export default function HomeLayoutSettingsScreen() {
   const { t } = useTranslation();
   const router = useRouter();
-  const {
-    appTheme,
-    backgroundImageSetting,
-    dashboardLayout,
-    updateDashboardLayout,
-  } = useSettingsStore();
+  const { backgroundImageSetting, dashboardLayout, updateDashboardLayout } =
+    useSettingsStore();
 
   const { textColor, subTextColor, isLight } = useThemeColors();
 
@@ -74,13 +70,13 @@ export default function HomeLayoutSettingsScreen() {
   const toggleVisibility = async (id: string) => {
     if (id === "total_assets") return; // total_assets is locked
     Haptics.selectionAsync();
-    
+
     LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
     const updated = localLayout.map((item) =>
-      item.id === id ? { ...item, visible: !item.visible } : item
+      item.id === id ? { ...item, visible: !item.visible } : item,
     );
     setLocalLayout(updated);
-    
+
     try {
       await updateDashboardLayout(updated);
     } catch (err) {
@@ -101,7 +97,7 @@ export default function HomeLayoutSettingsScreen() {
           const currentLayout = layoutRef.current;
           const startIndex = currentLayout.findIndex((x) => x.id === item.id);
           originalIndexRef.current = startIndex;
-          
+
           setActiveDragId(item.id);
           dragY.setValue(0);
         },
@@ -109,44 +105,53 @@ export default function HomeLayoutSettingsScreen() {
           const currentLayout = layoutRef.current;
           const curIndex = currentLayout.findIndex((x) => x.id === item.id);
           const origIndex = originalIndexRef.current;
-          
+
           if (curIndex === -1) return;
 
           // Apply mathematical shift to keep element glued to user finger
           const slotShift = (curIndex - origIndex) * ITEM_HEIGHT;
           dragY.setValue(gestureState.dy - slotShift);
 
-          const dy = gestureState.dy;
           const dragThreshold = ITEM_HEIGHT / 2;
 
           // Swap logic based on drag direction boundaries
-          if (gestureState.dy - slotShift > dragThreshold && curIndex < currentLayout.length - 1) {
+          if (
+            gestureState.dy - slotShift > dragThreshold &&
+            curIndex < currentLayout.length - 1
+          ) {
             // Dragged down past neighbor
             Haptics.selectionAsync();
-            LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
-            
+            LayoutAnimation.configureNext(
+              LayoutAnimation.Presets.easeInEaseOut,
+            );
+
             const nextLayout = [...currentLayout];
             const temp = nextLayout[curIndex];
             nextLayout[curIndex] = nextLayout[curIndex + 1];
             nextLayout[curIndex + 1] = temp;
-            
+
             setLocalLayout(nextLayout);
-          } else if (gestureState.dy - slotShift < -dragThreshold && curIndex > 0) {
+          } else if (
+            gestureState.dy - slotShift < -dragThreshold &&
+            curIndex > 0
+          ) {
             // Dragged up past neighbor
             Haptics.selectionAsync();
-            LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
-            
+            LayoutAnimation.configureNext(
+              LayoutAnimation.Presets.easeInEaseOut,
+            );
+
             const nextLayout = [...currentLayout];
             const temp = nextLayout[curIndex];
             nextLayout[curIndex] = nextLayout[curIndex - 1];
             nextLayout[curIndex - 1] = temp;
-            
+
             setLocalLayout(nextLayout);
           }
         },
         onPanResponderRelease: () => {
           setActiveDragId(null);
-          
+
           Animated.spring(dragY, {
             toValue: 0,
             useNativeDriver: true,
@@ -284,7 +289,9 @@ export default function HomeLayoutSettingsScreen() {
       {/* Premium Header */}
       <View
         className="pt-14 pb-4 px-6 flex-row items-center border-b"
-        style={{ borderColor: isLight ? "rgba(0,0,0,0.05)" : "rgba(255,255,255,0.05)" }}
+        style={{
+          borderColor: isLight ? "rgba(0,0,0,0.05)" : "rgba(255,255,255,0.05)",
+        }}
       >
         <TouchableOpacity
           onPress={() => {
@@ -295,7 +302,10 @@ export default function HomeLayoutSettingsScreen() {
             isLight ? "bg-white/80 shadow-sm" : "bg-white/10"
           }`}
         >
-          <ChevronLeft size={20} color={textColor === "text-white" ? "#FFFFFF" : "#1E293B"} />
+          <ChevronLeft
+            size={20}
+            color={textColor === "text-white" ? "#FFFFFF" : "#1E293B"}
+          />
         </TouchableOpacity>
         <View className="ml-4 flex-1">
           <Text className={`${textColor} text-xl font-black`}>
@@ -310,7 +320,11 @@ export default function HomeLayoutSettingsScreen() {
       <ScrollView
         showsVerticalScrollIndicator={false}
         scrollEnabled={activeDragId === null} // Disable main scroll when user is dragging an item!
-        contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 20, paddingBottom: 40 }}
+        contentContainerStyle={{
+          paddingHorizontal: 20,
+          paddingTop: 20,
+          paddingBottom: 40,
+        }}
       >
         <GlassCard className="p-4 mb-6" borderRadius={24}>
           <Text className={`${textColor} text-sm font-black mb-4`}>
@@ -367,7 +381,9 @@ export default function HomeLayoutSettingsScreen() {
                     >
                       <GripVertical
                         size={16}
-                        color={textColor === "text-white" ? "#FFFFFF" : "#1E293B"}
+                        color={
+                          textColor === "text-white" ? "#FFFFFF" : "#1E293B"
+                        }
                       />
                     </View>
 
@@ -384,7 +400,9 @@ export default function HomeLayoutSettingsScreen() {
                       <Text className={`${textColor} font-black text-sm`}>
                         {title}
                       </Text>
-                      <Text className={`${subTextColor} text-[10px] font-bold opacity-60 leading-3 mt-0.5`}>
+                      <Text
+                        className={`${subTextColor} text-[10px] font-bold opacity-60 leading-3 mt-0.5`}
+                      >
                         {description}
                       </Text>
                     </View>
@@ -407,8 +425,8 @@ export default function HomeLayoutSettingsScreen() {
                             section.visible
                               ? "#FFFFFF"
                               : isLight
-                              ? "#F4F3F4"
-                              : "#999"
+                                ? "#F4F3F4"
+                                : "#999"
                           }
                         />
                       )}

@@ -93,7 +93,7 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
   const { addRecurring } = useRecurringStore();
   const { categories, fetchCategories, getCategoryById } = useCategoryStore();
   const { fetchAccounts, accounts } = useAccountStore();
-  const { fetchSettings, appTheme } = useSettingsStore();
+  const { fetchSettings, appTheme, autoFocusAmount } = useSettingsStore();
   const { showToast } = useToastStore();
 
   const isLight = isLightTheme(appTheme);
@@ -319,6 +319,7 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
               transactionType={transactionType}
               noPadding={true}
               noCard={true}
+              autoFocus={autoFocusAmount && !isEditing}
             />
 
             <View

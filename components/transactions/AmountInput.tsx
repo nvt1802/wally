@@ -19,6 +19,7 @@ interface AmountInputProps<T extends FieldValues> {
   transactionType: "expense" | "income" | "transfer";
   noPadding?: boolean;
   noCard?: boolean;
+  autoFocus?: boolean;
 }
 
 export const AmountInput = <T extends FieldValues>({
@@ -30,6 +31,7 @@ export const AmountInput = <T extends FieldValues>({
   noPadding,
   noCard,
   errors = {},
+  autoFocus,
 }: AmountInputProps<T>) => {
   const { t } = useTranslation();
   const getTypeColor = (type: string) => {
@@ -70,10 +72,9 @@ export const AmountInput = <T extends FieldValues>({
                 onChangeText={(text) => onChange(text.replace(/\D/g, ""))}
                 selectionColor={getTypeColor(transactionType)}
                 style={{ minWidth: 100 }}
+                autoFocus={autoFocus}
               />
-              <Text className="text-blue-500 text-[10px] font-black">
-                VND
-              </Text>
+              <Text className="text-blue-500 text-[10px] font-black">VND</Text>
             </View>
           );
         }}

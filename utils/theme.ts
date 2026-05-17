@@ -8,23 +8,34 @@ export const APP_THEMES: Record<string, any> = {
   light: require("@/assets/images/bg_light.jpg"),
   light_premium: require("@/assets/images/bg_light_premium.jpg"),
   gold: require("@/assets/images/bg_gold.jpg"),
+
+  // Generated Premium Wallpapers for 4 Display Modes
+  light_luxury: require("@/assets/images/bg_light_luxury.jpg"),
+  dark_neon: require("@/assets/images/bg_dark_neon.jpg"),
+  gold_obsidian: require("@/assets/images/bg_gold_obsidian.jpg"),
+  midnight_nebula: require("@/assets/images/bg_midnight_nebula.jpg"),
 };
 
 export type ThemeType = keyof typeof APP_THEMES;
 
 export const getAppBackground = (theme: string, bgSetting?: string) => {
-  if (bgSetting && APP_THEMES[bgSetting]) {
-    return APP_THEMES[bgSetting];
-  }
-  try {
-    const { backgroundImageSetting } = useSettingsStore.getState();
-    if (backgroundImageSetting && APP_THEMES[backgroundImageSetting]) {
-      return APP_THEMES[backgroundImageSetting];
+  const currentBg =
+    bgSetting || useSettingsStore.getState().backgroundImageSetting;
+
+  if (currentBg) {
+    if (APP_THEMES[currentBg]) {
+      return APP_THEMES[currentBg];
     }
-  } catch (e) {
-    console.error(e);
-    // Fail-safe
+    if (
+      currentBg.startsWith("file://") ||
+      currentBg.startsWith("content://") ||
+      currentBg.startsWith("data:") ||
+      currentBg.startsWith("ph://")
+    ) {
+      return { uri: currentBg };
+    }
   }
+
   return APP_THEMES[theme] || APP_THEMES.ocean;
 };
 

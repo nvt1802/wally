@@ -33,7 +33,7 @@ import {
 export default function AccountsScreen() {
   const router = useRouter();
   const { accounts, fetchAccounts, deleteAccount } = useAccountStore();
-  const { exchangeRates, appTheme, fetchSettings, hideBalance } =
+  const { exchangeRates, appTheme, backgroundImageSetting, fetchSettings, hideBalance } =
     useSettingsStore();
   const { showToast } = useToastStore();
   const { t } = useTranslation();
@@ -241,7 +241,7 @@ export default function AccountsScreen() {
 
   return (
     <ImageBackground
-      source={getAppBackground(appTheme)}
+      source={getAppBackground(appTheme, backgroundImageSetting)}
       className="flex-1"
       resizeMode="cover"
     >

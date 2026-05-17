@@ -38,6 +38,7 @@ interface SettingsState {
   dailySpendingLimit: number;
   tabBarColor: string;
   tabBarBgColor: string;
+  autoFocusAmount: boolean;
   isLoading: boolean;
   fetchSettings: () => Promise<void>;
   fetchAvailableModels: () => Promise<void>;
@@ -61,6 +62,7 @@ interface SettingsState {
   updateDailySpendingLimit: (limit: number) => Promise<void>;
   updateTabBarColor: (color: string) => Promise<void>;
   updateTabBarBgColor: (color: string) => Promise<void>;
+  updateAutoFocusAmount: (enabled: boolean) => Promise<void>;
   dashboardLayout: DashboardSection[];
   updateDashboardLayout: (layout: DashboardSection[]) => Promise<void>;
 }
@@ -91,14 +93,40 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
   dailySpendingLimit: 0,
   tabBarColor: "#5B7FFF",
   tabBarBgColor: "", // Empty string means use theme default
+  autoFocusAmount: false,
   isLoading: false,
   dashboardLayout: [
-    { id: "total_assets", nameKey: "dashboard.total_balance", visible: true, order: 0 },
+    {
+      id: "total_assets",
+      nameKey: "dashboard.total_balance",
+      visible: true,
+      order: 0,
+    },
     { id: "goals", nameKey: "goals.summary_title", visible: true, order: 1 },
-    { id: "ai_insight", nameKey: "dashboard.ai_insight_locked", visible: true, order: 2 },
-    { id: "weekly_spending", nameKey: "dashboard.weekly_spending", visible: true, order: 3 },
-    { id: "accounts_assets", nameKey: "dashboard.accounts_assets", visible: true, order: 4 },
-    { id: "recent_transactions", nameKey: "dashboard.recent_transactions", visible: true, order: 5 },
+    {
+      id: "ai_insight",
+      nameKey: "dashboard.ai_insight_locked",
+      visible: true,
+      order: 2,
+    },
+    {
+      id: "weekly_spending",
+      nameKey: "dashboard.weekly_spending",
+      visible: true,
+      order: 3,
+    },
+    {
+      id: "accounts_assets",
+      nameKey: "dashboard.accounts_assets",
+      visible: true,
+      order: 4,
+    },
+    {
+      id: "recent_transactions",
+      nameKey: "dashboard.recent_transactions",
+      visible: true,
+      order: 5,
+    },
   ],
 
   fetchAvailableModels: async () => {
@@ -202,9 +230,24 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
       };
 
       const savedTheme = settingsMap["appTheme"] || "ocean";
-      const savedDisplayMode = settingsMap["displayMode"] || (savedTheme === "light" ? "light" : savedTheme === "gold" ? "gold" : savedTheme === "midnight" ? "midnight" : "dark");
-      const savedThemeAccent = settingsMap["themeAccent"] || (savedTheme === "forest" ? "forest" : savedTheme === "sunset" ? "sunset" : "ocean");
-      const savedBgSetting = settingsMap["backgroundImageSetting"] || savedTheme;
+      const savedDisplayMode =
+        settingsMap["displayMode"] ||
+        (savedTheme === "light"
+          ? "light"
+          : savedTheme === "gold"
+            ? "gold"
+            : savedTheme === "midnight"
+              ? "midnight"
+              : "dark");
+      const savedThemeAccent =
+        settingsMap["themeAccent"] ||
+        (savedTheme === "forest"
+          ? "forest"
+          : savedTheme === "sunset"
+            ? "sunset"
+            : "ocean");
+      const savedBgSetting =
+        settingsMap["backgroundImageSetting"] || savedTheme;
 
       set({
         goldPrice: exchangeRates.gold,
@@ -239,6 +282,7 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
         dailySpendingLimit: parseFloat(settingsMap["dailySpendingLimit"]) || 0,
         tabBarColor: settingsMap["tabBarColor"] || "#5B7FFF",
         tabBarBgColor: settingsMap["tabBarBgColor"] || "",
+        autoFocusAmount: settingsMap["autoFocusAmount"] === "true",
       });
 
       let savedLayout: any[] = [];
@@ -251,22 +295,57 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
       }
 
       const defaultLayout = [
-        { id: "total_assets", nameKey: "dashboard.total_balance", visible: true, order: 0 },
-        { id: "goals", nameKey: "goals.summary_title", visible: true, order: 1 },
-        { id: "ai_insight", nameKey: "dashboard.ai_insight_locked", visible: true, order: 2 },
-        { id: "weekly_spending", nameKey: "dashboard.weekly_spending", visible: true, order: 3 },
-        { id: "accounts_assets", nameKey: "dashboard.accounts_assets", visible: true, order: 4 },
-        { id: "recent_transactions", nameKey: "dashboard.recent_transactions", visible: true, order: 5 },
+        {
+          id: "total_assets",
+          nameKey: "dashboard.total_balance",
+          visible: true,
+          order: 0,
+        },
+        {
+          id: "goals",
+          nameKey: "goals.summary_title",
+          visible: true,
+          order: 1,
+        },
+        {
+          id: "ai_insight",
+          nameKey: "dashboard.ai_insight_locked",
+          visible: true,
+          order: 2,
+        },
+        {
+          id: "weekly_spending",
+          nameKey: "dashboard.weekly_spending",
+          visible: true,
+          order: 3,
+        },
+        {
+          id: "accounts_assets",
+          nameKey: "dashboard.accounts_assets",
+          visible: true,
+          order: 4,
+        },
+        {
+          id: "recent_transactions",
+          nameKey: "dashboard.recent_transactions",
+          visible: true,
+          order: 5,
+        },
       ];
 
-      const mergedLayout = defaultLayout.map((defSec) => {
-        const savedSec = savedLayout.find((s) => s.id === defSec.id);
-        return {
-          ...defSec,
-          visible: savedSec ? savedSec.visible : defSec.visible,
-          order: savedSec && typeof savedSec.order === "number" ? savedSec.order : defSec.order,
-        };
-      }).sort((a, b) => a.order - b.order);
+      const mergedLayout = defaultLayout
+        .map((defSec) => {
+          const savedSec = savedLayout.find((s) => s.id === defSec.id);
+          return {
+            ...defSec,
+            visible: savedSec ? savedSec.visible : defSec.visible,
+            order:
+              savedSec && typeof savedSec.order === "number"
+                ? savedSec.order
+                : defSec.order,
+          };
+        })
+        .sort((a, b) => a.order - b.order);
 
       set({ dashboardLayout: mergedLayout });
 
@@ -306,14 +385,45 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
       dailySpendingLimit: 0,
       tabBarColor: "#5B7FFF",
       tabBarBgColor: "",
+      autoFocusAmount: false,
       isLoading: false,
       dashboardLayout: [
-        { id: "total_assets", nameKey: "dashboard.total_balance", visible: true, order: 0 },
-        { id: "goals", nameKey: "goals.summary_title", visible: true, order: 1 },
-        { id: "ai_insight", nameKey: "dashboard.ai_insight_locked", visible: true, order: 2 },
-        { id: "weekly_spending", nameKey: "dashboard.weekly_spending", visible: true, order: 3 },
-        { id: "accounts_assets", nameKey: "dashboard.accounts_assets", visible: true, order: 4 },
-        { id: "recent_transactions", nameKey: "dashboard.recent_transactions", visible: true, order: 5 },
+        {
+          id: "total_assets",
+          nameKey: "dashboard.total_balance",
+          visible: true,
+          order: 0,
+        },
+        {
+          id: "goals",
+          nameKey: "goals.summary_title",
+          visible: true,
+          order: 1,
+        },
+        {
+          id: "ai_insight",
+          nameKey: "dashboard.ai_insight_locked",
+          visible: true,
+          order: 2,
+        },
+        {
+          id: "weekly_spending",
+          nameKey: "dashboard.weekly_spending",
+          visible: true,
+          order: 3,
+        },
+        {
+          id: "accounts_assets",
+          nameKey: "dashboard.accounts_assets",
+          visible: true,
+          order: 4,
+        },
+        {
+          id: "recent_transactions",
+          nameKey: "dashboard.recent_transactions",
+          visible: true,
+          order: 5,
+        },
       ],
     }),
 
@@ -361,8 +471,22 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
 
   updateTheme: async (theme: string) => {
     const uid = auth.currentUser?.uid || "local_user";
-    const mode = theme === "light" ? "light" : theme === "gold" ? "gold" : theme === "midnight" ? "midnight" : "dark";
-    const accent = theme === "forest" ? "forest" : theme === "sunset" ? "sunset" : theme === "ocean" ? "ocean" : get().themeAccent;
+    const mode =
+      theme === "light"
+        ? "light"
+        : theme === "gold"
+          ? "gold"
+          : theme === "midnight"
+            ? "midnight"
+            : "dark";
+    const accent =
+      theme === "forest"
+        ? "forest"
+        : theme === "sunset"
+          ? "sunset"
+          : theme === "ocean"
+            ? "ocean"
+            : get().themeAccent;
     const bg = theme;
 
     try {
@@ -640,6 +764,21 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
       set({ dashboardLayout: orderedLayout });
     } catch (error) {
       console.error("Update dashboard layout error:", error);
+      throw error;
+    }
+  },
+
+  updateAutoFocusAmount: async (enabled: boolean) => {
+    const uid = auth.currentUser?.uid || "local_user";
+    try {
+      const db = await getDb();
+      await db.runAsync(
+        "INSERT OR REPLACE INTO settings (key, value, owner_id, updated_at) VALUES (?, ?, ?, ?)",
+        ["autoFocusAmount", enabled.toString(), uid, new Date().toISOString()],
+      );
+      set({ autoFocusAmount: enabled });
+    } catch (error) {
+      console.error("Update auto focus amount error:", error);
       throw error;
     }
   },
