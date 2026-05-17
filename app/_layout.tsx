@@ -282,6 +282,10 @@ export default function RootLayout() {
           <Stack.Screen name="goals" />
           <Stack.Screen name="ai-advisor" />
           <Stack.Screen
+            name="home-layout-settings"
+            options={{ animation: "slide_from_right" }}
+          />
+          <Stack.Screen
             name="account-form"
             options={{ animation: "slide_from_right" }}
           />

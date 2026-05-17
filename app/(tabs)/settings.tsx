@@ -26,6 +26,7 @@ import {
   ShieldAlert,
   ShieldCheck,
   ShoppingBag,
+  Sliders,
   TrendingUp,
   Users,
 } from "lucide-react-native";
@@ -410,6 +411,19 @@ export default function SettingsScreen() {
               subtitle={t("settings.shared_wallets_desc")}
               color="#EC4899"
               onPress={() => router.push("/wallets")}
+              isLight={isLight}
+              text={text}
+              subText={subText}
+            />
+            <View
+              className={`h-[1px] ${isLight ? "bg-black/5" : "bg-white/5"} mx-4`}
+            />
+            <SettingsListItem
+              icon={Sliders}
+              title={t("settings.home_layout")}
+              subtitle={t("settings.home_layout_desc")}
+              color="#8B5CF6"
+              onPress={() => router.push("/home-layout-settings")}
               isLight={isLight}
               text={text}
               subText={subText}

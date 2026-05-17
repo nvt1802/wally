@@ -1,10 +1,8 @@
 import { AccountCard } from "@/components/accounts/AccountCard";
-import { GoalSummaryCard } from "@/components/accounts/GoalSummaryCard";
 import { InvestmentGroup } from "@/components/accounts/InvestmentGroup";
 import { Dialog } from "@/components/ui/Dialog";
 import { GlassCard } from "@/components/ui/GlassCard";
 import { useAccountStore } from "@/store/useAccountStore";
-import { useGoalStore } from "@/store/useGoalStore";
 import { useSettingsStore } from "@/store/useSettingsStore";
 import { useToastStore } from "@/store/useToastStore";
 import { Account } from "@/types";
@@ -35,7 +33,6 @@ import {
 export default function AccountsScreen() {
   const router = useRouter();
   const { accounts, fetchAccounts, deleteAccount } = useAccountStore();
-  const { goals, fetchGoals } = useGoalStore();
   const { exchangeRates, appTheme, fetchSettings, hideBalance } =
     useSettingsStore();
   const { showToast } = useToastStore();
@@ -56,9 +53,8 @@ export default function AccountsScreen() {
 
   useEffect(() => {
     fetchAccounts();
-    fetchGoals();
     fetchSettings();
-  }, [fetchAccounts, fetchGoals, fetchSettings]);
+  }, [fetchAccounts, fetchSettings]);
 
   const openAddModal = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -174,13 +170,6 @@ export default function AccountsScreen() {
       [type]: !prev[type],
     }));
   };
-
-  const goalSummary = useMemo(() => {
-    const totalTarget = goals.reduce((sum, g) => sum + g.targetAmount, 0);
-    const totalCurrent = goals.reduce((sum, g) => sum + g.currentAmount, 0);
-    const progress = totalTarget > 0 ? totalCurrent / totalTarget : 0;
-    return { totalTarget, totalCurrent, progress, count: goals.length };
-  }, [goals]);
 
   const renderSectionHeader = (
     title: string,
@@ -336,19 +325,8 @@ export default function AccountsScreen() {
           </View>
         </GlassCard>
 
-        <GoalSummaryCard
-          totalTarget={goalSummary.totalTarget}
-          totalCurrent={goalSummary.totalCurrent}
-          progress={goalSummary.progress}
-          count={goalSummary.count}
-          onPress={() => {
-            Haptics.selectionAsync();
-            router.push("/goals");
-          }}
-        />
-
         {/* 1. Tài khoản tiêu dùng */}
-        <View className="mb-8">
+        <View className="mb-4">
           {renderSectionHeader(
             t("accounts.consumer_section"),
             consumerAccounts.length,
@@ -389,7 +367,7 @@ export default function AccountsScreen() {
         </View>
 
         {/* 2. Tài khoản tiết kiệm */}
-        <View className="mb-8">
+        <View className="mb-4">
           {renderSectionHeader(
             t("accounts.savings_section"),
             savingsAccounts.length,
@@ -433,7 +411,7 @@ export default function AccountsScreen() {
         </View>
 
         {/* 3. Tích lũy */}
-        <View className="mb-8">
+        <View className="mb-4">
           {renderSectionHeader(
             t("accounts.investment_section"),
             investmentAccounts.length,

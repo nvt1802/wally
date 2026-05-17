@@ -22,37 +22,89 @@ import {
 } from "react-native";
 
 const CATEGORY_ICONS = [
-  "Home",
-  "ShoppingBag",
-  "Coffee",
-  "Car",
-  "Smartphone",
-  "Heart",
-  "Utensils",
-  "Book",
-  "Gamepad",
-  "Music",
-  "Plane",
-  "Gift",
-  "Briefcase",
-  "GraduationCap",
-  "DollarSign",
-  "CreditCard",
-  "TrendingUp",
-  "PiggyBank",
-  "Zap",
-  "Settings",
+  // 1. Ăn uống & Hàng quán (Food & Dining)
+  "Coffee",       // Cà phê, trà sữa
+  "Utensils",     // Ăn tiệm, cơm trưa
+  "ChefHat",      // Đi chợ, nấu ăn
+  "Cake",         // Bánh ngọt, sinh nhật
+  "Wine",         // Nhậu nhẹt, bia bọt
+  "GlassWater",   // Nước uống, đồ giải khát
+
+  // 2. Mua sắm & Làm đẹp (Shopping & Beauty)
+  "ShoppingBag",  // Quần áo, thời trang
+  "ShoppingCart", // Đi siêu thị, tạp hóa
+  "Tag",          // Săn sale, mua sắm linh tinh
+  "Shirt",        // Giày dép, trang phục
+  "Sparkles",     // Mỹ phẩm, spa, skincare
+  "Gift",         // Quà tặng, cưới hỏi
+  "Package",      // Mua hàng online, phí ship
+  "Baby",         // Bỉm sữa, đồ chơi trẻ em
+
+  // 3. Nhà cửa & Hóa đơn (Home & Utilities)
+  "Home",         // Tiền thuê nhà, trọ
+  "Zap",          // Tiền điện
+  "Droplet",      // Tiền nước
+  "Wifi",         // Tiền mạng, internet
+  "Phone",        // Nạp tiền điện thoại
+  "Key",          // Thuê nhà, mua nhà
+  "Hammer",       // Sửa nhà, gia dụng
+  "Lightbulb",    // Mua sắm bóng đèn, đồ điện
+  "Trash",        // Phí vệ sinh, rác thải
+
+  // 4. Di chuyển & Du lịch (Transit & Travel)
+  "Car",          // Grab, Taxi, xe khách
+  "Bike",         // Đổ xăng xe máy, sửa xe
+  "Fuel",         // Đổ xăng ô tô, dầu
+  "Plane",        // Du lịch, vé máy bay
+  "Train",        // Vé tàu hỏa, tàu điện
+  "Map",          // Phượt, tham quan
+
+  // 5. Y tế & Sức khỏe (Health & Wellness)
+  "Heart",        // Bảo hiểm sức khỏe
+  "Stethoscope",  // Khám bệnh, bệnh viện
+  "Pills",        // Mua thuốc, nhà thuốc
+  "Dumbbell",     // Tập gym, thể thao
+  "Scissors",     // Cắt tóc, làm móng (spa)
+  "PawPrint",     // Thú cưng, đồ ăn thú cưng
+
+  // 6. Giáo dục & Công việc (Education & Work)
+  "Book",         // Sách vở, giáo trình
+  "GraduationCap",// Học phí, khóa học
+  "Briefcase",    // Công tác, đầu tư việc làm
+  "PenTool",      // Văn phòng phẩm, vẽ vời
+
+  // 7. Giải trí & Sở thích (Leisure & Hobbies)
+  "Gamepad",      // Nạp game, net
+  "Music",        // Karaoke, concert
+  "Film",         // Xem phim rạp
+  "Camera",       // Nhiếp ảnh, chụp hình
+  "Tv",           // Đăng ký Netflix, Spotify
+  "Trophy",       // Giải thưởng, thể thao vui
+
+  // 8. Tài chính & Khẩn cấp (Finance & Emergency)
+  "PiggyBank",    // Tiết kiệm
+  "Coins",        // Đầu tư tài chính
+  "ShieldAlert",  // Phạt vi phạm, khẩn cấp
+  "Settings",     // Chi phí hệ thống, cấu hình khác
 ];
 
 const CATEGORY_COLORS = [
-  "#5B7FFF",
-  "#10B981",
-  "#F59E0B",
-  "#EF4444",
-  "#8B5CF6",
-  "#EC4899",
-  "#06B6D4",
-  "#F97316",
+  "#5B7FFF", // Wally Blue
+  "#10B981", // Emerald Green
+  "#F59E0B", // Amber Gold
+  "#EF4444", // Ruby Red
+  "#8B5CF6", // Violet Purple
+  "#EC4899", // Sunset Pink
+  "#06B6D4", // Cyan Splash
+  "#F97316", // Tangerine Orange
+  "#14B8A6", // Teal Breeze
+  "#A855F7", // Neon Purple
+  "#F43F5E", // Rose Red
+  "#6366F1", // Indigo Dream
+  "#84CC16", // Lime Green
+  "#0EA5E9", // Sky Blue
+  "#D946EF", // Magenta Magic
+  "#64748B", // Cool Slate
 ];
 
 export default function CategoriesScreen() {

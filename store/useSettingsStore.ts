@@ -10,6 +10,13 @@ interface AIModelInfo {
   description: string;
 }
 
+export interface DashboardSection {
+  id: string;
+  nameKey: string;
+  visible: boolean;
+  order: number;
+}
+
 interface SettingsState {
   goldPrice: number;
   exchangeRates: Record<string, number>;
@@ -54,6 +61,8 @@ interface SettingsState {
   updateDailySpendingLimit: (limit: number) => Promise<void>;
   updateTabBarColor: (color: string) => Promise<void>;
   updateTabBarBgColor: (color: string) => Promise<void>;
+  dashboardLayout: DashboardSection[];
+  updateDashboardLayout: (layout: DashboardSection[]) => Promise<void>;
 }
 
 export const useSettingsStore = create<SettingsState>((set, get) => ({
@@ -83,6 +92,14 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
   tabBarColor: "#5B7FFF",
   tabBarBgColor: "", // Empty string means use theme default
   isLoading: false,
+  dashboardLayout: [
+    { id: "total_assets", nameKey: "dashboard.total_balance", visible: true, order: 0 },
+    { id: "goals", nameKey: "goals.summary_title", visible: true, order: 1 },
+    { id: "ai_insight", nameKey: "dashboard.ai_insight_locked", visible: true, order: 2 },
+    { id: "weekly_spending", nameKey: "dashboard.weekly_spending", visible: true, order: 3 },
+    { id: "accounts_assets", nameKey: "dashboard.accounts_assets", visible: true, order: 4 },
+    { id: "recent_transactions", nameKey: "dashboard.recent_transactions", visible: true, order: 5 },
+  ],
 
   fetchAvailableModels: async () => {
     try {
@@ -224,6 +241,35 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
         tabBarBgColor: settingsMap["tabBarBgColor"] || "",
       });
 
+      let savedLayout: any[] = [];
+      try {
+        if (settingsMap["dashboardLayout"]) {
+          savedLayout = JSON.parse(settingsMap["dashboardLayout"]);
+        }
+      } catch (e) {
+        console.error("Error parsing dashboard layout:", e);
+      }
+
+      const defaultLayout = [
+        { id: "total_assets", nameKey: "dashboard.total_balance", visible: true, order: 0 },
+        { id: "goals", nameKey: "goals.summary_title", visible: true, order: 1 },
+        { id: "ai_insight", nameKey: "dashboard.ai_insight_locked", visible: true, order: 2 },
+        { id: "weekly_spending", nameKey: "dashboard.weekly_spending", visible: true, order: 3 },
+        { id: "accounts_assets", nameKey: "dashboard.accounts_assets", visible: true, order: 4 },
+        { id: "recent_transactions", nameKey: "dashboard.recent_transactions", visible: true, order: 5 },
+      ];
+
+      const mergedLayout = defaultLayout.map((defSec) => {
+        const savedSec = savedLayout.find((s) => s.id === defSec.id);
+        return {
+          ...defSec,
+          visible: savedSec ? savedSec.visible : defSec.visible,
+          order: savedSec && typeof savedSec.order === "number" ? savedSec.order : defSec.order,
+        };
+      }).sort((a, b) => a.order - b.order);
+
+      set({ dashboardLayout: mergedLayout });
+
       console.log("Settings fetched successfully for user:", uid);
 
       // Update i18n language if different
@@ -261,6 +307,14 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
       tabBarColor: "#5B7FFF",
       tabBarBgColor: "",
       isLoading: false,
+      dashboardLayout: [
+        { id: "total_assets", nameKey: "dashboard.total_balance", visible: true, order: 0 },
+        { id: "goals", nameKey: "goals.summary_title", visible: true, order: 1 },
+        { id: "ai_insight", nameKey: "dashboard.ai_insight_locked", visible: true, order: 2 },
+        { id: "weekly_spending", nameKey: "dashboard.weekly_spending", visible: true, order: 3 },
+        { id: "accounts_assets", nameKey: "dashboard.accounts_assets", visible: true, order: 4 },
+        { id: "recent_transactions", nameKey: "dashboard.recent_transactions", visible: true, order: 5 },
+      ],
     }),
 
   updateGoldPrice: async (price: number) => {
@@ -569,6 +623,23 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
       set({ tabBarBgColor: color });
     } catch (error) {
       console.error("Update tab bar bg color error:", error);
+      throw error;
+    }
+  },
+
+  updateDashboardLayout: async (layout: DashboardSection[]) => {
+    const uid = auth.currentUser?.uid || "local_user";
+    try {
+      const db = await getDb();
+      const orderedLayout = layout.map((sec, idx) => ({ ...sec, order: idx }));
+      const serialized = JSON.stringify(orderedLayout);
+      await db.runAsync(
+        "INSERT OR REPLACE INTO settings (key, value, owner_id, updated_at) VALUES (?, ?, ?, ?)",
+        ["dashboardLayout", serialized, uid, new Date().toISOString()],
+      );
+      set({ dashboardLayout: orderedLayout });
+    } catch (error) {
+      console.error("Update dashboard layout error:", error);
       throw error;
     }
   },
