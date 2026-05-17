@@ -6,12 +6,25 @@ export const APP_THEMES: Record<string, any> = {
   forest: require("@/assets/images/bg_forest.jpg"),
   sunset: require("@/assets/images/bg_sunset.jpg"),
   light: require("@/assets/images/bg_light.jpg"),
+  light_premium: require("@/assets/images/bg_light_premium.jpg"),
   gold: require("@/assets/images/bg_gold.jpg"),
 };
 
 export type ThemeType = keyof typeof APP_THEMES;
 
-export const getAppBackground = (theme: string) => {
+export const getAppBackground = (theme: string, bgSetting?: string) => {
+  if (bgSetting && APP_THEMES[bgSetting]) {
+    return APP_THEMES[bgSetting];
+  }
+  try {
+    const { backgroundImageSetting } = useSettingsStore.getState();
+    if (backgroundImageSetting && APP_THEMES[backgroundImageSetting]) {
+      return APP_THEMES[backgroundImageSetting];
+    }
+  } catch (e) {
+    console.error(e);
+    // Fail-safe
+  }
   return APP_THEMES[theme] || APP_THEMES.ocean;
 };
 
@@ -67,13 +80,14 @@ export function getThemeColors(theme: string) {
 }
 
 export function useThemeColors() {
-  const { appTheme } = useSettingsStore();
+  const { appTheme, backgroundImageSetting } = useSettingsStore();
   const isLight = isLightTheme(appTheme);
   const colors = getThemeColors(appTheme);
 
   return {
     ...colors,
     isLight,
+    backgroundImageSetting,
     textColor: isLight ? "text-slate-900" : "text-white",
     subTextColor: isLight ? "text-slate-500" : "text-white/60",
     iconColor: isLight ? "#0F172A" : "#FFFFFF",

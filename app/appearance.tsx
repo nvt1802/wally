@@ -1,9 +1,22 @@
+import { Dialog } from "@/components/ui/Dialog";
+import { GlassCard } from "@/components/ui/GlassCard";
 import { useAchievementStore } from "@/store/useAchievementStore";
 import { useSettingsStore } from "@/store/useSettingsStore";
-import { APP_THEMES, getAppBackground, useThemeColors } from "@/utils/theme";
+import { getAppBackground, useThemeColors } from "@/utils/theme";
 import * as Haptics from "expo-haptics";
+import { LinearGradient } from "expo-linear-gradient";
 import { Stack, useRouter } from "expo-router";
-import { CheckCircle2, ChevronLeft } from "lucide-react-native";
+import {
+  BarChart2,
+  Check,
+  ChevronLeft,
+  Home,
+  Lock,
+  Plus,
+  Settings,
+  Sparkles,
+  Wallet,
+} from "lucide-react-native";
 import * as React from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -20,72 +33,263 @@ export default function AppearanceScreen() {
   const router = useRouter();
   const {
     appTheme,
-    updateTheme,
+    displayMode,
+    themeAccent,
+    backgroundImageSetting,
+    updateDisplayMode,
+    updateThemeAccent,
+    updateBackgroundImageSetting,
     tabBarColor,
     updateTabBarColor,
     tabBarBgColor,
     updateTabBarBgColor,
   } = useSettingsStore();
+
   const { textColor, subTextColor, isLight } = useThemeColors();
   const { progress, fetchData } = useAchievementStore();
+
+  // Dialog state for locked features
+  const [lockDialog, setLockDialog] = React.useState({
+    visible: false,
+    title: "",
+    description: "",
+    levelRequired: 0,
+  });
 
   React.useEffect(() => {
     fetchData();
   }, [fetchData]);
 
-  const THEME_REQUIREMENTS: Record<string, number> = {
-    gold: 10,
-    midnight: 30,
+  const currentLevel = progress?.level || 1;
+
+  const DISPLAY_MODES = [
+    {
+      id: "light",
+      title: t("settings.mode_light", "Sáng (Light)"),
+      subtitle: t("settings.mode_light_desc", "Độ tương phản cao"),
+      bgColor: "#F8FAFC",
+      isDarkPreview: false,
+      levelRequired: 0,
+    },
+    {
+      id: "dark",
+      title: t("settings.mode_dark", "Tối (Dark)"),
+      subtitle: t("settings.mode_dark_desc", "Dịu mắt, tiết kiệm pin"),
+      bgColor: "#1E293B",
+      isDarkPreview: true,
+      levelRequired: 0,
+    },
+    {
+      id: "gold",
+      title: t("settings.mode_gold", "Vàng Kim"),
+      subtitle: t("settings.mode_gold_desc", "Sang trọng (Lv. 10)"),
+      bgColor: "#503E0D",
+      isDarkPreview: true,
+      levelRequired: 10,
+    },
+    {
+      id: "midnight",
+      title: t("settings.mode_midnight", "Đêm Khuya"),
+      subtitle: t("settings.mode_midnight_desc", "Huyền bí (Lv. 30)"),
+      bgColor: "#0B0F19",
+      isDarkPreview: true,
+      levelRequired: 30,
+    },
+  ];
+
+  const THEME_ACCENTS: {
+    id: string;
+    title: string;
+    subtitle: string;
+    colors: [string, string];
+  }[] = [
+    {
+      id: "ocean",
+      title: t("settings.theme_ocean_drift", "Ocean Drift"),
+      subtitle: t(
+        "settings.theme_ocean_drift_desc",
+        "Xanh dương dịu nhẹ & sâu lắng",
+      ),
+      colors: ["#0EA5E9", "#2563EB"],
+    },
+    {
+      id: "forest",
+      title: t("settings.theme_forest_breath", "Forest Breath"),
+      subtitle: t(
+        "settings.theme_forest_breath_desc",
+        "Tông xanh lá thiên nhiên",
+      ),
+      colors: ["#10B981", "#059669"],
+    },
+    {
+      id: "sunset",
+      title: t("settings.theme_sunset_glow", "Sunset Glow"),
+      subtitle: t("settings.theme_sunset_glow_desc", "Rực rỡ ánh hoàng hôn"),
+      colors: ["#F43F5E", "#D946EF"],
+    },
+  ];
+
+  const BACKGROUNDS = [
+    {
+      id: "forest",
+      title: t("settings.bg_forest", "Forest"),
+      source: require("@/assets/images/bg_forest.jpg"),
+      levelRequired: 0,
+    },
+    {
+      id: "sunset",
+      title: t("settings.bg_abstract", "Abstract"),
+      source: require("@/assets/images/bg_sunset.jpg"),
+      levelRequired: 0,
+    },
+    {
+      id: "midnight",
+      title: t("settings.bg_deep_space", "Deep Space"),
+      source: require("@/assets/images/bg_midnight_new.jpg"),
+      levelRequired: 0,
+    },
+    {
+      id: "ocean",
+      title: t("settings.bg_ocean", "Ocean"),
+      source: require("@/assets/images/wally_bg.jpg"),
+      levelRequired: 0,
+    },
+    {
+      id: "light",
+      title: t("settings.bg_light", "Light"),
+      source: require("@/assets/images/bg_light.jpg"),
+      levelRequired: 0,
+    },
+    {
+      id: "light_premium",
+      title: t("settings.bg_aurora", "Aurora Silk"),
+      source: require("@/assets/images/bg_light_premium.jpg"),
+      levelRequired: 0,
+    },
+    {
+      id: "gold",
+      title: t("settings.bg_gold", "Gold"),
+      source: require("@/assets/images/bg_gold.jpg"),
+      levelRequired: 10,
+    },
+  ];
+
+  const filteredBackgrounds = (() => {
+    switch (displayMode) {
+      case "light":
+        return BACKGROUNDS.filter((bg) =>
+          ["light_premium", "light", "gold"].includes(bg.id),
+        );
+      case "gold":
+        return BACKGROUNDS.filter((bg) => ["gold"].includes(bg.id));
+      case "midnight":
+        return BACKGROUNDS.filter((bg) =>
+          ["midnight", "forest", "ocean"].includes(bg.id),
+        );
+      case "dark":
+      default:
+        return BACKGROUNDS.filter((bg) =>
+          ["ocean", "forest", "sunset", "midnight", "gold"].includes(bg.id),
+        );
+    }
+  })();
+
+  const handleDisplayModeSelect = async (
+    modeId: string,
+    levelRequired: number,
+  ) => {
+    if (currentLevel < levelRequired) {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+      setLockDialog({
+        visible: true,
+        title: t("settings.feature_locked", "Tính năng chưa mở khóa"),
+        description: t("settings.display_mode_locked_desc", {
+          level: levelRequired,
+        }),
+        levelRequired,
+      });
+      return;
+    }
+
+    Haptics.selectionAsync();
+    await updateDisplayMode(modeId);
+
+    // Auto-select the first available (unlocked) wallpaper for the new mode
+    let list = [];
+    switch (modeId) {
+      case "light":
+        list = BACKGROUNDS.filter((bg) =>
+          ["light_premium", "light", "gold"].includes(bg.id),
+        );
+        break;
+      case "gold":
+        list = BACKGROUNDS.filter((bg) => ["gold"].includes(bg.id));
+        break;
+      case "midnight":
+        list = BACKGROUNDS.filter((bg) =>
+          ["midnight", "forest", "ocean"].includes(bg.id),
+        );
+        break;
+      case "dark":
+      default:
+        list = BACKGROUNDS.filter((bg) =>
+          ["ocean", "forest", "sunset", "midnight", "gold"].includes(bg.id),
+        );
+        break;
+    }
+    const unlockedBg = list.find((bg) => currentLevel >= bg.levelRequired);
+    const firstBgId = unlockedBg ? unlockedBg.id : list[0].id;
+    await updateBackgroundImageSetting(firstBgId);
   };
 
-  const PRESET_COLORS = [
-    "#5B7FFF", // Original Blue
-    "#6366F1", // Indigo
-    "#A855F7", // Purple
-    "#EC4899", // Pink
-    "#EF4444", // Red
-    "#F59E0B", // Amber
-    "#10B981", // Emerald
-    "#06B6D4", // Cyan
-    "#64748B", // Slate
-  ];
+  const handleBackgroundSelect = async (
+    bgId: string,
+    levelRequired: number,
+  ) => {
+    if (currentLevel < levelRequired) {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+      setLockDialog({
+        visible: true,
+        title: t("settings.background_locked_title", "Hình nền chưa mở khóa"),
+        description: t("settings.background_locked_desc", {
+          level: levelRequired,
+        }),
+        levelRequired,
+      });
+      return;
+    }
 
-  const BG_PRESET_COLORS = [
-    "", // Default
-    "#000000", // Pitch Black
-    "#0F172A", // Navy
-    "#1E293B", // Slate Dark
-    "#111827", // Gray 900
-    "#FFFFFF", // White
-    "#F8FAFC", // Slate Light
-    "#F1F5F9", // Slate 100
-  ];
+    Haptics.selectionAsync();
+    await updateBackgroundImageSetting(bgId);
+  };
 
   return (
     <ImageBackground
-      source={getAppBackground(appTheme)}
+      key={backgroundImageSetting}
+      source={getAppBackground(appTheme, backgroundImageSetting)}
       className="flex-1"
       resizeMode="cover"
     >
       <Stack.Screen options={{ headerShown: false }} />
       <StatusBar barStyle={isLight ? "dark-content" : "light-content"} />
 
-      <View className="px-6 pt-[60px] mb-8">
+      {/* Header */}
+      <View className="px-6 pt-[60px] mb-6">
         <View className="flex-row items-center">
           <TouchableOpacity
             onPress={() => router.back()}
-            className={`w-10 h-10 rounded-full ${isLight ? "bg-black/5" : "bg-white/10"} items-center justify-center mr-4`}
+            className={`w-11 h-11 rounded-2xl ${isLight ? "bg-black/5" : "bg-white/10"} items-center justify-center mr-4 border border-white/5`}
           >
             <ChevronLeft size={20} color={isLight ? "#0F172A" : "white"} />
           </TouchableOpacity>
           <View>
-            <Text className={`${textColor} text-3xl font-black tracking-tight`}>
-              {t("settings.appearance")}
+            <Text className={`${textColor} text-2xl font-black tracking-tight`}>
+              {t("settings.appearance", "Giao diện")}
             </Text>
             <Text
               className={`${subTextColor} text-[9px] font-black uppercase tracking-[2px]`}
             >
-              {t("settings.choose_theme")}
+              {t("settings.choose_theme", "Chọn chủ đề hiển thị")}
             </Text>
           </View>
         </View>
@@ -94,138 +298,460 @@ export default function AppearanceScreen() {
       <ScrollView
         className="flex-1 px-6"
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingBottom: 40 }}
+        contentContainerStyle={{ paddingBottom: 60 }}
       >
-        <View className="flex-row flex-wrap justify-between gap-4">
-          {Object.keys(APP_THEMES).map((themeKey) => {
-            const levelRequired = THEME_REQUIREMENTS[themeKey] || 0;
-            const isLocked = (progress?.level || 1) < levelRequired;
+        {/* CHẾ ĐỘ HIỂN THỊ (DISPLAY MODE) */}
+        <View className="mb-8">
+          <Text
+            className={`${subTextColor} text-[10px] font-black uppercase tracking-[2px] mb-4`}
+          >
+            {t("settings.display_mode_label", "CHẾ ĐỘ HIỂN THỊ")}
+          </Text>
 
-            return (
-              <TouchableOpacity
-                key={themeKey}
-                disabled={isLocked}
-                onPress={() => {
-                  updateTheme(themeKey);
-                  Haptics.selectionAsync();
-                }}
-                className={`w-[47%] aspect-[4/3] rounded-3xl overflow-hidden border-2 ${
-                  appTheme === themeKey ? "border-blue-500" : "border-transparent"
-                } ${isLocked ? "opacity-50" : "opacity-100"}`}
-              >
-                <ImageBackground
-                  source={getAppBackground(themeKey)}
-                  className="flex-1 justify-end p-3"
+          <View className="flex-row flex-wrap justify-between">
+            {DISPLAY_MODES.map((mode) => {
+              const isSelected = displayMode === mode.id;
+              const isLocked = currentLevel < mode.levelRequired;
+
+              return (
+                <TouchableOpacity
+                  key={mode.id}
+                  disabled={false} // Click to show level required if locked
+                  onPress={() =>
+                    handleDisplayModeSelect(mode.id, mode.levelRequired)
+                  }
+                  className={`w-[48%] rounded-[28px] p-3 border-2 mb-4 overflow-hidden relative ${
+                    isSelected
+                      ? "border-[#06B6D4] bg-black/10"
+                      : "border-transparent bg-black/20"
+                  } ${isLocked ? "opacity-60" : "opacity-100"}`}
                 >
-                  <View className="bg-black/40 px-2 py-1 rounded-lg self-start flex-row items-center">
-                    <Text className="text-white text-[10px] font-black uppercase tracking-widest">
-                      {t(`settings.theme_${themeKey}`)}
+                  <View
+                    style={{ backgroundColor: mode.bgColor }}
+                    className="h-16 w-full rounded-2xl mb-3 items-center justify-center border border-white/5 relative"
+                  >
+                    <Text
+                      className={`font-black text-xl ${mode.isDarkPreview ? "text-white" : "text-slate-900"}`}
+                    >
+                      Aa
                     </Text>
                     {isLocked && (
-                      <View className="ml-2 bg-yellow-500/80 rounded-full px-1.5 py-0.5">
-                        <Text className="text-[8px] text-black font-black">
-                          LVL {levelRequired}
+                      <View className="absolute top-1.5 right-1.5 bg-black/60 px-2 py-0.5 rounded-full flex-row items-center gap-1">
+                        <Lock size={8} color="#F59E0B" />
+                        <Text className="text-[7px] text-[#F59E0B] font-black">
+                          Lv. {mode.levelRequired}
                         </Text>
                       </View>
                     )}
                   </View>
-                  {appTheme === themeKey && (
-                    <View className="absolute top-2 right-2 w-6 h-6 bg-blue-500 rounded-full items-center justify-center">
-                      <CheckCircle2 size={14} color="white" />
-                    </View>
-                  )}
-                </ImageBackground>
-              </TouchableOpacity>
-            );
-          })}
-        </View>
-
-        {/* Tab Bar Accent Color Selection */}
-        <View className="mt-10">
-          <Text
-            className={`${subTextColor} text-[9px] font-black uppercase tracking-[2px] mb-4`}
-          >
-            {t("settings.tab_bar_color")}
-          </Text>
-          <View className="flex-row flex-wrap gap-4">
-            {PRESET_COLORS.map((color) => (
-              <TouchableOpacity
-                key={color}
-                onPress={() => {
-                  updateTabBarColor(color);
-                  Haptics.selectionAsync();
-                }}
-                style={{ backgroundColor: color }}
-                className={`w-12 h-12 rounded-full border-2 ${
-                  tabBarColor === color
-                    ? isLight
-                      ? "border-black"
-                      : "border-white"
-                    : "border-transparent"
-                } items-center justify-center shadow-sm`}
-              >
-                {tabBarColor === color && (
-                  <CheckCircle2 size={16} color="white" />
-                )}
-              </TouchableOpacity>
-            ))}
-          </View>
-        </View>
-
-        {/* Menu Background Color Selection */}
-        <View className="mt-10">
-          <Text
-            className={`${subTextColor} text-[9px] font-black uppercase tracking-[2px] mb-4`}
-          >
-            {t("settings.tab_bar_bg_color")}
-          </Text>
-          <View className="flex-row flex-wrap gap-4">
-            {BG_PRESET_COLORS.map((color) => {
-              const isDefault = color === "";
-              const isActive = tabBarBgColor === color;
-              const displayColor = isDefault
-                ? isLight
-                  ? "#F8FAFC"
-                  : "#0F172A"
-                : color;
-
-              return (
-                <TouchableOpacity
-                  key={color || "default"}
-                  onPress={() => {
-                    updateTabBarBgColor(color);
-                    Haptics.selectionAsync();
-                  }}
-                  style={{ backgroundColor: displayColor }}
-                  className={`w-12 h-12 rounded-full border-2 ${
-                    isActive
-                      ? isLight
-                        ? "border-black"
-                        : "border-white"
-                      : "border-transparent"
-                  } items-center justify-center shadow-sm`}
-                >
-                  {isDefault && !isActive && (
-                    <Text className="text-[8px] font-bold opacity-40">DEF</Text>
-                  )}
-                  {isActive && (
-                    <CheckCircle2
-                      size={16}
-                      color={
-                        displayColor === "#FFFFFF" ||
-                        displayColor === "#F8FAFC" ||
-                        displayColor === "#F1F5F9"
-                          ? "black"
-                          : "white"
-                      }
-                    />
-                  )}
+                  <Text className={`${textColor} text-[13px] font-black`}>
+                    {mode.title}
+                  </Text>
+                  <Text
+                    className={`${subTextColor} text-[9px] mt-0.5 leading-tight`}
+                  >
+                    {mode.subtitle}
+                  </Text>
                 </TouchableOpacity>
               );
             })}
           </View>
         </View>
+
+        {/* CHỦ ĐỀ (THEMES) */}
+        {displayMode === "dark" && (
+          <View className="mb-8">
+            <Text
+              className={`${subTextColor} text-[10px] font-black uppercase tracking-[2px] mb-4`}
+            >
+              {t("settings.themes_label", "CHỦ ĐỀ (THEMES)")}
+            </Text>
+
+            {THEME_ACCENTS.map((accent) => {
+              const isSelected = themeAccent === accent.id;
+
+              return (
+                <TouchableOpacity
+                  key={accent.id}
+                  onPress={async () => {
+                    Haptics.selectionAsync();
+                    await updateThemeAccent(accent.id);
+                  }}
+                  className={`w-full rounded-[24px] p-4 flex-row items-center justify-between mb-3 border border-white/5 relative ${
+                    isSelected
+                      ? "border-[#06B6D4]/60 bg-black/25"
+                      : "bg-black/20"
+                  }`}
+                >
+                  <View className="flex-row items-center flex-1 mr-4">
+                    <LinearGradient
+                      colors={accent.colors}
+                      start={{ x: 0, y: 0 }}
+                      end={{ x: 1, y: 1 }}
+                      className="w-11 h-11 rounded-2xl mr-4"
+                    />
+                    <View className="flex-1">
+                      <Text className={`${textColor} text-[14px] font-black`}>
+                        {accent.title}
+                      </Text>
+                      <Text className={`${subTextColor} text-[10px] mt-0.5`}>
+                        {accent.subtitle}
+                      </Text>
+                    </View>
+                  </View>
+
+                  {isSelected ? (
+                    <View className="w-6 h-6 rounded-full bg-[#06B6D4] items-center justify-center">
+                      <Check size={14} color="white" strokeWidth={3} />
+                    </View>
+                  ) : (
+                    <View className="w-6 h-6 rounded-full border border-white/20" />
+                  )}
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+        )}
+
+        {/* HÌNH NỀN (BACKGROUND) */}
+        <View className="mb-8">
+          <Text
+            className={`${subTextColor} text-[10px] font-black uppercase tracking-[2px] mb-4`}
+          >
+            {t("settings.background_label", "HÌNH NỀN (BACKGROUND)")}
+          </Text>
+
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={{ paddingRight: 20 }}
+          >
+            {filteredBackgrounds.map((bg) => {
+              const isSelected = backgroundImageSetting === bg.id;
+              const isLocked = currentLevel < bg.levelRequired;
+
+              return (
+                <View key={bg.id} className="items-center mr-4">
+                  <TouchableOpacity
+                    onPress={() =>
+                      handleBackgroundSelect(bg.id, bg.levelRequired)
+                    }
+                    className={`w-[110px] h-[190px] rounded-[24px] overflow-hidden border-[3px] relative mb-2 ${
+                      isSelected ? "border-[#06B6D4]" : "border-transparent"
+                    } ${isLocked ? "opacity-60" : "opacity-100"}`}
+                  >
+                    <ImageBackground
+                      source={bg.source}
+                      className="flex-1 justify-end"
+                      resizeMode="cover"
+                    >
+                      {isLocked && (
+                        <View className="absolute inset-0 bg-black/60 items-center justify-center">
+                          <View className="w-8 h-8 rounded-full bg-black/40 items-center justify-center border border-white/10">
+                            <Lock size={14} color="#F59E0B" />
+                          </View>
+                        </View>
+                      )}
+                    </ImageBackground>
+                  </TouchableOpacity>
+                  <Text
+                    className={`text-[10px] font-black ${
+                      isSelected ? "text-[#06B6D4]" : subTextColor
+                    }`}
+                  >
+                    {bg.title}
+                  </Text>
+                </View>
+              );
+            })}
+          </ScrollView>
+        </View>
+
+        {/* Live Miniature Tab Bar Preview and Accent Color Selectors */}
+        {displayMode !== "light" && (
+          <View className="mt-4">
+            {/* Live Miniature Preview */}
+            <Text
+              className={`${subTextColor} text-[10px] font-black uppercase tracking-[2px] mb-3`}
+            >
+              {t(
+                "settings.preview_tab_bar",
+                "Xem trước thanh menu (Live Preview)",
+              )}
+            </Text>
+            <GlassCard
+              className="p-3 mb-6 border border-white/5"
+              intensity={isLight ? 70 : 20}
+              borderRadius={24}
+              style={{
+                backgroundColor:
+                  tabBarBgColor ||
+                  (displayMode === "light"
+                    ? "rgba(255, 255, 255, 0.9)"
+                    : displayMode === "gold"
+                      ? "rgba(45, 35, 10, 0.8)"
+                      : displayMode === "midnight"
+                        ? "rgba(10, 10, 15, 0.9)"
+                        : "rgba(15, 23, 42, 0.8)"),
+              }}
+            >
+              <View className="flex-row justify-between items-center w-full px-2">
+                <View className="items-center opacity-40">
+                  <Home size={18} color={isLight ? "#000000" : "#FFFFFF"} />
+                  <View className="w-1 h-1 rounded-full bg-transparent mt-1" />
+                </View>
+                <View className="items-center opacity-40">
+                  <BarChart2
+                    size={18}
+                    color={isLight ? "#000000" : "#FFFFFF"}
+                  />
+                  <View className="w-1 h-1 rounded-full bg-transparent mt-1" />
+                </View>
+                {/* Plus button center */}
+                <View
+                  style={{ backgroundColor: tabBarColor }}
+                  className="w-9 h-9 rounded-full items-center justify-center shadow-md"
+                >
+                  <Plus size={16} color="white" strokeWidth={3} />
+                </View>
+                <View className="items-center opacity-40">
+                  <Wallet size={18} color={isLight ? "#000000" : "#FFFFFF"} />
+                  <View className="w-1 h-1 rounded-full bg-transparent mt-1" />
+                </View>
+                <View className="items-center">
+                  <Settings size={18} color={tabBarColor} />
+                  <View
+                    style={{ backgroundColor: tabBarColor }}
+                    className="w-1.5 h-1.5 rounded-full mt-1 shadow-sm"
+                  />
+                </View>
+              </View>
+            </GlassCard>
+
+            <Text
+              className={`${subTextColor} text-[10px] font-black uppercase tracking-[2px] mb-4`}
+            >
+              {t("settings.tab_bar_color", "Màu nhấn thanh menu")}
+            </Text>
+            <GlassCard
+              className="p-4 border border-white/5"
+              intensity={isLight ? 70 : 25}
+              borderRadius={28}
+            >
+              <View className="flex-row flex-wrap justify-between gap-y-3">
+                {[
+                  {
+                    color: "#5B7FFF",
+                    title: t("settings.accent_blue", "Xanh nguyên bản"),
+                    desc: "Original Blue",
+                  },
+                  {
+                    color: "#6366F1",
+                    title: t("settings.accent_indigo", "Xanh Indigo"),
+                    desc: "Deep Indigo",
+                  },
+                  {
+                    color: "#A855F7",
+                    title: t("settings.accent_purple", "Tím neon"),
+                    desc: "Neon Purple",
+                  },
+                  {
+                    color: "#EC4899",
+                    title: t("settings.accent_pink", "Hồng hoàng hôn"),
+                    desc: "Sunset Pink",
+                  },
+                  {
+                    color: "#EF4444",
+                    title: t("settings.accent_red", "Đỏ thẫm"),
+                    desc: "Crimson Red",
+                  },
+                  {
+                    color: "#F59E0B",
+                    title: t("settings.accent_amber", "Vàng hổ phách"),
+                    desc: "Amber Gold",
+                  },
+                  {
+                    color: "#10B981",
+                    title: t("settings.accent_emerald", "Xanh lục bảo"),
+                    desc: "Emerald Green",
+                  },
+                  {
+                    color: "#06B6D4",
+                    title: t("settings.accent_cyan", "Xanh ngọc lục"),
+                    desc: "Aurora Cyan",
+                  },
+                  {
+                    color: "#64748B",
+                    title: t("settings.accent_slate", "Xám Slate"),
+                    desc: "Slate Gray",
+                  },
+                ].map((item) => {
+                  const isSelected = tabBarColor === item.color;
+                  return (
+                    <TouchableOpacity
+                      key={item.color}
+                      onPress={() => {
+                        updateTabBarColor(item.color);
+                        Haptics.selectionAsync();
+                      }}
+                      className={`w-[48%] h-[60px] rounded-[20px] border flex-row items-center px-3 relative ${
+                        isSelected
+                          ? "border-[#06B6D4] bg-black/15"
+                          : "border-white/5 bg-black/10"
+                      }`}
+                    >
+                      {/* Color Circle Swatch */}
+                      <View
+                        style={{ backgroundColor: item.color }}
+                        className="w-7 h-7 rounded-xl border border-white/10 items-center justify-center mr-2.5 shadow-sm"
+                      >
+                        {isSelected && (
+                          <Check size={12} color="white" strokeWidth={4} />
+                        )}
+                      </View>
+                      <View className="flex-1">
+                        <Text
+                          className={`${textColor} text-[11px] font-black leading-tight`}
+                        >
+                          {item.title}
+                        </Text>
+                        <Text
+                          className={`${subTextColor} text-[8px] mt-0.5 uppercase tracking-[0.5px] leading-tight`}
+                        >
+                          {item.desc}
+                        </Text>
+                      </View>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+            </GlassCard>
+          </View>
+        )}
+
+        {/* Menu Background Color Selection */}
+        {displayMode !== "light" && (
+          <View className="mt-8 mb-4">
+            <Text
+              className={`${subTextColor} text-[10px] font-black uppercase tracking-[2px] mb-4`}
+            >
+              {t("settings.tab_bar_bg_color", "Màu nền thanh menu")}
+            </Text>
+            <GlassCard
+              className="p-4 border border-white/5"
+              intensity={isLight ? 70 : 25}
+              borderRadius={28}
+            >
+              <View className="flex-row flex-wrap justify-between gap-y-3">
+                {[
+                  {
+                    id: "",
+                    title: t("settings.bg_default", "Mặc định"),
+                    desc: "Theo hệ thống",
+                  },
+                  {
+                    id: "#000000",
+                    title: t("settings.bg_pitch_black", "Đen tuyền"),
+                    desc: "OLED Pitch Black",
+                  },
+                  {
+                    id: "#0F172A",
+                    title: t("settings.bg_navy", "Xanh đại dương"),
+                    desc: "Slate Navy",
+                  },
+                  {
+                    id: "#1E293B",
+                    title: t("settings.bg_slate_dark", "Xám Slate"),
+                    desc: "Midnight Slate",
+                  },
+                  {
+                    id: "#111827",
+                    title: t("settings.bg_gray_900", "Tối Carbon"),
+                    desc: "Dark Carbon",
+                  },
+                  {
+                    id: "#503E0D",
+                    title: t("settings.bg_desert_gold", "Vàng cát"),
+                    desc: "Desert Gold",
+                  },
+                  {
+                    id: "#FFFFFF",
+                    title: t("settings.bg_pure_white", "Sáng tinh khôi"),
+                    desc: "Pure Light",
+                  },
+                ].map((item) => {
+                  const isActive = tabBarBgColor === item.id;
+                  const displayColor =
+                    item.id === ""
+                      ? isLight
+                        ? "#F8FAFC"
+                        : "#0F172A"
+                      : item.id;
+
+                  return (
+                    <TouchableOpacity
+                      key={item.id || "default"}
+                      onPress={() => {
+                        updateTabBarBgColor(item.id);
+                        Haptics.selectionAsync();
+                      }}
+                      className={`w-[48%] h-[60px] rounded-[20px] border flex-row items-center px-3 relative ${
+                        isActive
+                          ? "border-[#06B6D4] bg-black/15"
+                          : "border-white/5 bg-black/10"
+                      }`}
+                    >
+                      {/* Color Circle Swatch */}
+                      <View
+                        style={{ backgroundColor: displayColor }}
+                        className="w-7 h-7 rounded-xl border border-white/10 items-center justify-center mr-2.5 shadow-sm"
+                      >
+                        {isActive && (
+                          <Check
+                            size={12}
+                            color={
+                              displayColor === "#FFFFFF" ||
+                              displayColor === "#F8FAFC"
+                                ? "black"
+                                : "white"
+                            }
+                            strokeWidth={4}
+                          />
+                        )}
+                      </View>
+                      <View className="flex-1">
+                        <Text
+                          className={`${textColor} text-[11px] font-black leading-tight`}
+                        >
+                          {item.title}
+                        </Text>
+                        <Text
+                          className={`${subTextColor} text-[8px] mt-0.5 uppercase tracking-[0.5px] leading-tight`}
+                        >
+                          {item.desc}
+                        </Text>
+                      </View>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+            </GlassCard>
+          </View>
+        )}
       </ScrollView>
+
+      {/* Lock Dialog */}
+      <Dialog
+        visible={lockDialog.visible}
+        onClose={() => setLockDialog({ ...lockDialog, visible: false })}
+        onConfirm={() => setLockDialog({ ...lockDialog, visible: false })}
+        title={lockDialog.title}
+        description={lockDialog.description}
+        confirmLabel={t("settings.understood", "Đã hiểu")}
+        hideCancel={true}
+        isDanger={false}
+        icon={Sparkles}
+      />
     </ImageBackground>
   );
 }

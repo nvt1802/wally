@@ -71,6 +71,7 @@ export default function SettingsScreen() {
     subText,
     borderColor,
     primary,
+    backgroundImageSetting,
   } = useThemeColors();
 
   const { user, setUser } = useAuthStore();
@@ -285,7 +286,8 @@ export default function SettingsScreen() {
 
   return (
     <ImageBackground
-      source={getAppBackground(appTheme)}
+      key={backgroundImageSetting}
+      source={getAppBackground(appTheme, backgroundImageSetting)}
       className="flex-1"
       resizeMode="cover"
     >

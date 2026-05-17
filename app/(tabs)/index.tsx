@@ -46,7 +46,7 @@ export default function DashboardScreen() {
   const { t } = useTranslation();
   const router = useRouter();
   const { progress, fetchData: fetchAchievements } = useAchievementStore();
-  const { primary, subText } = useThemeColors();
+  const { primary, subText, backgroundImageSetting } = useThemeColors();
 
   const isAILocked = (progress?.level || 1) < 20;
 
@@ -141,7 +141,8 @@ export default function DashboardScreen() {
 
   return (
     <ImageBackground
-      source={getAppBackground(appTheme)}
+      key={backgroundImageSetting}
+      source={getAppBackground(appTheme, backgroundImageSetting)}
       className="flex-1"
       resizeMode="cover"
     >

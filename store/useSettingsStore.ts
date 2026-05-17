@@ -14,6 +14,9 @@ interface SettingsState {
   goldPrice: number;
   exchangeRates: Record<string, number>;
   appTheme: string;
+  displayMode: string;
+  themeAccent: string;
+  backgroundImageSetting: string;
   notificationEnabled: boolean;
   notificationTime: string; // HH:mm format
   locationReminderEnabled: boolean;
@@ -36,6 +39,9 @@ interface SettingsState {
   updateGoldPrice: (price: number) => Promise<void>;
   updateExchangeRate: (key: string, price: number) => Promise<void>;
   updateTheme: (theme: string) => Promise<void>;
+  updateDisplayMode: (mode: string) => Promise<void>;
+  updateThemeAccent: (accent: string) => Promise<void>;
+  updateBackgroundImageSetting: (bg: string) => Promise<void>;
   updateLanguage: (lang: string) => Promise<void>;
   updateNotificationEnabled: (enabled: boolean) => Promise<void>;
   updateNotificationTime: (time: string) => Promise<void>;
@@ -59,6 +65,9 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
     btc: 0,
   },
   appTheme: "ocean",
+  displayMode: "dark",
+  themeAccent: "ocean",
+  backgroundImageSetting: "ocean",
   notificationEnabled: false,
   notificationTime: "20:00",
   locationReminderEnabled: false,
@@ -175,10 +184,18 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
         btc: parseFloat(settingsMap["btcPrice"]) || 0,
       };
 
+      const savedTheme = settingsMap["appTheme"] || "ocean";
+      const savedDisplayMode = settingsMap["displayMode"] || (savedTheme === "light" ? "light" : savedTheme === "gold" ? "gold" : savedTheme === "midnight" ? "midnight" : "dark");
+      const savedThemeAccent = settingsMap["themeAccent"] || (savedTheme === "forest" ? "forest" : savedTheme === "sunset" ? "sunset" : "ocean");
+      const savedBgSetting = settingsMap["backgroundImageSetting"] || savedTheme;
+
       set({
         goldPrice: exchangeRates.gold,
         exchangeRates,
-        appTheme: settingsMap["appTheme"] || "ocean",
+        appTheme: savedTheme,
+        displayMode: savedDisplayMode,
+        themeAccent: savedThemeAccent,
+        backgroundImageSetting: savedBgSetting,
         notificationEnabled: settingsMap["notificationEnabled"] === "true",
         notificationTime: settingsMap["notificationTime"] || "20:00",
         locationReminderEnabled:
@@ -226,6 +243,9 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
       goldPrice: 0,
       exchangeRates: { gold: 0, usd: 0, eur: 0, btc: 0 },
       appTheme: "ocean",
+      displayMode: "dark",
+      themeAccent: "ocean",
+      backgroundImageSetting: "ocean",
       notificationEnabled: false,
       notificationTime: "20:00",
       locationReminderEnabled: false,
@@ -287,6 +307,9 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
 
   updateTheme: async (theme: string) => {
     const uid = auth.currentUser?.uid || "local_user";
+    const mode = theme === "light" ? "light" : theme === "gold" ? "gold" : theme === "midnight" ? "midnight" : "dark";
+    const accent = theme === "forest" ? "forest" : theme === "sunset" ? "sunset" : theme === "ocean" ? "ocean" : get().themeAccent;
+    const bg = theme;
 
     try {
       const db = await getDb();
@@ -294,9 +317,96 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
         "INSERT OR REPLACE INTO settings (key, value, owner_id, updated_at) VALUES (?, ?, ?, ?)",
         ["appTheme", theme, uid, new Date().toISOString()],
       );
-      set({ appTheme: theme });
+      await db.runAsync(
+        "INSERT OR REPLACE INTO settings (key, value, owner_id, updated_at) VALUES (?, ?, ?, ?)",
+        ["displayMode", mode, uid, new Date().toISOString()],
+      );
+      await db.runAsync(
+        "INSERT OR REPLACE INTO settings (key, value, owner_id, updated_at) VALUES (?, ?, ?, ?)",
+        ["themeAccent", accent, uid, new Date().toISOString()],
+      );
+      await db.runAsync(
+        "INSERT OR REPLACE INTO settings (key, value, owner_id, updated_at) VALUES (?, ?, ?, ?)",
+        ["backgroundImageSetting", bg, uid, new Date().toISOString()],
+      );
+      set({
+        appTheme: theme,
+        displayMode: mode,
+        themeAccent: accent,
+        backgroundImageSetting: bg,
+      });
     } catch (error) {
       console.error("Update theme error:", error);
+      throw error;
+    }
+  },
+
+  updateDisplayMode: async (mode: string) => {
+    const uid = auth.currentUser?.uid || "local_user";
+    let newAppTheme = "ocean";
+    if (mode === "light") newAppTheme = "light";
+    else if (mode === "gold") newAppTheme = "gold";
+    else if (mode === "midnight") newAppTheme = "midnight";
+    else {
+      newAppTheme = get().themeAccent || "ocean";
+    }
+
+    try {
+      const db = await getDb();
+      await db.runAsync(
+        "INSERT OR REPLACE INTO settings (key, value, owner_id, updated_at) VALUES (?, ?, ?, ?)",
+        ["displayMode", mode, uid, new Date().toISOString()],
+      );
+      await db.runAsync(
+        "INSERT OR REPLACE INTO settings (key, value, owner_id, updated_at) VALUES (?, ?, ?, ?)",
+        ["appTheme", newAppTheme, uid, new Date().toISOString()],
+      );
+      set({ displayMode: mode, appTheme: newAppTheme });
+    } catch (error) {
+      console.error("Update display mode error:", error);
+      throw error;
+    }
+  },
+
+  updateThemeAccent: async (accent: string) => {
+    const uid = auth.currentUser?.uid || "local_user";
+    const mode = get().displayMode;
+    const newAppTheme = mode === "dark" ? accent : get().appTheme;
+
+    try {
+      const db = await getDb();
+      await db.runAsync(
+        "INSERT OR REPLACE INTO settings (key, value, owner_id, updated_at) VALUES (?, ?, ?, ?)",
+        ["themeAccent", accent, uid, new Date().toISOString()],
+      );
+      if (mode === "dark") {
+        await db.runAsync(
+          "INSERT OR REPLACE INTO settings (key, value, owner_id, updated_at) VALUES (?, ?, ?, ?)",
+          ["appTheme", newAppTheme, uid, new Date().toISOString()],
+        );
+      }
+      set({
+        themeAccent: accent,
+        appTheme: mode === "dark" ? newAppTheme : get().appTheme,
+      });
+    } catch (error) {
+      console.error("Update theme accent error:", error);
+      throw error;
+    }
+  },
+
+  updateBackgroundImageSetting: async (bg: string) => {
+    const uid = auth.currentUser?.uid || "local_user";
+
+    try {
+      const db = await getDb();
+      await db.runAsync(
+        "INSERT OR REPLACE INTO settings (key, value, owner_id, updated_at) VALUES (?, ?, ?, ?)",
+        ["backgroundImageSetting", bg, uid, new Date().toISOString()],
+      );
+      set({ backgroundImageSetting: bg });
+    } catch (error) {
+      console.error("Update background image error:", error);
       throw error;
     }
   },
