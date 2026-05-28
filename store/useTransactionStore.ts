@@ -145,7 +145,7 @@ export const useTransactionStore = create<TransactionState>((set, get) => ({
         if (dailySpendingLimit > 0) {
           const today = data.date; // Use the transaction date
           const todayResult = await db.getFirstAsync<{ total: number }>(
-            "SELECT SUM(amount) as total FROM transactions WHERE is_deleted = 0 AND type = 'expense' AND date = ?",
+            "SELECT SUM(amount) as total FROM transactions WHERE is_deleted = 0 AND type = 'expense' AND date(date) = date(?)",
             [today]
           );
           const currentTotal = todayResult?.total || 0;
@@ -247,6 +247,26 @@ export const useTransactionStore = create<TransactionState>((set, get) => ({
       const month = data.date.substring(0, 7);
       await get().fetchTransactions(month);
       await useAccountStore.getState().fetchAccounts();
+
+      // Check Daily Spending Limit on update
+      if (data.type === "expense") {
+        const { dailySpendingLimit } = useSettingsStore.getState();
+        if (dailySpendingLimit > 0) {
+          const today = data.date;
+          const todayResult = await db.getFirstAsync<{ total: number }>(
+            "SELECT SUM(amount) as total FROM transactions WHERE is_deleted = 0 AND type = 'expense' AND date(date) = date(?)",
+            [today]
+          );
+          const currentTotal = todayResult?.total || 0;
+          if (currentTotal > dailySpendingLimit) {
+            useToastStore.getState().showToast(
+              i18n.t("settings.daily_limit_exceeded", { limit: formatCurrency(dailySpendingLimit) }),
+              "info"
+            );
+          }
+        }
+      }
+
       SyncService.sync().catch(console.error);
       updateWidgets().catch(console.error);
     } catch (error) {

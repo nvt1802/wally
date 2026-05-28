@@ -13,7 +13,6 @@ import {
   deleteDoc,
 } from "firebase/firestore";
 import { DeviceService } from "./DeviceService";
-import { WalletService } from "./WalletService";
 
 const SYNC_KEY = "@last_sync_time";
 
@@ -46,27 +45,7 @@ export class SyncService {
       await this.pushChanges(user.uid);
       await AsyncStorage.setItem(personalSyncKey, currentSyncTime);
 
-      // 2. Sync shared wallets
-      try {
-        const sharedWallets = await WalletService.getAccessibleWallets();
-        for (const walletId of sharedWallets) {
-          try {
-            const sharedSyncKey = `${SYNC_KEY}_${walletId}`;
-            const lastSharedSync = (await AsyncStorage.getItem(sharedSyncKey)) || "1970-01-01T00:00:00.000Z";
-            
-            console.log(`Syncing shared wallet ${walletId} since ${lastSharedSync}`);
-            await this.pullChanges(walletId, lastSharedSync);
-            await AsyncStorage.setItem(sharedSyncKey, currentSyncTime);
-          } catch (error: any) {
-            console.warn(`Failed to sync shared wallet ${walletId}:`, error);
-            if (error.code === "permission-denied" || error.message?.includes("permissions")) {
-              await this.cleanupInaccessibleWallet(walletId);
-            }
-          }
-        }
-      } catch (e) {
-        console.warn("Failed to fetch shared wallets list:", e);
-      }
+      // 2. Shared wallets sync removed
 
       console.log("Sync completed");
       

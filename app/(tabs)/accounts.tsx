@@ -188,40 +188,45 @@ export default function AccountsScreen() {
         }}
         activeOpacity={0.7}
       >
-        <View className="flex-row items-center">
+        <View className="flex-row items-center" style={{ flex: 1, flexShrink: 1, marginRight: 8 }}>
           <View
-            className="w-1 h-5 rounded-full mr-3"
-            style={{ backgroundColor: color }}
+            className="w-1.5 h-6 rounded-full mr-3 shadow-sm"
+            style={{ backgroundColor: color, flexShrink: 0 }}
           />
-          <View>
+          <View style={{ flex: 1, flexShrink: 1 }}>
             <Text
               className={`${textColor} text-base font-black tracking-tight`}
+              numberOfLines={1}
+              ellipsizeMode="tail"
             >
               {title}
             </Text>
             <Text
-              className={`${subTextColor} text-[10px] font-bold uppercase tracking-widest opacity-50`}
+              className={`${subTextColor} text-[10px] font-extrabold uppercase tracking-widest opacity-50 mt-0.5`}
+              numberOfLines={1}
+              ellipsizeMode="tail"
             >
               {count} {t("accounts.count_suffix", "tài khoản")}
             </Text>
           </View>
         </View>
 
-        <View className="flex-row items-center gap-3">
+        <View className="flex-row items-center gap-3" style={{ flexShrink: 0 }}>
           {!expandedGroups[type] && totalValue !== undefined && (
             <View
-              className={`px-3 py-1.5 rounded-2xl ${isLight ? "bg-black/5" : "bg-white/10"} border ${isLight ? "border-black/5" : "border-white/5"}`}
+              className="px-2.5 py-1 rounded-xl border shadow-sm"
+              style={{ backgroundColor: color + "10", borderColor: color + "20" }}
             >
-              <Text className={`${textColor} text-[13px] font-black`}>
+              <Text className="text-[12px] font-black" style={{ color: color }}>
                 {formatCurrency(totalValue, hideBalance)}
               </Text>
             </View>
           )}
-          <View className="opacity-30">
+          <View className="opacity-40">
             {expandedGroups[type] ? (
-              <ChevronUp size={18} color={textColor} />
+              <ChevronUp size={16} color={textColor} />
             ) : (
-              <ChevronDown size={18} color={textColor} />
+              <ChevronDown size={16} color={textColor} />
             )}
           </View>
         </View>
@@ -232,9 +237,16 @@ export default function AccountsScreen() {
           Haptics.selectionAsync();
           onAdd();
         }}
-        className={`ml-4 w-9 h-9 rounded-2xl items-center justify-center ${isLight ? "bg-white shadow-sm" : "bg-white/10"} border border-white/10`}
+        className="ml-3.5 w-8.5 h-8.5 rounded-xl items-center justify-center border shadow-sm"
+        style={{ 
+          backgroundColor: color + "15", 
+          borderColor: color + "25",
+          flexShrink: 0,
+          width: 34,
+          height: 34
+        }}
       >
-        <Plus size={18} color={color} strokeWidth={3} />
+        <Plus size={16} color={color} strokeWidth={3} />
       </TouchableOpacity>
     </View>
   );
@@ -287,38 +299,74 @@ export default function AccountsScreen() {
             {formatCurrency(totalAssets, hideBalance)}
           </Text>
 
+          {/* Segmented Asset Allocation Bar */}
+          {totalAssets > 0 && (
+            <View 
+              className="h-2 w-full rounded-full overflow-hidden flex-row mb-5" 
+              style={{ backgroundColor: isLight ? "rgba(0,0,0,0.05)" : "rgba(255,255,255,0.05)" }}
+            >
+              {consumerTotal > 0 && (
+                <View 
+                  style={{ width: `${(consumerTotal / totalAssets) * 100}%` }} 
+                  className="h-full bg-blue-500" 
+                />
+              )}
+              {savingsTotal > 0 && (
+                <View 
+                  style={{ width: `${(savingsTotal / totalAssets) * 100}%` }} 
+                  className="h-full bg-emerald-500" 
+                />
+              )}
+              {investmentTotal > 0 && (
+                <View 
+                  style={{ width: `${(investmentTotal / totalAssets) * 100}%` }} 
+                  className="h-full bg-yellow-500" 
+                />
+              )}
+            </View>
+          )}
+
           <View
             className={`h-[1px] w-full ${isLight ? "bg-black/5" : "bg-white/5"} mb-4`}
           />
 
           <View className="flex-row justify-between">
             <View className="items-center flex-1 border-r border-slate-200/10 dark:border-white/5">
-              <Text
-                className={`${subTextColor} text-[8px] font-bold uppercase mb-0.5`}
-              >
-                {t("accounts.consumer", "Tiêu dùng")}
-              </Text>
-              <Text className={`${textColor} text-[11px] font-black`}>
+              <View className="flex-row items-center gap-1.5 mb-1 justify-center">
+                <View className="w-1.5 h-1.5 rounded-full bg-blue-500 shadow-sm" />
+                <Text
+                  className={`${subTextColor} text-[10px] font-black uppercase tracking-wider`}
+                >
+                  {t("accounts.consumer", "Tiêu dùng")}
+                </Text>
+              </View>
+              <Text className={`${textColor} text-[13px] font-black`}>
                 {formatCurrency(consumerTotal, hideBalance)}
               </Text>
             </View>
             <View className="items-center flex-1 border-r border-slate-200/10 dark:border-white/5">
-              <Text
-                className={`${subTextColor} text-[8px] font-bold uppercase mb-0.5`}
-              >
-                {t("accounts.savings", "Tiết kiệm")}
-              </Text>
-              <Text className={`${textColor} text-[11px] font-black`}>
+              <View className="flex-row items-center gap-1.5 mb-1 justify-center">
+                <View className="w-1.5 h-1.5 rounded-full bg-emerald-500 shadow-sm" />
+                <Text
+                  className={`${subTextColor} text-[10px] font-black uppercase tracking-wider`}
+                >
+                  {t("accounts.savings", "Tiết kiệm")}
+                </Text>
+              </View>
+              <Text className={`${textColor} text-[13px] font-black`}>
                 {formatCurrency(savingsTotal, hideBalance)}
               </Text>
             </View>
             <View className="items-center flex-1">
-              <Text
-                className={`${subTextColor} text-[8px] font-bold uppercase mb-0.5`}
-              >
-                {t("accounts.investment", "Tích lũy")}
-              </Text>
-              <Text className={`${textColor} text-[11px] font-black`}>
+              <View className="flex-row items-center gap-1.5 mb-1 justify-center">
+                <View className="w-1.5 h-1.5 rounded-full bg-yellow-500 shadow-sm" />
+                <Text
+                  className={`${subTextColor} text-[10px] font-black uppercase tracking-wider`}
+                >
+                  {t("accounts.investment", "Tích lũy")}
+                </Text>
+              </View>
+              <Text className={`${textColor} text-[13px] font-black`}>
                 {formatCurrency(investmentTotal, hideBalance)}
               </Text>
             </View>
@@ -340,17 +388,21 @@ export default function AccountsScreen() {
             (consumerAccounts.length === 0 ? (
               <TouchableOpacity onPress={openAddModal} activeOpacity={0.8}>
                 <GlassCard
-                  className="py-10 items-center border-dashed border-blue-500/20"
-                  borderRadius={32}
+                  className="py-8 items-center border border-dashed border-blue-500/30"
+                  borderRadius={28}
+                  style={{ backgroundColor: "rgba(59, 130, 246, 0.03)" }}
                 >
-                  <View className="w-14 h-14 rounded-3xl bg-blue-500/10 items-center justify-center mb-4">
-                    <Wallet size={32} color="#3B82F6" opacity={0.6} />
+                  <View className="w-12 h-12 rounded-2xl bg-blue-500/10 items-center justify-center mb-3 shadow-sm border border-blue-500/10">
+                    <Wallet size={26} color="#3B82F6" />
                   </View>
                   <Text className={`${textColor} text-base font-black mb-1`}>
                     {t("accounts.placeholder_consumer")}
                   </Text>
-                  <Text className={`${subTextColor} text-xs text-center px-6`}>
+                  <Text className={`${subTextColor} text-xs text-center px-8 opacity-75 mb-3.5`}>
                     {t("accounts.placeholder_consumer_desc")}
+                  </Text>
+                  <Text className="text-xs font-black text-blue-500">
+                    + Thêm tài khoản mới →
                   </Text>
                 </GlassCard>
               </TouchableOpacity>
@@ -384,17 +436,21 @@ export default function AccountsScreen() {
                 activeOpacity={0.8}
               >
                 <GlassCard
-                  className="py-10 items-center border-dashed border-emerald-500/20"
-                  borderRadius={32}
+                  className="py-8 items-center border border-dashed border-emerald-500/30"
+                  borderRadius={28}
+                  style={{ backgroundColor: "rgba(16, 185, 129, 0.03)" }}
                 >
-                  <View className="w-14 h-14 rounded-3xl bg-emerald-500/10 items-center justify-center mb-4">
-                    <Landmark size={32} color="#10B981" opacity={0.6} />
+                  <View className="w-12 h-12 rounded-2xl bg-emerald-500/10 items-center justify-center mb-3 shadow-sm border border-emerald-500/10">
+                    <Landmark size={26} color="#10B981" />
                   </View>
                   <Text className={`${textColor} text-base font-black mb-1`}>
                     {t("accounts.placeholder_savings")}
                   </Text>
-                  <Text className={`${subTextColor} text-xs text-center px-6`}>
+                  <Text className={`${subTextColor} text-xs text-center px-8 opacity-75 mb-3.5`}>
                     {t("accounts.placeholder_savings_desc")}
+                  </Text>
+                  <Text className="text-xs font-black text-emerald-500">
+                    + Tạo sổ tiết kiệm ngay →
                   </Text>
                 </GlassCard>
               </TouchableOpacity>
@@ -428,17 +484,21 @@ export default function AccountsScreen() {
                 activeOpacity={0.8}
               >
                 <GlassCard
-                  className="py-10 items-center border-dashed border-yellow-500/20"
-                  borderRadius={32}
+                  className="py-8 items-center border border-dashed border-yellow-500/30"
+                  borderRadius={28}
+                  style={{ backgroundColor: "rgba(234, 179, 8, 0.03)" }}
                 >
-                  <View className="w-14 h-14 rounded-3xl bg-yellow-500/10 items-center justify-center mb-4">
-                    <Coins size={32} color="#EAB308" opacity={0.6} />
+                  <View className="w-12 h-12 rounded-2xl bg-yellow-500/10 items-center justify-center mb-3 shadow-sm border border-yellow-500/10">
+                    <Coins size={26} color="#EAB308" />
                   </View>
                   <Text className={`${textColor} text-base font-black mb-1`}>
                     {t("accounts.placeholder_investment")}
                   </Text>
-                  <Text className={`${subTextColor} text-xs text-center px-6`}>
+                  <Text className={`${subTextColor} text-xs text-center px-8 opacity-75 mb-3.5`}>
                     {t("accounts.placeholder_investment_desc")}
+                  </Text>
+                  <Text className="text-xs font-black text-yellow-500">
+                    + Thêm tài sản đầu tiên →
                   </Text>
                 </GlassCard>
               </TouchableOpacity>

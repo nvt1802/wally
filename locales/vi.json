@@ -98,6 +98,8 @@
     "about_desc": "Khám phá tất cả tính năng của ứng dụng",
     "auto_focus_amount": "Tự động lấy nét ô nhập tiền",
     "auto_focus_amount_desc": "Tự động mở bàn phím nhập số tiền khi vào màn hình ghi chép",
+    "show_floating_ai": "Nút Trợ lý AI lơ lửng",
+    "show_floating_ai_desc": "Hiển thị nút Trợ lý AI nổi ở góc màn hình",
     "login_required_title": "Yêu cầu đăng nhập",
     "login_required_desc": "Vui lòng đăng nhập để sử dụng tính năng đồng bộ",
     "login_success_title": "Đăng nhập thành công",

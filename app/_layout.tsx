@@ -32,7 +32,6 @@ import { useCategoryStore } from "@/store/useCategoryStore";
 import { useSecurityStore } from "@/store/useSecurityStore";
 import { useSettingsStore } from "@/store/useSettingsStore";
 import { useTransactionStore } from "@/store/useTransactionStore";
-import { useWalletStore } from "@/store/useWalletStore";
 import { updateWidgets } from "@/utils/widget-sync";
 import Constants, { ExecutionEnvironment } from "expo-constants";
 import {
@@ -181,7 +180,6 @@ export default function RootLayout() {
             useTransactionStore.getState().fetchTransactions(currentMonth),
             useCategoryStore.getState().fetchCategories(),
             useBudgetStore.getState().fetchBudget(currentMonth),
-            useWalletStore.getState().fetchData(),
             useAchievementStore.getState().fetchData(),
             useSettingsStore.getState().fetchSettings(),
           ]);

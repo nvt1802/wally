@@ -95,6 +95,8 @@
     "about_desc": "Explore all app features",
     "auto_focus_amount": "Auto-focus Amount Input",
     "auto_focus_amount_desc": "Automatically open keyboard to enter amount when entering record screen",
+    "show_floating_ai": "Floating AI Button",
+    "show_floating_ai_desc": "Display floating AI Assistant button on screens",
     "login_required_title": "Login Required",
     "login_required_desc": "Please login to use sync feature",
     "login_success_title": "Login Success",

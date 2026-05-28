@@ -33,7 +33,7 @@ export default function TabLayout() {
   const { t } = useTranslation();
   const router = useRouter();
   const pathname = usePathname();
-  const { appTheme, tabBarColor, tabBarBgColor } = useSettingsStore();
+  const { appTheme, tabBarColor, tabBarBgColor, showFloatingAI } = useSettingsStore();
   const isLight = isLightTheme(appTheme);
   const { width } = useWindowDimensions();
 
@@ -41,8 +41,8 @@ export default function TabLayout() {
   const MAX_WIDTH = 600;
   const horizontalPadding = width > MAX_WIDTH ? (width - MAX_WIDTH) / 2 : 20;
 
-  // Don't show floating button on the AI Advisor screen itself
-  const showFloatingAI = pathname !== "/ai-advisor";
+  // Don't show floating button on the AI Advisor screen itself or if disabled in settings
+  const shouldRenderFloatingAI = showFloatingAI && pathname !== "/ai-advisor";
 
   const handleTabPress = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -187,7 +187,7 @@ export default function TabLayout() {
       </Tabs>
 
       {/* Floating AI Button */}
-      {showFloatingAI && (
+      {shouldRenderFloatingAI && (
         <TouchableOpacity
           activeOpacity={0.8}
           onPress={() => router.push("/ai-advisor")}

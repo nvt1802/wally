@@ -91,12 +91,7 @@ export const AppFeatures: React.FC<AppFeaturesProps> = ({
       desc: t("about.features.ocr_desc"),
       color: "#6366F1",
     },
-    {
-      icon: Users,
-      title: t("about.features.shared_title"),
-      desc: t("about.features.shared_desc"),
-      color: "#A855F7",
-    },
+
     {
       icon: Zap,
       title: t("about.features.ai_category_title"),

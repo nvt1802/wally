@@ -3,7 +3,7 @@ import { useSettingsStore } from "@/store/useSettingsStore";
 import { Account } from "@/types";
 import { formatCurrency } from "@/utils/format";
 import { useThemeColors } from "@/utils/theme";
-import { ChevronDown, ChevronUp, TrendingUp } from "lucide-react-native";
+import { ChevronDown, ChevronUp, TrendingUp, Coins, Home, BarChart2 } from "lucide-react-native";
 import React from "react";
 import { useTranslation } from "react-i18next";
 import { Text, TouchableOpacity, View } from "react-native";
@@ -40,47 +40,92 @@ export const InvestmentGroup: React.FC<InvestmentGroupProps> = ({
   const profitPercent =
     (group.totalCurrentValue / group.totalInitialValue - 1) * 100;
 
+  // Custom asset visual configurations
+  const assetConfig = React.useMemo(() => {
+    switch (group.type) {
+      case "gold":
+        return {
+          color: "#EAB308",
+          bgColor: "bg-yellow-500/10 border-yellow-500/20",
+          icon: <Coins size={22} color="#EAB308" />,
+          label: t("accounts.asset_gold", "Vàng"),
+        };
+      case "real-estate":
+      case "real_estate":
+        return {
+          color: "#EF4444",
+          bgColor: "bg-red-500/10 border-red-500/20",
+          icon: <Home size={22} color="#EF4444" />,
+          label: t("accounts.asset_real_estate", "Bất động sản"),
+        };
+      case "stock":
+        return {
+          color: "#3B82F6",
+          bgColor: "bg-blue-500/10 border-blue-500/20",
+          icon: <BarChart2 size={22} color="#3B82F6" />,
+          label: t("accounts.asset_stock", "Chứng khoán"),
+        };
+      case "crypto":
+        return {
+          color: "#8B5CF6",
+          bgColor: "bg-purple-500/10 border-purple-500/20",
+          icon: <TrendingUp size={22} color="#8B5CF6" />,
+          label: t("accounts.asset_crypto", "Tiền điện tử"),
+        };
+      default:
+        return {
+          color: "#64748B",
+          bgColor: "bg-slate-500/10 border-slate-500/20",
+          icon: <TrendingUp size={22} color="#64748B" />,
+          label: t(`accounts.asset_${group.type}`, group.type),
+        };
+    }
+  }, [group.type, t]);
+
   return (
-    <View className="mb-4">
-      <GlassCard className="p-0 overflow-hidden" borderRadius={32}>
+    <View className="mb-3">
+      <GlassCard className="p-0 overflow-hidden" borderRadius={28}>
         <TouchableOpacity
           activeOpacity={0.7}
           onPress={() => onToggle(group.type)}
-          className="p-5"
+          className="p-4"
         >
-          <View className="flex-row items-center justify-between mb-2">
-            <View className="flex-row items-center gap-3">
+          <View className="flex-row items-center justify-between">
+            <View className="flex-row items-center gap-3" style={{ flex: 1, flexShrink: 1 }}>
               <View
-                className="w-11 h-11 rounded-2xl items-center justify-center shadow-sm"
+                className="w-10 h-10 rounded-2xl items-center justify-center shadow-sm"
                 style={{
-                  backgroundColor:
-                    group.type === "gold" ? "#EAB30815" : "#3B82F615",
+                  backgroundColor: assetConfig.color + "15",
+                  flexShrink: 0,
                 }}
               >
-                <TrendingUp
-                  size={24}
-                  color={group.type === "gold" ? "#EAB308" : "#3B82F6"}
-                />
+                {assetConfig.icon}
               </View>
-              <View>
-                <Text className={`${textColor} text-[16px] font-black`}>
-                  {t("common.total")} {t(`accounts.asset_${group.type}`)}
+              <View style={{ flex: 1, flexShrink: 1 }}>
+                <Text
+                  className={`${textColor} text-[15px] font-black`}
+                  numberOfLines={1}
+                  ellipsizeMode="tail"
+                >
+                  {t("common.total")} {assetConfig.label}
                 </Text>
                 <Text
-                  className={`${subTextColor} text-[10px] font-black uppercase tracking-widest`}
+                  className={`${subTextColor} text-[10px] font-bold uppercase tracking-wider opacity-60 mt-0.5`}
+                  numberOfLines={1}
+                  ellipsizeMode="tail"
                 >
                   {Number(group.totalQuantity).toFixed(2)}{" "}
                   {group.accounts[0]?.assetUnit || ""}
                 </Text>
               </View>
             </View>
-            <View className="items-end">
-              <Text className={`${textColor} text-[18px] font-black`}>
+            <View className="items-end" style={{ flexShrink: 0, marginLeft: 8 }}>
+              <Text className={`${textColor} text-[16px] font-black`}>
                 {formatCurrency(group.totalCurrentValue, hideBalance)}
               </Text>
-              <View className="flex-row items-center gap-1.5 mt-1">
+              <View className="flex-row items-center gap-1.5 mt-0.5">
                 <View
-                  className={`px-2 py-0.5 rounded-full ${profit >= 0 ? "bg-green-500/10" : "bg-red-500/10"}`}
+                  className={`px-1.5 py-0.5 rounded ${profit >= 0 ? "bg-green-500/10" : "bg-red-500/10"}`}
                 >
                   <Text
                     className={`text-[9px] font-black ${profit >= 0 ? "text-green-500" : "text-red-500"}`}
@@ -89,6 +134,12 @@ export const InvestmentGroup: React.FC<InvestmentGroupProps> = ({
                     {profitPercent.toFixed(1)}%
                   </Text>
                 </View>
+                <Text
+                  className={`text-[10px] font-bold ${profit >= 0 ? "text-green-500/80" : "text-red-500/80"}`}
+                >
+                  {profit >= 0 ? "+" : ""}
+                  {formatCurrency(profit, hideBalance)}
+                </Text>
                 {isExpanded ? (
                   <ChevronUp size={14} color={subText} opacity={0.5} />
                 ) : (
@@ -105,15 +156,21 @@ export const InvestmentGroup: React.FC<InvestmentGroupProps> = ({
               className={`h-[1px] w-full ${isLight ? "bg-black/5" : "bg-white/5"} mb-2`}
             />
             <View className="px-1">
-              {group.accounts.map((acc) => (
-                <AccountCard
-                  key={acc.id}
-                  account={acc}
-                  onPress={onEditAccount}
-                  onDelete={onDeleteAccount}
-                  isSmall={true}
-                  noCard={true}
-                />
+              {group.accounts.map((acc, index) => (
+                <React.Fragment key={acc.id}>
+                  {index > 0 && (
+                    <View
+                      className={`h-[1px] mx-4 my-1 ${isLight ? "bg-black/5" : "bg-white/5"}`}
+                    />
+                  )}
+                  <AccountCard
+                    account={acc}
+                    onPress={onEditAccount}
+                    onDelete={onDeleteAccount}
+                    isSmall={true}
+                    noCard={true}
+                  />
+                </React.Fragment>
               ))}
             </View>
           </View>

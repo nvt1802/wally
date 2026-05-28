@@ -39,6 +39,7 @@ interface SettingsState {
   tabBarColor: string;
   tabBarBgColor: string;
   autoFocusAmount: boolean;
+  showFloatingAI: boolean;
   isLoading: boolean;
   fetchSettings: () => Promise<void>;
   fetchAvailableModels: () => Promise<void>;
@@ -63,6 +64,7 @@ interface SettingsState {
   updateTabBarColor: (color: string) => Promise<void>;
   updateTabBarBgColor: (color: string) => Promise<void>;
   updateAutoFocusAmount: (enabled: boolean) => Promise<void>;
+  updateShowFloatingAI: (enabled: boolean) => Promise<void>;
   dashboardLayout: DashboardSection[];
   updateDashboardLayout: (layout: DashboardSection[]) => Promise<void>;
 }
@@ -94,6 +96,7 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
   tabBarColor: "#5B7FFF",
   tabBarBgColor: "", // Empty string means use theme default
   autoFocusAmount: false,
+  showFloatingAI: true,
   isLoading: false,
   dashboardLayout: [
     {
@@ -283,6 +286,7 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
         tabBarColor: settingsMap["tabBarColor"] || "#5B7FFF",
         tabBarBgColor: settingsMap["tabBarBgColor"] || "",
         autoFocusAmount: settingsMap["autoFocusAmount"] === "true",
+        showFloatingAI: settingsMap["showFloatingAI"] !== "false",
       });
 
       let savedLayout: any[] = [];
@@ -386,6 +390,7 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
       tabBarColor: "#5B7FFF",
       tabBarBgColor: "",
       autoFocusAmount: false,
+      showFloatingAI: true,
       isLoading: false,
       dashboardLayout: [
         {
@@ -779,6 +784,20 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
       set({ autoFocusAmount: enabled });
     } catch (error) {
       console.error("Update auto focus amount error:", error);
+      throw error;
+    }
+  },
+  updateShowFloatingAI: async (enabled: boolean) => {
+    const uid = auth.currentUser?.uid || "local_user";
+    try {
+      const db = await getDb();
+      await db.runAsync(
+        "INSERT OR REPLACE INTO settings (key, value, owner_id, updated_at) VALUES (?, ?, ?, ?)",
+        ["showFloatingAI", enabled.toString(), uid, new Date().toISOString()],
+      );
+      set({ showFloatingAI: enabled });
+    } catch (error) {
+      console.error("Update showFloatingAI error:", error);
       throw error;
     }
   },

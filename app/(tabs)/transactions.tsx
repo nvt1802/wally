@@ -54,10 +54,7 @@ export default function TransactionsScreen() {
 
   const [currentDate, setCurrentDate] = useState(new Date());
   const [deleteModalVisible, setDeleteModalVisible] = useState(false);
-  const [transactionToDelete, setTransactionToDelete] = useState<string | null>(
-    null,
-  );
-  const [showShared, setShowShared] = useState(false);
+  const [transactionToDelete, setTransactionToDelete] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
 
   const dateLocale = i18n.language === "vi" ? viLocale : enLocale;
@@ -80,11 +77,6 @@ export default function TransactionsScreen() {
 
   const filteredTransactions = useMemo(() => {
     return transactions.filter((t) => {
-      const isSharedMatch = showShared
-        ? true
-        : !t.walletId || t.walletId === user?.uid;
-      if (!isSharedMatch) return false;
-
       if (!searchQuery) return true;
 
       const category = t.categoryId ? getCategoryById(t.categoryId) : null;
@@ -96,7 +88,7 @@ export default function TransactionsScreen() {
         t.amount.toString().includes(query)
       );
     });
-  }, [transactions, showShared, searchQuery, user?.uid, getCategoryById]);
+  }, [transactions, searchQuery, getCategoryById]);
 
   const stats = useMemo(() => {
     const income = filteredTransactions
@@ -178,30 +170,7 @@ export default function TransactionsScreen() {
             </View>
           </View>
 
-          <TouchableOpacity
-            onPress={() => {
-              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-              setShowShared(!showShared);
-            }}
-            className={`flex-row items-center px-3 py-1.5 rounded-full border ${showShared ? "bg-blue-500/10 border-blue-500/30" : "bg-black/5 border-black/10"}`}
-            style={
-              !showShared && !isLight
-                ? {
-                    backgroundColor: "rgba(255,255,255,0.05)",
-                    borderColor: "rgba(255,255,255,0.1)",
-                  }
-                : {}
-            }
-          >
-            <Users size={12} color={showShared ? "#60A5FA" : iconColor} />
-            <Text
-              className={`ml-1.5 text-[9px] font-black uppercase tracking-wider ${showShared ? "text-blue-400" : subTextColor}`}
-            >
-              {showShared
-                ? t("transactions.show_shared_on")
-                : t("transactions.show_shared_off")}
-            </Text>
-          </TouchableOpacity>
+
         </View>
 
         <View className="flex-row items-center justify-between mb-4">

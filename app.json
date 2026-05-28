@@ -2,7 +2,7 @@
   "expo": {
     "name": "Wally",
     "slug": "Wally",
-    "version": "1.0.0",
+    "version": "2.2.1",
     "orientation": "default",
     "icon": "./assets/images/icon.jpg",
     "scheme": "wally",

@@ -27,6 +27,7 @@ import {
   ShieldCheck,
   ShoppingBag,
   Sliders,
+  Sparkles,
   TrendingUp,
   Users,
 } from "lucide-react-native";
@@ -65,6 +66,8 @@ export default function SettingsScreen() {
     updateDailySpendingLimit,
     autoFocusAmount,
     updateAutoFocusAmount,
+    showFloatingAI,
+    updateShowFloatingAI,
   } = useSettingsStore();
   const {
     textColor,
@@ -408,19 +411,6 @@ export default function SettingsScreen() {
               className={`h-[1px] ${isLight ? "bg-black/5" : "bg-white/5"} mx-4`}
             />
             <SettingsListItem
-              icon={Users}
-              title={t("settings.shared_wallets")}
-              subtitle={t("settings.shared_wallets_desc")}
-              color="#EC4899"
-              onPress={() => router.push("/wallets")}
-              isLight={isLight}
-              text={text}
-              subText={subText}
-            />
-            <View
-              className={`h-[1px] ${isLight ? "bg-black/5" : "bg-white/5"} mx-4`}
-            />
-            <SettingsListItem
               icon={Sliders}
               title={t("settings.home_layout")}
               subtitle={t("settings.home_layout_desc")}
@@ -460,6 +450,29 @@ export default function SettingsScreen() {
               isLight={isLight}
               text={text}
               subText={subText}
+            />
+            <View
+              className={`h-[1px] ${isLight ? "bg-black/5" : "bg-white/5"} mx-4`}
+            />
+            <SettingsListItem
+              icon={Sparkles}
+              title={t("settings.show_floating_ai", "Nút Trợ lý AI lơ lửng")}
+              subtitle={t("settings.show_floating_ai_desc", "Hiển thị nút Trợ lý AI nổi ở góc màn hình")}
+              color="#EC4899"
+              isLight={isLight}
+              text={text}
+              subText={subText}
+              rightElement={
+                <Switch
+                  value={showFloatingAI}
+                  onValueChange={async (value) => {
+                    Haptics.selectionAsync();
+                    await updateShowFloatingAI(value);
+                  }}
+                  trackColor={{ false: "#334155", true: "#EC4899" }}
+                  thumbColor="#FFFFFF"
+                />
+              }
             />
             <View
               className={`h-[1px] ${isLight ? "bg-black/5" : "bg-white/5"} mx-4`}
