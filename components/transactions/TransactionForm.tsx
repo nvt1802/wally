@@ -53,6 +53,7 @@ const getTransactionSchema = (t: any) =>
       date: z.string().min(1),
       isRecurring: z.boolean(),
       frequency: z.enum(["daily", "weekly", "monthly", "yearly"]),
+      includeInReport: z.boolean(),
     })
     .superRefine((data, ctx) => {
       if (data.type === "transfer" && !data.toAccountId) {
@@ -129,6 +130,7 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
       categoryId: "",
       note: "",
       date: new Date().toISOString(),
+      includeInReport: true,
       isRecurring: false,
       frequency: "monthly",
     },
@@ -193,6 +195,7 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
             categoryId: transaction.categoryId || "",
             note: transaction.note || "",
             date: transaction.date,
+            includeInReport: !transaction.excludeFromReport,
             isRecurring: false,
             frequency: "monthly",
           });
@@ -231,6 +234,7 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
           categoryId: data.categoryId,
           note: data.note || "",
           date: data.date,
+          excludeFromReport: !data.includeInReport,
         });
         showToast(t("transactions.success_update"));
       } else {
@@ -242,6 +246,7 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
           categoryId: data.categoryId,
           note: data.note || "",
           date: data.date,
+          excludeFromReport: !data.includeInReport,
         });
         showToast(t("transactions.success_add"));
 

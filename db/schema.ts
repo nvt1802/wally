@@ -54,6 +54,7 @@ CREATE TABLE IF NOT EXISTS transactions (
   category_id TEXT,
   note TEXT,
   date TEXT NOT NULL,
+  exclude_from_report INTEGER DEFAULT 0,
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL,
   is_deleted INTEGER DEFAULT 0,

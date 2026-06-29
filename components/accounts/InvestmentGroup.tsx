@@ -3,7 +3,14 @@ import { useSettingsStore } from "@/store/useSettingsStore";
 import { Account } from "@/types";
 import { formatCurrency } from "@/utils/format";
 import { useThemeColors } from "@/utils/theme";
-import { ChevronDown, ChevronUp, TrendingUp, Coins, Home, BarChart2 } from "lucide-react-native";
+import {
+  BarChart2,
+  ChevronDown,
+  ChevronUp,
+  Coins,
+  Home,
+  TrendingUp,
+} from "lucide-react-native";
 import React from "react";
 import { useTranslation } from "react-i18next";
 import { Text, TouchableOpacity, View } from "react-native";
@@ -91,7 +98,10 @@ export const InvestmentGroup: React.FC<InvestmentGroupProps> = ({
           className="p-4"
         >
           <View className="flex-row items-center justify-between">
-            <View className="flex-row items-center gap-3" style={{ flex: 1, flexShrink: 1 }}>
+            <View
+              className="flex-row items-center gap-3"
+              style={{ flex: 1, flexShrink: 1 }}
+            >
               <View
                 className="w-10 h-10 rounded-2xl items-center justify-center shadow-sm"
                 style={{
@@ -109,17 +119,35 @@ export const InvestmentGroup: React.FC<InvestmentGroupProps> = ({
                 >
                   {t("common.total")} {assetConfig.label}
                 </Text>
-                <Text
-                  className={`${subTextColor} text-[10px] font-bold uppercase tracking-wider opacity-60 mt-0.5`}
-                  numberOfLines={1}
-                  ellipsizeMode="tail"
-                >
-                  {Number(group.totalQuantity).toFixed(2)}{" "}
-                  {group.accounts[0]?.assetUnit || ""}
-                </Text>
+                <View className="flex-row flex-wrap items-center mt-0.5 gap-1.5">
+                  <Text
+                    className={`${subTextColor} text-[10px] font-bold uppercase tracking-wider opacity-60`}
+                    numberOfLines={1}
+                    ellipsizeMode="tail"
+                  >
+                    {Number(group.totalQuantity).toFixed(2)}{" "}
+                    {group.accounts[0]?.assetUnit || ""}
+                  </Text>
+                  <Text
+                    className={`${subTextColor} text-[10px] font-bold opacity-30`}
+                  >
+                    •
+                  </Text>
+                  <Text
+                    className={`${subTextColor} text-[10px] font-bold opacity-60`}
+                    numberOfLines={1}
+                    ellipsizeMode="tail"
+                  >
+                    {t("accounts.purchase_cost")}{" "}
+                    {formatCurrency(group.totalInitialValue, hideBalance)}
+                  </Text>
+                </View>
               </View>
             </View>
-            <View className="items-end" style={{ flexShrink: 0, marginLeft: 8 }}>
+            <View
+              className="items-end"
+              style={{ flexShrink: 0, marginLeft: 8 }}
+            >
               <Text className={`${textColor} text-[16px] font-black`}>
                 {formatCurrency(group.totalCurrentValue, hideBalance)}
               </Text>

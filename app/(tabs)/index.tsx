@@ -1,12 +1,12 @@
+import { GoalSummaryCard } from "@/components/accounts/GoalSummaryCard";
 import { WeeklySpendingChart } from "@/components/dashboard/WeeklySpendingChart";
 import { GlassCard } from "@/components/ui/GlassCard";
 import { useAccountStore } from "@/store/useAccountStore";
 import { useAuthStore } from "@/store/useAuthStore";
 import { useCategoryStore } from "@/store/useCategoryStore";
+import { useGoalStore } from "@/store/useGoalStore";
 import { useSettingsStore } from "@/store/useSettingsStore";
 import { useTransactionStore } from "@/store/useTransactionStore";
-import { useGoalStore } from "@/store/useGoalStore";
-import { GoalSummaryCard } from "@/components/accounts/GoalSummaryCard";
 import { formatCurrency } from "@/utils/format";
 import { getIcon } from "@/utils/icons";
 import { format, isSameDay, subDays } from "date-fns";
@@ -20,7 +20,6 @@ import {
   CreditCard,
   Eye,
   EyeOff,
-  Plus,
   Sparkles,
   TrendingDown,
   TrendingUp,
@@ -117,10 +116,10 @@ export default function DashboardScreen() {
       return sum + acc.currentBalance;
     }, 0);
     const income = transactions
-      .filter((t) => t.type === "income")
+      .filter((t) => t.type === "income" && !t.excludeFromReport)
       .reduce((sum, t) => sum + t.amount, 0);
     const expense = transactions
-      .filter((t) => t.type === "expense")
+      .filter((t) => t.type === "expense" && !t.excludeFromReport)
       .reduce((sum, t) => sum + t.amount, 0);
     return { income, expense, totalAssets };
   }, [transactions, accounts, exchangeRates]);
@@ -129,7 +128,12 @@ export default function DashboardScreen() {
     const totalTarget = goals.reduce((sum, g) => sum + g.targetAmount, 0);
     const totalCurrent = goals.reduce((sum, g) => sum + g.currentAmount, 0);
     const progressVal = totalTarget > 0 ? totalCurrent / totalTarget : 0;
-    return { totalTarget, totalCurrent, progress: progressVal, count: goals.length };
+    return {
+      totalTarget,
+      totalCurrent,
+      progress: progressVal,
+      count: goals.length,
+    };
   }, [goals]);
 
   const renderAvatar = () => {
@@ -222,8 +226,12 @@ export default function DashboardScreen() {
           switch (section.id) {
             case "total_assets":
               return (
-                <GlassCard key="total_assets" className="mb-6 p-6" borderRadius={28}>
-                  <View className="flex-row justify-between items-start mb-6">
+                <GlassCard
+                  key="total_assets"
+                  className="mb-4 p-5"
+                  borderRadius={28}
+                >
+                  <View className="flex-row justify-between items-start mb-4">
                     <View>
                       <View className="flex-row items-center gap-2 mb-1">
                         <View
@@ -238,7 +246,7 @@ export default function DashboardScreen() {
                         </Text>
                       </View>
                       <View className="flex-row items-center gap-3">
-                        <Text className={`${textColor} text-3xl font-black`}>
+                        <Text className={`${textColor} text-2xl font-black`}>
                           {formatCurrency(stats.totalAssets, hideBalance)}
                         </Text>
                         <TouchableOpacity
@@ -261,50 +269,38 @@ export default function DashboardScreen() {
                     </TouchableOpacity>
                   </View>
 
-                  <View className="flex-row gap-4">
-                    <LinearGradient
-                      colors={
-                        isLight
-                          ? ["rgba(34, 197, 94, 0.1)", "rgba(34, 197, 94, 0.02)"]
-                          : ["rgba(34, 197, 94, 0.2)", "rgba(34, 197, 94, 0.05)"]
-                      }
-                      className="flex-1 p-3 rounded-3xl border border-green-500/10 overflow-hidden"
-                      style={{ borderRadius: 24 }}
-                    >
-                      <View className="flex-row items-center gap-1.5 mb-1">
-                        <View className="w-5 h-5 rounded-full bg-green-500 items-center justify-center">
-                          <TrendingUp size={10} color="#fff" />
-                        </View>
-                        <Text className="text-green-500 text-[8px] font-black uppercase tracking-widest">
+                  <View className={`flex-row gap-6 mt-2 pt-3 border-t ${isLight ? "border-black/5" : "border-white/5"}`}>
+                    <View className="flex-row items-center gap-2">
+                      <View className="w-7 h-7 rounded-full bg-green-500/10 items-center justify-center">
+                        <TrendingUp size={14} color="#22C55E" />
+                      </View>
+                      <View>
+                        <Text
+                          className={`${subTextColor} text-[9px] font-black uppercase tracking-wider`}
+                        >
                           {t("dashboard.income")}
                         </Text>
-                      </View>
-                      <Text className={`${textColor} text-[15px] font-black`}>
-                        {formatCurrency(stats.income, hideBalance)}
-                      </Text>
-                    </LinearGradient>
-
-                    <LinearGradient
-                      colors={
-                        isLight
-                          ? ["rgba(239, 68, 68, 0.1)", "rgba(239, 68, 68, 0.02)"]
-                          : ["rgba(239, 68, 68, 0.2)", "rgba(239, 68, 68, 0.05)"]
-                      }
-                      className="flex-1 p-3 rounded-3xl border border-red-500/10 overflow-hidden"
-                      style={{ borderRadius: 24 }}
-                    >
-                      <View className="flex-row items-center gap-1.5 mb-1">
-                        <View className="w-5 h-5 rounded-full bg-red-500 items-center justify-center">
-                          <TrendingDown size={10} color="#fff" />
-                        </View>
-                        <Text className="text-red-500 text-[8px] font-black uppercase tracking-widest">
-                          {t("dashboard.expense")}
+                        <Text className={`${textColor} text-[13px] font-black`}>
+                          {formatCurrency(stats.income, hideBalance)}
                         </Text>
                       </View>
-                      <Text className={`${textColor} text-[15px] font-black`}>
-                        {formatCurrency(stats.expense, hideBalance)}
-                      </Text>
-                    </LinearGradient>
+                    </View>
+
+                    <View className="flex-row items-center gap-2">
+                      <View className="w-7 h-7 rounded-full bg-red-500/10 items-center justify-center">
+                        <TrendingDown size={14} color="#EF4444" />
+                      </View>
+                      <View>
+                        <Text
+                          className={`${subTextColor} text-[9px] font-black uppercase tracking-wider`}
+                        >
+                          {t("dashboard.expense")}
+                        </Text>
+                        <Text className={`${textColor} text-[13px] font-black`}>
+                          {formatCurrency(stats.expense, hideBalance)}
+                        </Text>
+                      </View>
+                    </View>
                   </View>
                 </GlassCard>
               );
@@ -349,7 +345,9 @@ export default function DashboardScreen() {
                             <Brain size={22} color="#fff" />
                           </View>
                           <View>
-                            <Text className={`${textColor} text-[13px] font-black`}>
+                            <Text
+                              className={`${textColor} text-[13px] font-black`}
+                            >
                               {t("dashboard.ai_insight_ready")}
                             </Text>
                             <Text className={`${subTextColor} text-[10px]`}>
@@ -369,30 +367,49 @@ export default function DashboardScreen() {
                 const last7Days = Array.from({ length: 7 }, (_, i) =>
                   subDays(new Date(), 6 - i),
                 );
-                const weeklyLabels = last7Days.map((date) => format(date, "EE"));
+                const weeklyLabels = last7Days.map((date) =>
+                  format(date, "EE"),
+                );
                 const weeklyData = last7Days.map((day) => {
                   return (
                     transactions
                       .filter(
                         (t) =>
-                          t.type === "expense" && isSameDay(new Date(t.date), day),
+                          t.type === "expense" &&
+                          !t.excludeFromReport &&
+                          isSameDay(new Date(t.date), day),
                       )
                       .reduce((sum, t) => sum + t.amount, 0) / 1000
                   );
                 });
 
                 return (
-                  <TouchableOpacity
-                    key="weekly_spending"
-                    activeOpacity={0.9}
-                    onPress={() => router.push("/reports" as any)}
-                  >
-                    <WeeklySpendingChart
-                      data={weeklyData}
-                      labels={weeklyLabels}
-                      isLight={isLight}
-                    />
-                  </TouchableOpacity>
+                  <View key="weekly_spending">
+                    <View className="flex-row justify-between items-center mb-4 px-1">
+                      <Text
+                        className={`${textColor} text-sm font-black uppercase tracking-[2px] opacity-80`}
+                      >
+                        {t("dashboard.weekly_spending")}
+                      </Text>
+                      <TouchableOpacity
+                        onPress={() => router.push("/reports" as any)}
+                      >
+                        <Text className="text-blue-500 text-[10px] font-black uppercase tracking-wider">
+                          {t("dashboard.view_all")}
+                        </Text>
+                      </TouchableOpacity>
+                    </View>
+                    <TouchableOpacity
+                      activeOpacity={0.9}
+                      onPress={() => router.push("/reports" as any)}
+                    >
+                      <WeeklySpendingChart
+                        data={weeklyData}
+                        labels={weeklyLabels}
+                        isLight={isLight}
+                      />
+                    </TouchableOpacity>
+                  </View>
                 );
               })();
 
@@ -413,7 +430,9 @@ export default function DashboardScreen() {
                         </Text>
                       </View>
                     </View>
-                    <TouchableOpacity onPress={() => router.push("/accounts" as any)}>
+                    <TouchableOpacity
+                      onPress={() => router.push("/accounts" as any)}
+                    >
                       <Text className="text-blue-500 text-[10px] font-black uppercase tracking-wider">
                         {t("dashboard.manage")}
                       </Text>
@@ -425,32 +444,13 @@ export default function DashboardScreen() {
                     showsHorizontalScrollIndicator={false}
                     className="-mx-4 px-4 mb-8"
                   >
-                    {/* Quick Add Account Card */}
-                    <TouchableOpacity
-                      onPress={() => router.push("/accounts" as any)}
-                      activeOpacity={0.8}
-                      className="mr-3"
-                    >
-                      <View
-                        className={`w-36 h-[145px] rounded-[32px] items-center justify-center border-2 border-dashed ${isLight ? "border-slate-300" : "border-slate-800"}`}
-                      >
-                        <View
-                          className={`w-10 h-10 rounded-full ${isLight ? "bg-slate-100" : "bg-slate-900"} items-center justify-center mb-2`}
-                        >
-                          <Plus size={20} color={subText} />
-                        </View>
-                        <Text
-                          className={`${subTextColor} text-[10px] font-black uppercase`}
-                        >
-                          {t("common.add")}
-                        </Text>
-                      </View>
-                    </TouchableOpacity>
-
                     {/* Regular Consumer Accounts */}
                     {accounts
                       .filter(
-                        (acc) => !["savings", "investment", "asset"].includes(acc.type),
+                        (acc) =>
+                          !["savings", "investment", "asset"].includes(
+                            acc.type,
+                          ),
                       )
                       .map((acc) => (
                         <TouchableOpacity
@@ -495,8 +495,13 @@ export default function DashboardScreen() {
                                 >
                                   {acc.name}
                                 </Text>
-                                <Text className={`${textColor} text-[18px] font-black`}>
-                                  {formatCurrency(acc.currentBalance, hideBalance)}
+                                <Text
+                                  className={`${textColor} text-[18px] font-black`}
+                                >
+                                  {formatCurrency(
+                                    acc.currentBalance,
+                                    hideBalance,
+                                  )}
                                 </Text>
                               </View>
                             </View>
@@ -515,15 +520,20 @@ export default function DashboardScreen() {
                         (sum, acc) => sum + (acc.assetQuantity || 0),
                         0,
                       );
-                      const totalValue = investmentAccounts.reduce((sum, acc) => {
-                        const type = acc.assetType || "other";
-                        const currentPrice =
-                          exchangeRates[type] || acc.assetPurchasePrice || 0;
-                        return sum + (acc.assetQuantity || 0) * currentPrice;
-                      }, 0);
+                      const totalValue = investmentAccounts.reduce(
+                        (sum, acc) => {
+                          const type = acc.assetType || "other";
+                          const currentPrice =
+                            exchangeRates[type] || acc.assetPurchasePrice || 0;
+                          return sum + (acc.assetQuantity || 0) * currentPrice;
+                        },
+                        0,
+                      );
                       const totalPurchaseValue = investmentAccounts.reduce(
                         (sum, acc) =>
-                          sum + (acc.assetQuantity || 0) * (acc.assetPurchasePrice || 0),
+                          sum +
+                          (acc.assetQuantity || 0) *
+                            (acc.assetPurchasePrice || 0),
                         0,
                       );
 
@@ -566,7 +576,9 @@ export default function DashboardScreen() {
                                 >
                                   {t("dashboard.total_accumulation")}
                                 </Text>
-                                <Text className={`${textColor} text-[15px] font-black`}>
+                                <Text
+                                  className={`${textColor} text-[15px] font-black`}
+                                >
                                   {totalQuantity}{" "}
                                   {investmentAccounts[0]?.assetUnit ||
                                     t("dashboard.unit_gold")}
@@ -599,7 +611,9 @@ export default function DashboardScreen() {
                     >
                       {t("dashboard.recent_transactions")}
                     </Text>
-                    <TouchableOpacity onPress={() => router.push("/transactions" as any)}>
+                    <TouchableOpacity
+                      onPress={() => router.push("/transactions" as any)}
+                    >
                       <Text className="text-blue-500 text-[10px] font-black uppercase tracking-wider">
                         {t("dashboard.view_all")}
                       </Text>
@@ -611,7 +625,11 @@ export default function DashboardScreen() {
                       <View
                         className={`w-12 h-12 rounded-full ${isLight ? "bg-slate-100" : "bg-slate-900"} items-center justify-center mb-3`}
                       >
-                        <ArrowLeftRight size={24} color={subText} opacity={0.5} />
+                        <ArrowLeftRight
+                          size={24}
+                          color={subText}
+                          opacity={0.5}
+                        />
                       </View>
                       <Text
                         className={`${subTextColor} text-[11px] font-black uppercase tracking-[2px]`}
@@ -623,7 +641,9 @@ export default function DashboardScreen() {
                     <GlassCard borderRadius={32} className="p-2">
                       {transactions.slice(0, 5).map((item, index) => {
                         const category = getCategoryById(item.categoryId || "");
-                        const account = accounts.find((a) => a.id === item.accountId);
+                        const account = accounts.find(
+                          (a) => a.id === item.accountId,
+                        );
                         return (
                           <TouchableOpacity
                             key={item.id}
@@ -637,7 +657,8 @@ export default function DashboardScreen() {
                             <View
                               className="w-11 h-11 rounded-2xl items-center justify-center mr-4"
                               style={{
-                                backgroundColor: (category?.color || "#5B7FFF") + "15",
+                                backgroundColor:
+                                  (category?.color || "#5B7FFF") + "15",
                               }}
                             >
                               {item.type === "transfer" ? (
@@ -646,7 +667,8 @@ export default function DashboardScreen() {
                                 getIcon(
                                   category?.icon || "HelpCircle",
                                   22,
-                                  category?.color || (isLight ? "#000" : "#fff"),
+                                  category?.color ||
+                                    (isLight ? "#000" : "#fff"),
                                 )
                               )}
                             </View>
@@ -658,9 +680,12 @@ export default function DashboardScreen() {
                               >
                                 {item.type === "transfer"
                                   ? t("transactions.transfer")
-                                  : category?.name || t("dashboard.unclassified")}
+                                  : category?.name ||
+                                    t("dashboard.unclassified")}
                               </Text>
-                              <Text className={`${subTextColor} text-[10px] font-medium`}>
+                              <Text
+                                className={`${subTextColor} text-[10px] font-medium`}
+                              >
                                 {account?.name || t("dashboard.account")} •{" "}
                                 {format(new Date(item.date), "HH:mm • dd/MM")}
                               </Text>
@@ -681,10 +706,10 @@ export default function DashboardScreen() {
                                   : item.type === "expense"
                                     ? "-"
                                     : ""}
-                                {formatCurrency(item.amount, hideBalance).replace(
-                                  "₫",
-                                  "",
-                                )}
+                                {formatCurrency(
+                                  item.amount,
+                                  hideBalance,
+                                ).replace("₫", "")}
                               </Text>
                               <Text
                                 className={`${subTextColor} text-[8px] font-black uppercase tracking-wider`}

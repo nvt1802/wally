@@ -84,17 +84,22 @@ export default function ReportsScreen() {
 
   const stats = useMemo(() => {
     const income = transactions
-      .filter((t) => t.type === "income")
+      .filter((t) => t.type === "income" && !t.excludeFromReport)
       .reduce((sum, t) => sum + t.amount, 0);
     const expense = transactions
-      .filter((t) => t.type === "expense")
+      .filter((t) => t.type === "expense" && !t.excludeFromReport)
       .reduce((sum, t) => sum + t.amount, 0);
 
     // Group expenses by category
     const categoryBreakdown = categories
       .map((cat) => {
         const total = transactions
-          .filter((t) => t.type === "expense" && t.categoryId === cat.id)
+          .filter(
+            (t) =>
+              t.type === "expense" &&
+              t.categoryId === cat.id &&
+              !t.excludeFromReport,
+          )
           .reduce((sum, t) => sum + t.amount, 0);
         return {
           name: `${cat.name} (${formatCurrency(total)})`,
@@ -117,7 +122,12 @@ export default function ReportsScreen() {
     let cumulative = 0;
     const dailyCumulative = days.map((day) => {
       const daily = transactions
-        .filter((t) => t.type === "expense" && isSameDay(new Date(t.date), day))
+        .filter(
+          (t) =>
+            t.type === "expense" &&
+            !t.excludeFromReport &&
+            isSameDay(new Date(t.date), day),
+        )
         .reduce((sum, t) => sum + t.amount, 0);
       cumulative += daily;
       return cumulative;
@@ -181,12 +191,6 @@ export default function ReportsScreen() {
     monthDisplay,
   ]);
 
-  const calculateChange = (current: number, prev: number) => {
-    if (prev === 0) return null;
-    const change = ((current - prev) / prev) * 100;
-    return change;
-  };
-
   const chartConfig = {
     backgroundGradientFrom: "#121212",
     backgroundGradientFromOpacity: 0,
@@ -211,23 +215,6 @@ export default function ReportsScreen() {
     propsForDots: {
       r: "0",
     },
-  };
-
-  const renderComparison = (change: number | null) => {
-    if (change === null) return null;
-    const isIncrease = change > 0;
-    return (
-      <View className="flex-row items-center mt-1">
-        <Text
-          className={`${isIncrease ? "text-red-400" : "text-green-400"} text-[9px] font-bold`}
-        >
-          {isIncrease ? "↑" : "↓"} {Math.abs(change).toFixed(1)}%
-        </Text>
-        <Text className={`${subTextColor} text-[9px] ml-1`}>
-          {t("reports.vs_last_month")}
-        </Text>
-      </View>
-    );
   };
 
   return (

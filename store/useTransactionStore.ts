@@ -1,15 +1,18 @@
+import i18n from "@/lib/i18n";
+import { formatCurrency } from "@/utils/format";
 import { updateWidgets } from "@/utils/widget-sync";
 import * as Crypto from "expo-crypto";
 import { create } from "zustand";
 import { getDb } from "../db/client";
-import { AchievementService, calculateTransactionXP } from "../services/AchievementService";
+import {
+  AchievementService,
+  calculateTransactionXP,
+} from "../services/AchievementService";
 import { SyncService } from "../services/SyncService";
-import { useSettingsStore } from "./useSettingsStore";
-import { useToastStore } from "./useToastStore";
-import i18n from "@/lib/i18n";
-import { formatCurrency } from "@/utils/format";
 import { Transaction, TransactionType } from "../types";
 import { useAccountStore } from "./useAccountStore";
+import { useSettingsStore } from "./useSettingsStore";
+import { useToastStore } from "./useToastStore";
 
 interface TransactionState {
   transactions: Transaction[];
@@ -58,6 +61,7 @@ export const useTransactionStore = create<TransactionState>((set, get) => ({
         categoryId: row.category_id,
         note: row.note,
         date: row.date,
+        excludeFromReport: row.exclude_from_report === 1,
         walletId: row.wallet_id || row.walletId,
         createdBy: row.created_by || row.createdBy,
         createdAt: row.created_at,
@@ -81,8 +85,8 @@ export const useTransactionStore = create<TransactionState>((set, get) => ({
       await db.withTransactionAsync(async () => {
         // 1. Insert transaction
         await db.runAsync(
-          `INSERT INTO transactions (id, type, amount, account_id, to_account_id, category_id, note, date, wallet_id, created_by, created_at, updated_at) 
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          `INSERT INTO transactions (id, type, amount, account_id, to_account_id, category_id, note, date, exclude_from_report, wallet_id, created_by, created_at, updated_at) 
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
           [
             id,
             data.type,
@@ -92,6 +96,7 @@ export const useTransactionStore = create<TransactionState>((set, get) => ({
             data.categoryId || null,
             data.note,
             data.date,
+            data.excludeFromReport ? 1 : 0,
             data.walletId || null,
             data.createdBy || null,
             now,
@@ -135,7 +140,7 @@ export const useTransactionStore = create<TransactionState>((set, get) => ({
       AchievementService.updateProgress("count_transactions", 1).catch(
         console.error,
       );
-      
+
       const xpReward = calculateTransactionXP(data.amount);
       AchievementService.addExperience(xpReward).catch(console.error);
 
@@ -145,14 +150,16 @@ export const useTransactionStore = create<TransactionState>((set, get) => ({
         if (dailySpendingLimit > 0) {
           const today = data.date; // Use the transaction date
           const todayResult = await db.getFirstAsync<{ total: number }>(
-            "SELECT SUM(amount) as total FROM transactions WHERE is_deleted = 0 AND type = 'expense' AND date(date) = date(?)",
-            [today]
+            "SELECT SUM(amount) as total FROM transactions WHERE is_deleted = 0 AND COALESCE(exclude_from_report, 0) = 0 AND type = 'expense' AND date(date) = date(?)",
+            [today],
           );
           const currentTotal = todayResult?.total || 0;
           if (currentTotal > dailySpendingLimit) {
             useToastStore.getState().showToast(
-              i18n.t("settings.daily_limit_exceeded", { limit: formatCurrency(dailySpendingLimit) }),
-              "info"
+              i18n.t("settings.daily_limit_exceeded", {
+                limit: formatCurrency(dailySpendingLimit),
+              }),
+              "info",
             );
           }
         }
@@ -206,7 +213,7 @@ export const useTransactionStore = create<TransactionState>((set, get) => ({
 
         // 2. Update transaction record
         await db.runAsync(
-          `UPDATE transactions SET type = ?, amount = ?, account_id = ?, to_account_id = ?, category_id = ?, note = ?, date = ?, updated_at = ?
+          `UPDATE transactions SET type = ?, amount = ?, account_id = ?, to_account_id = ?, category_id = ?, note = ?, date = ?, exclude_from_report = ?, updated_at = ?
            WHERE id = ?`,
           [
             data.type,
@@ -216,6 +223,7 @@ export const useTransactionStore = create<TransactionState>((set, get) => ({
             data.categoryId || null,
             data.note,
             data.date,
+            data.excludeFromReport ? 1 : 0,
             now,
             id,
           ],
@@ -254,14 +262,16 @@ export const useTransactionStore = create<TransactionState>((set, get) => ({
         if (dailySpendingLimit > 0) {
           const today = data.date;
           const todayResult = await db.getFirstAsync<{ total: number }>(
-            "SELECT SUM(amount) as total FROM transactions WHERE is_deleted = 0 AND type = 'expense' AND date(date) = date(?)",
-            [today]
+            "SELECT SUM(amount) as total FROM transactions WHERE is_deleted = 0 AND COALESCE(exclude_from_report, 0) = 0 AND type = 'expense' AND date(date) = date(?)",
+            [today],
           );
           const currentTotal = todayResult?.total || 0;
           if (currentTotal > dailySpendingLimit) {
             useToastStore.getState().showToast(
-              i18n.t("settings.daily_limit_exceeded", { limit: formatCurrency(dailySpendingLimit) }),
-              "info"
+              i18n.t("settings.daily_limit_exceeded", {
+                limit: formatCurrency(dailySpendingLimit),
+              }),
+              "info",
             );
           }
         }
@@ -351,6 +361,7 @@ export const useTransactionStore = create<TransactionState>((set, get) => ({
         categoryId: row.category_id,
         note: row.note,
         date: row.date,
+        excludeFromReport: row.exclude_from_report === 1,
         walletId: row.wallet_id || row.walletId,
         createdBy: row.created_by || row.createdBy,
         createdAt: row.created_at,
@@ -366,7 +377,7 @@ export const useTransactionStore = create<TransactionState>((set, get) => ({
     try {
       const db = await getDb();
       const result = await db.getAllAsync<any>(
-        "SELECT type, SUM(amount) as total FROM transactions WHERE is_deleted = 0 AND strftime('%Y-%m', date) = ? GROUP BY type",
+        "SELECT type, SUM(amount) as total FROM transactions WHERE is_deleted = 0 AND COALESCE(exclude_from_report, 0) = 0 AND strftime('%Y-%m', date) = ? GROUP BY type",
         [month],
       );
 

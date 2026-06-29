@@ -29,7 +29,6 @@ import {
   Sliders,
   Sparkles,
   TrendingUp,
-  Users,
 } from "lucide-react-native";
 
 import { UpdateModal } from "@/components/modals/UpdateModal";
@@ -37,7 +36,6 @@ import { LoadingOverlay } from "@/components/ui/LoadingOverlay";
 import { checkForUpdates, UpdateConfig } from "@/services/UpdateService";
 
 import { ProfileHeader } from "@/components/settings/ProfileHeader";
-import { QuickActions } from "@/components/settings/QuickActions";
 import { SettingsListItem } from "@/components/settings/SettingsListItem";
 
 import { useCallback, useEffect, useState } from "react";
@@ -301,7 +299,7 @@ export default function SettingsScreen() {
         className="flex-1"
         contentContainerStyle={{ paddingBottom: 120 }}
       >
-        <View className="px-6 pt-[60px] mb-5">
+        <View className="px-4 pt-[60px] mb-5">
           <View className="flex-row items-center gap-3">
             <View
               className={`w-10 h-10 rounded-2xl ${isLight ? "bg-black/5" : "bg-white/10"} items-center justify-center`}
@@ -317,31 +315,21 @@ export default function SettingsScreen() {
               <Text
                 className={`${subTextColor} text-[10px] font-black uppercase tracking-[3px]`}
               >
-                {t("settings.system_section")}
+                {t("settings.system_subtitle")}
               </Text>
             </View>
           </View>
         </View>
 
-        <View className="px-6 mb-5">
+        <View className="px-4 mb-4">
           <ProfileHeader
             user={user}
             isSyncing={isSyncing}
             lastSync={lastSync}
             onSync={handleManualSync}
             onLogin={handleGoogleLogin}
-            onManageDevices={() => router.push("/profile")}
             onPressProfile={() => router.push("/profile")}
-          />
-        </View>
-
-        <View className="px-6">
-          {/* Quick Actions Grid */}
-          <QuickActions
-            isLight={isLight}
-            textColor={textColor}
-            user={user}
-            isSyncing={isSyncing}
+            onManageDevices={() => router.push("/profile")}
             onAction={(action) => {
               if (action === "gold") router.push("/exchange-rates");
               else if (action === "sync") handleManualSync();
@@ -353,7 +341,9 @@ export default function SettingsScreen() {
               else if (action === "update") handleCheckUpdate();
             }}
           />
+        </View>
 
+        <View className="px-4">
           {/* Detailed Settings List */}
           <View className="flex-row items-center gap-2 mb-2 ml-1">
             <View className="w-7 h-7 rounded-lg bg-blue-500/10 items-center justify-center">
@@ -457,7 +447,10 @@ export default function SettingsScreen() {
             <SettingsListItem
               icon={Sparkles}
               title={t("settings.show_floating_ai", "Nút Trợ lý AI lơ lửng")}
-              subtitle={t("settings.show_floating_ai_desc", "Hiển thị nút Trợ lý AI nổi ở góc màn hình")}
+              subtitle={t(
+                "settings.show_floating_ai_desc",
+                "Hiển thị nút Trợ lý AI nổi ở góc màn hình",
+              )}
               color="#EC4899"
               isLight={isLight}
               text={text}

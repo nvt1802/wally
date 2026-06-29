@@ -1,5 +1,4 @@
-import { useTranslation } from "react-i18next";
-import { Text, useWindowDimensions, View } from "react-native";
+import { useWindowDimensions, View } from "react-native";
 import { BarChart } from "react-native-chart-kit";
 import { GlassCard } from "../ui/GlassCard";
 
@@ -14,7 +13,6 @@ export function WeeklySpendingChart({
   labels,
   isLight = false,
 }: WeeklySpendingChartProps) {
-  const { t } = useTranslation();
   const { width } = useWindowDimensions();
 
   // Restore to full width
@@ -59,17 +57,12 @@ export function WeeklySpendingChart({
   };
 
   return (
-    <GlassCard className="mb-6 p-4" intensity={isLight ? 70 : 40}>
-      <Text
-        className={`${isLight ? "text-slate-500" : "text-slate-400"} text-[10px] font-black uppercase tracking-widest mb-4`}
-      >
-        {t("dashboard.weekly_spending")}
-      </Text>
+    <GlassCard className="mb-4 p-3.5" intensity={isLight ? 70 : 40}>
       <View className="items-center justify-center">
         <BarChart
           data={chartData}
           width={chartWidth}
-          height={180}
+          height={125}
           yAxisLabel=""
           yAxisSuffix=""
           chartConfig={chartConfig}

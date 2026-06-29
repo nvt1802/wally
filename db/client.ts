@@ -1,18 +1,18 @@
 import * as SQLite from "expo-sqlite";
 import {
   CREATE_ACCOUNTS_TABLE,
+  CREATE_ACHIEVEMENTS_TABLE,
   CREATE_BUDGETS_TABLE,
   CREATE_CATEGORIES_TABLE,
-  CREATE_GOALS_TABLE,
-  CREATE_SETTINGS_TABLE,
-  CREATE_TRANSACTIONS_TABLE,
-  CREATE_RECURRING_TRANSACTIONS_TABLE,
-  CREATE_ACHIEVEMENTS_TABLE,
-  CREATE_USER_PROGRESS_TABLE,
-  CREATE_GEOFENCES_TABLE,
-  CREATE_SHOPPING_LISTS_TABLE,
-  CREATE_SHOPPING_ITEMS_TABLE,
   CREATE_DEBTS_TABLE,
+  CREATE_GEOFENCES_TABLE,
+  CREATE_GOALS_TABLE,
+  CREATE_RECURRING_TRANSACTIONS_TABLE,
+  CREATE_SETTINGS_TABLE,
+  CREATE_SHOPPING_ITEMS_TABLE,
+  CREATE_SHOPPING_LISTS_TABLE,
+  CREATE_TRANSACTIONS_TABLE,
+  CREATE_USER_PROGRESS_TABLE,
 } from "./schema";
 
 const DATABASE_NAME = "wally.db";
@@ -122,6 +122,7 @@ export const initDb = async () => {
     "ALTER TABLE settings ADD COLUMN updated_at TEXT;",
     "ALTER TABLE settings ADD COLUMN synced_at TEXT;",
     "ALTER TABLE geofences ADD COLUMN is_deleted INTEGER DEFAULT 0;",
+    "ALTER TABLE transactions ADD COLUMN exclude_from_report INTEGER DEFAULT 0;",
   ];
 
   for (const sql of migrations) {
@@ -130,7 +131,10 @@ export const initDb = async () => {
       console.log("Migration success:", sql.substring(0, 30));
     } catch (e: any) {
       const message = e.message || String(e);
-      if (message.includes("duplicate column name") || message.includes("no such column")) {
+      if (
+        message.includes("duplicate column name") ||
+        message.includes("no such column")
+      ) {
         // Silent ignore for duplicate columns or missing columns during migration
         continue;
       }

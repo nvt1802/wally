@@ -1,4 +1,5 @@
 import { GlassCard } from "@/components/ui/GlassCard";
+import { LinearGradient } from "expo-linear-gradient";
 import {
   Cloud,
   Coins,
@@ -31,24 +32,41 @@ const QuickTile: React.FC<QuickTileProps> = ({
 }) => (
   <TouchableOpacity
     onPress={onPress}
-    className="w-[31%] mb-3"
-    activeOpacity={0.7}
+    className="w-[31%] mb-3.5"
+    activeOpacity={0.75}
   >
     <GlassCard
-      intensity={isLight ? 80 : 30}
-      className="items-center py-4 px-1"
-      borderRadius={20}
+      intensity={isLight ? 75 : 20}
+      className="items-center py-4 px-2"
+      borderRadius={22}
+      style={{
+        borderWidth: 1,
+        borderColor: isLight
+          ? "rgba(15, 23, 42, 0.04)"
+          : "rgba(255, 255, 255, 0.06)",
+      }}
     >
-      <View
-        className="w-10 h-10 rounded-2xl items-center justify-center mb-2"
-        style={{ backgroundColor: color + "15" }}
+      <LinearGradient
+        colors={[color + "25", color + "05"]}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={{
+          width: 44,
+          height: 44,
+          borderRadius: 16,
+          alignItems: "center",
+          justifyContent: "center",
+          marginBottom: 6,
+          borderWidth: 1,
+          borderColor: color + "15",
+        }}
       >
         <Icon size={20} color={color} />
-      </View>
+      </LinearGradient>
       <Text
-        className={`${textColor} text-[9px] font-bold text-center opacity-80`}
-        numberOfLines={2}
-        style={{ height: 24, textAlignVertical: "center" }}
+        className={`${textColor} text-[9px] font-black uppercase tracking-wider text-center mt-1`}
+        numberOfLines={1}
+        style={{ opacity: 0.85 }}
       >
         {title}
       </Text>
@@ -75,7 +93,7 @@ export const QuickActions = ({
   const isCloudActionSync = !!user;
 
   return (
-    <View className="flex-row flex-wrap justify-between mb-5">
+    <View className="flex-row flex-wrap justify-between mb-4">
       <QuickTile
         icon={Coins}
         title={t("settings.quick_gold")}
@@ -87,7 +105,7 @@ export const QuickActions = ({
       <QuickTile
         icon={Languages}
         title={t("settings.language")}
-        color="#5B7FFF"
+        color="#3B82F6"
         onPress={() => onAction("language")}
         isLight={isLight}
         textColor={textColor}

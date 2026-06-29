@@ -1,5 +1,6 @@
 import { format } from "date-fns";
 import {
+  BarChart2,
   Calendar as CalendarIcon,
   ChevronRight,
   StickyNote,
@@ -120,6 +121,42 @@ export const TransactionDetails = <T extends FieldValues>({
                 textAlignVertical="center"
               />
             </View>
+          )}
+        />
+      </View>
+
+      {/* Include in Report Toggle */}
+      <View
+        className={`flex-row items-center justify-between py-3 px-4 rounded-2xl border ${
+          isLight ? "border-black/10 bg-black/5" : "border-white/10 bg-white/5"
+        }`}
+      >
+        <View className="flex-row items-center gap-2.5">
+          <BarChart2 size={16} color="#10B981" />
+          <Text className={`${textColor} text-[13px] font-bold`}>
+            {t("transactions.include_in_report")}
+          </Text>
+        </View>
+        <Controller
+          control={control}
+          name={"includeInReport" as Path<T>}
+          render={({ field: { onChange, value } }) => (
+            <TouchableOpacity
+              onPress={() => onChange(!value)}
+              className={`w-10 h-5 rounded-full p-0.5 ${
+                value
+                  ? "bg-[#10B981]"
+                  : isLight
+                    ? "bg-slate-200"
+                    : "bg-slate-700"
+              }`}
+            >
+              <View
+                className={`w-4 h-4 rounded-full bg-white transition-all ${
+                  value ? "translate-x-5" : "translate-x-0"
+                }`}
+              />
+            </TouchableOpacity>
           )}
         />
       </View>

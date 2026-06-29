@@ -19,6 +19,7 @@
     "total": "Tổng",
     "sync": "Đồng bộ",
     "syncing": "Đang đồng bộ...",
+    "syncing_short": "Đồng bộ...",
     "shared": "Dùng chung",
     "awesome": "Tuyệt vời!",
     "maybe_later": "Để sau",
@@ -60,7 +61,8 @@
     "ai_ready_hint": "Chạm để trò chuyện với Trợ lý Wally AI"
   },
   "settings": {
-    "title": "Cài đặt",
+    "title": "Tiện ích & Hệ thống",
+    "system_subtitle": "Tùy chỉnh & Công cụ",
     "appearance": "Giao diện",
     "theme": "Chủ đề",
     "language": "Ngôn ngữ",
@@ -275,6 +277,7 @@
     "note": "Ghi chú",
     "note_placeholder": "Mô tả chi tiết...",
     "recurring_setup": "Thiết lập lặp lại",
+    "include_in_report": "Đưa vào báo cáo & tổng chi tiêu",
     "daily": "Ngày",
     "weekly": "Tuần",
     "monthly": "Tháng",
@@ -373,6 +376,7 @@
     "asset_purchase_date": "Ngày mua",
     "select_date": "Chọn ngày",
     "initial_investment_value": "Tổng giá trị đầu tư ban đầu",
+    "purchase_cost": "Vốn:",
     "initial_balance_label": "Số dư ban đầu (VND)",
     "savings_balance_label": "Số tiền gửi (VND)",
     "savings_details": "Chi tiết tiết kiệm",

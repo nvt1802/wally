@@ -19,6 +19,7 @@
     "total": "Total",
     "sync": "Sync",
     "syncing": "Syncing...",
+    "syncing_short": "Syncing...",
     "shared": "Shared",
     "awesome": "Awesome!",
     "maybe_later": "Maybe Later",
@@ -59,7 +60,8 @@
     "ai_ready_hint": "Tap to chat with Wally AI Assistant"
   },
   "settings": {
-    "title": "Settings",
+    "title": "Utilities & System",
+    "system_subtitle": "Customization & Tools",
     "appearance": "Appearance",
     "theme": "Theme",
     "language": "Language",
@@ -270,6 +272,7 @@
     "note": "Note",
     "note_placeholder": "Detailed description...",
     "recurring_setup": "Recurring Setup",
+    "include_in_report": "Include in reports & total spending",
     "daily": "Day",
     "weekly": "Week",
     "monthly": "Month",
@@ -367,6 +370,7 @@
     "asset_purchase_date": "Purchase Date",
     "select_date": "Select Date",
     "initial_investment_value": "Initial Investment Value",
+    "purchase_cost": "Cost:",
     "initial_balance_label": "Initial Balance (VND)",
     "savings_balance_label": "Savings Amount (VND)",
     "savings_details": "Savings Details",

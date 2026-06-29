@@ -44,7 +44,7 @@ export default function ReportsScreen() {
   }, [monthString, fetchTransactions, fetchCategories, fetchSettings]);
 
   const chartData = useMemo(() => {
-    const expenses = transactions.filter((t) => t.type === "expense");
+    const expenses = transactions.filter((t) => t.type === "expense" && !t.excludeFromReport);
     const categoryTotals: Record<string, number> = {};
 
     expenses.forEach((t) => {

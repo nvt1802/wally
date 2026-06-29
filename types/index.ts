@@ -1,5 +1,11 @@
-export type TransactionType = 'income' | 'expense' | 'transfer';
-export type AccountType = 'cash' | 'bank' | 'savings' | 'investment' | 'asset' | 'e-wallet';
+export type TransactionType = "income" | "expense" | "transfer";
+export type AccountType =
+  | "cash"
+  | "bank"
+  | "savings"
+  | "investment"
+  | "asset"
+  | "e-wallet";
 
 export interface Account {
   id: string;
@@ -27,7 +33,7 @@ export interface Account {
   updatedAt: string;
 }
 
-export type RecurringFrequency = 'daily' | 'weekly' | 'monthly' | 'yearly';
+export type RecurringFrequency = "daily" | "weekly" | "monthly" | "yearly";
 
 export interface RecurringTransaction {
   id: string;
@@ -48,7 +54,7 @@ export interface RecurringTransaction {
 export interface Category {
   id: string;
   name: string;
-  type: 'income' | 'expense';
+  type: "income" | "expense";
   icon: string;
   color: string;
   isDefault: boolean;
@@ -65,6 +71,7 @@ export interface Transaction {
   categoryId?: string; // Optional for transfers
   note: string;
   date: string;
+  excludeFromReport?: boolean;
   walletId?: string;
   createdBy?: string;
   createdAt: string;
@@ -101,7 +108,7 @@ export interface Goal {
   deadline?: string;
   color: string;
   icon: string;
-  status: 'active' | 'completed';
+  status: "active" | "completed";
   createdAt: string;
   updatedAt: string;
 }
