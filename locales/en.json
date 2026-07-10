@@ -389,7 +389,13 @@
     "error_source_required": "Please select a source account",
     "settle_title": "Settle Savings Account",
     "settle_desc": "Enter total amount received (principal + interest)",
-    "settle_confirm_btn": "Confirm Settlement"
+    "settle_confirm_btn": "Confirm Settlement",
+    "settle_status": "Settlement Status",
+    "status_matured": "Matured (Full Interest)",
+    "status_early": "Early (Non-term Interest 0.2%)",
+    "principal_amount": "Principal Amount",
+    "calculated_interest": "Accrued Interest",
+    "suggested_total": "Total Expected Payout"
   },
   "wallets": {
     "title": "Shared Wallets",

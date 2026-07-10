@@ -1,5 +1,6 @@
 import { AccountCard } from "@/components/accounts/AccountCard";
 import { InvestmentGroup } from "@/components/accounts/InvestmentGroup";
+import { SettlementModal } from "@/components/accounts/SettlementModal";
 import { Dialog } from "@/components/ui/Dialog";
 import { GlassCard } from "@/components/ui/GlassCard";
 import { useAccountStore } from "@/store/useAccountStore";
@@ -32,9 +33,14 @@ import {
 
 export default function AccountsScreen() {
   const router = useRouter();
-  const { accounts, fetchAccounts, deleteAccount } = useAccountStore();
-  const { exchangeRates, appTheme, backgroundImageSetting, fetchSettings, hideBalance } =
-    useSettingsStore();
+  const { accounts, fetchAccounts, deleteAccount, settleSavingsAccount } = useAccountStore();
+  const {
+    exchangeRates,
+    appTheme,
+    backgroundImageSetting,
+    fetchSettings,
+    hideBalance,
+  } = useSettingsStore();
   const { showToast } = useToastStore();
   const { t } = useTranslation();
   const { textColor, subTextColor, subText, isLight, primary } =
@@ -50,6 +56,17 @@ export default function AccountsScreen() {
   const [deleteModalVisible, setDeleteModalVisible] = useState(false);
   const [accountToDelete, setAccountToDelete] = useState<Account | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
+
+  const [settleModalVisible, setSettleModalVisible] = useState(false);
+  const [settleAmount, setSettleAmount] = useState("");
+  const [settlingAccount, setSettlingAccount] = useState<Account | null>(null);
+  const [settleInfo, setSettleInfo] = useState<{
+    principal: number;
+    interest: number;
+    total: number;
+    isMatured: boolean;
+    days: number;
+  } | null>(null);
 
   useEffect(() => {
     fetchAccounts();
@@ -69,6 +86,61 @@ export default function AccountsScreen() {
   const openEditModal = (account: Account) => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     router.push({ pathname: "/account-form", params: { id: account.id } });
+  };
+
+  const handleSettleAccountDirectly = (account: Account) => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    
+    const principal = account.initialBalance;
+    const rate = account.interestRate || 0;
+    const term = account.term || 0;
+    const start = new Date(account.startDate || account.createdAt);
+    
+    const maturity = new Date(start);
+    maturity.setMonth(start.getMonth() + term);
+    
+    const now = new Date();
+    const isMatured = now >= maturity;
+    
+    let interest = 0;
+    let diffDays = 0;
+    
+    if (isMatured) {
+      const diffTime = Math.abs(maturity.getTime() - start.getTime());
+      diffDays = Math.round(diffTime / (1000 * 60 * 60 * 24));
+      interest = principal * (rate / 100) * (diffDays / 365);
+    } else {
+      const diffTime = Math.max(0, now.getTime() - start.getTime());
+      diffDays = Math.round(diffTime / (1000 * 60 * 60 * 24));
+      interest = principal * (0.2 / 100) * (diffDays / 365);
+    }
+    
+    const total = principal + interest;
+    
+    setSettlingAccount(account);
+    setSettleInfo({
+      principal,
+      interest,
+      total,
+      isMatured,
+      days: diffDays,
+    });
+    setSettleAmount(Math.round(total).toString());
+    setSettleModalVisible(true);
+  };
+
+  const handleConfirmSettle = async () => {
+    if (!settlingAccount || !settleAmount) return;
+    try {
+      await settleSavingsAccount(settlingAccount.id, parseFloat(settleAmount));
+      setSettleModalVisible(false);
+      setSettlingAccount(null);
+      setSettleAmount("");
+      showToast(t("accounts.success_settle"), "info");
+    } catch (error) {
+      console.error("Direct settle error:", error);
+      showToast(t("accounts.error_settle"), "error");
+    }
   };
 
   const confirmDelete = (account: Account) => {
@@ -188,7 +260,10 @@ export default function AccountsScreen() {
         }}
         activeOpacity={0.7}
       >
-        <View className="flex-row items-center" style={{ flex: 1, flexShrink: 1, marginRight: 8 }}>
+        <View
+          className="flex-row items-center"
+          style={{ flex: 1, flexShrink: 1, marginRight: 8 }}
+        >
           <View
             className="w-1.5 h-6 rounded-full mr-3 shadow-sm"
             style={{ backgroundColor: color, flexShrink: 0 }}
@@ -215,7 +290,10 @@ export default function AccountsScreen() {
           {!expandedGroups[type] && totalValue !== undefined && (
             <View
               className="px-2.5 py-1 rounded-xl border shadow-sm"
-              style={{ backgroundColor: color + "10", borderColor: color + "20" }}
+              style={{
+                backgroundColor: color + "10",
+                borderColor: color + "20",
+              }}
             >
               <Text className="text-[12px] font-black" style={{ color: color }}>
                 {formatCurrency(totalValue, hideBalance)}
@@ -238,12 +316,12 @@ export default function AccountsScreen() {
           onAdd();
         }}
         className="ml-3.5 w-8.5 h-8.5 rounded-xl items-center justify-center border shadow-sm"
-        style={{ 
-          backgroundColor: color + "15", 
+        style={{
+          backgroundColor: color + "15",
           borderColor: color + "25",
           flexShrink: 0,
           width: 34,
-          height: 34
+          height: 34,
         }}
       >
         <Plus size={16} color={color} strokeWidth={3} />
@@ -301,26 +379,30 @@ export default function AccountsScreen() {
 
           {/* Segmented Asset Allocation Bar */}
           {totalAssets > 0 && (
-            <View 
-              className="h-2 w-full rounded-full overflow-hidden flex-row mb-5" 
-              style={{ backgroundColor: isLight ? "rgba(0,0,0,0.05)" : "rgba(255,255,255,0.05)" }}
+            <View
+              className="h-2 w-full rounded-full overflow-hidden flex-row mb-5"
+              style={{
+                backgroundColor: isLight
+                  ? "rgba(0,0,0,0.05)"
+                  : "rgba(255,255,255,0.05)",
+              }}
             >
               {consumerTotal > 0 && (
-                <View 
-                  style={{ width: `${(consumerTotal / totalAssets) * 100}%` }} 
-                  className="h-full bg-blue-500" 
+                <View
+                  style={{ width: `${(consumerTotal / totalAssets) * 100}%` }}
+                  className="h-full bg-blue-500"
                 />
               )}
               {savingsTotal > 0 && (
-                <View 
-                  style={{ width: `${(savingsTotal / totalAssets) * 100}%` }} 
-                  className="h-full bg-emerald-500" 
+                <View
+                  style={{ width: `${(savingsTotal / totalAssets) * 100}%` }}
+                  className="h-full bg-emerald-500"
                 />
               )}
               {investmentTotal > 0 && (
-                <View 
-                  style={{ width: `${(investmentTotal / totalAssets) * 100}%` }} 
-                  className="h-full bg-yellow-500" 
+                <View
+                  style={{ width: `${(investmentTotal / totalAssets) * 100}%` }}
+                  className="h-full bg-yellow-500"
                 />
               )}
             </View>
@@ -398,7 +480,9 @@ export default function AccountsScreen() {
                   <Text className={`${textColor} text-base font-black mb-1`}>
                     {t("accounts.placeholder_consumer")}
                   </Text>
-                  <Text className={`${subTextColor} text-xs text-center px-8 opacity-75 mb-3.5`}>
+                  <Text
+                    className={`${subTextColor} text-xs text-center px-8 opacity-75 mb-3.5`}
+                  >
                     {t("accounts.placeholder_consumer_desc")}
                   </Text>
                   <Text className="text-xs font-black text-blue-500">
@@ -446,7 +530,9 @@ export default function AccountsScreen() {
                   <Text className={`${textColor} text-base font-black mb-1`}>
                     {t("accounts.placeholder_savings")}
                   </Text>
-                  <Text className={`${subTextColor} text-xs text-center px-8 opacity-75 mb-3.5`}>
+                  <Text
+                    className={`${subTextColor} text-xs text-center px-8 opacity-75 mb-3.5`}
+                  >
                     {t("accounts.placeholder_savings_desc")}
                   </Text>
                   <Text className="text-xs font-black text-emerald-500">
@@ -461,6 +547,7 @@ export default function AccountsScreen() {
                   account={acc}
                   onPress={openEditModal}
                   onDelete={confirmDelete}
+                  onSettle={handleSettleAccountDirectly}
                 />
               ))
             ))}
@@ -494,7 +581,9 @@ export default function AccountsScreen() {
                   <Text className={`${textColor} text-base font-black mb-1`}>
                     {t("accounts.placeholder_investment")}
                   </Text>
-                  <Text className={`${subTextColor} text-xs text-center px-8 opacity-75 mb-3.5`}>
+                  <Text
+                    className={`${subTextColor} text-xs text-center px-8 opacity-75 mb-3.5`}
+                  >
                     {t("accounts.placeholder_investment_desc")}
                   </Text>
                   <Text className="text-xs font-black text-yellow-500">
@@ -536,6 +625,15 @@ export default function AccountsScreen() {
           isDeleting ? t("accounts.deleting") : t("accounts.confirm_delete")
         }
         isLoading={isDeleting}
+      />
+
+      <SettlementModal
+        visible={settleModalVisible}
+        onClose={() => setSettleModalVisible(false)}
+        onConfirm={handleConfirmSettle}
+        amount={settleAmount}
+        onAmountChange={setSettleAmount}
+        settleInfo={settleInfo}
       />
     </ImageBackground>
   );

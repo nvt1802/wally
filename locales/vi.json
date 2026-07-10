@@ -395,7 +395,13 @@
     "error_source_required": "Vui lòng chọn tài khoản nguồn tiền",
     "settle_title": "Tất toán sổ tiết kiệm",
     "settle_desc": "Nhập tổng số tiền nhận về (gốc + lãi)",
-    "settle_confirm_btn": "Xác nhận tất toán"
+    "settle_confirm_btn": "Xác nhận tất toán",
+    "settle_status": "Trạng thái tất toán",
+    "status_matured": "Đã đến hạn (Nhận đủ lãi)",
+    "status_early": "Trước hạn (Lãi không kỳ hạn 0.2%)",
+    "principal_amount": "Tiền gốc gửi",
+    "calculated_interest": "Tiền lãi tích lũy",
+    "suggested_total": "Tổng gốc + lãi dự kiến"
   },
   "wallets": {
     "title": "Ví chung",

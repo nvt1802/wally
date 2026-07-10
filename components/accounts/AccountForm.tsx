@@ -2,6 +2,7 @@ import { Button } from "@/components/ui/Button";
 import { Account } from "@/types";
 import { formatCurrency, formatCurrencyInput } from "@/utils/format";
 import { useThemeColors } from "@/utils/theme";
+import { useAchievementStore } from "@/store/useAchievementStore";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import {
   Calendar as CalendarIcon,
@@ -52,6 +53,7 @@ export const AccountForm: React.FC<AccountFormProps> = ({
   const { t, i18n } = useTranslation();
   const { textColor, subTextColor, isLight } = useThemeColors();
   const [showDatePicker, setShowDatePicker] = useState(false);
+  const progress = useAchievementStore((state) => state.progress);
 
   const selectedType = watch("type");
   const assetUnit = watch("assetUnit") || "đơn vị";
@@ -170,10 +172,6 @@ export const AccountForm: React.FC<AccountFormProps> = ({
               "#8B5CF6",
               "#06B6D4",
             ];
-            const {
-              useAchievementStore,
-            } = require("@/store/useAchievementStore");
-            const { progress } = useAchievementStore.getState();
             const isPremiumLocked = (progress?.level || 1) < 5;
 
             return (
@@ -771,9 +769,12 @@ export const AccountForm: React.FC<AccountFormProps> = ({
         {editingAccount && editingAccount.type === "savings" && onSettle && (
           <TouchableOpacity
             onPress={onSettle}
-            className="flex-1 bg-green-500/20 border border-green-500/50 rounded-2xl py-4 items-center justify-center"
+            className="flex-1 bg-emerald-500/20 border border-emerald-500/40 rounded-2xl py-4 items-center justify-center flex-row gap-2"
           >
-            <Check size={20} color="#10B981" />
+            <Check size={18} color="#10B981" />
+            <Text className="text-emerald-500 font-black text-sm">
+              {t("accounts.btn_settle", "Tất toán")}
+            </Text>
           </TouchableOpacity>
         )}
 
@@ -782,7 +783,7 @@ export const AccountForm: React.FC<AccountFormProps> = ({
             editingAccount ? t("accounts.btn_update") : t("accounts.btn_create")
           }
           onPress={handleSubmit(onSubmit, onFormError)}
-          className={`rounded-2xl py-4 ${editingAccount && editingAccount.type === "savings" ? "flex-[2]" : "flex-[3]"} bg-blue-500`}
+          className={`rounded-2xl py-4 ${editingAccount && editingAccount.type === "savings" ? "flex-1" : "flex-[3]"} bg-blue-500`}
         />
       </View>
     </View>

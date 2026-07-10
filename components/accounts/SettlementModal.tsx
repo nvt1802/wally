@@ -1,4 +1,5 @@
 import { Button } from "@/components/ui/Button";
+import { formatCurrency } from "@/utils/format";
 import { useThemeColors } from "@/utils/theme";
 import React from "react";
 import { useTranslation } from "react-i18next";
@@ -10,6 +11,13 @@ interface SettlementModalProps {
   onConfirm: () => void;
   amount: string;
   onAmountChange: (text: string) => void;
+  settleInfo?: {
+    principal: number;
+    interest: number;
+    total: number;
+    isMatured: boolean;
+    days: number;
+  } | null;
 }
 
 export const SettlementModal: React.FC<SettlementModalProps> = ({
@@ -18,9 +26,10 @@ export const SettlementModal: React.FC<SettlementModalProps> = ({
   onConfirm,
   amount,
   onAmountChange,
+  settleInfo,
 }) => {
   const { t } = useTranslation();
-  const { textColor, subTextColor, isLight, borderColor, bgColor } =
+  const { textColor, subTextColor, isLight, borderColor, background, surface } =
     useThemeColors();
 
   return (
@@ -31,17 +40,69 @@ export const SettlementModal: React.FC<SettlementModalProps> = ({
       onRequestClose={onClose}
     >
       <View
-        className={`flex-1 justify-center items-center ${isLight ? "bg-white/90" : "bg-black/80"} px-6`}
+        style={{ backgroundColor: background }}
+        className="flex-1 justify-center items-center px-6"
       >
         <View
-          className={`w-full p-6 ${bgColor} rounded-3xl border ${borderColor} shadow-2xl`}
+          style={{ backgroundColor: surface }}
+          className={`w-full p-6 rounded-3xl border ${borderColor} shadow-2xl`}
         >
           <Text className={`${textColor} text-xl font-black mb-2 text-center`}>
             {t("accounts.settle_title")}
           </Text>
-          <Text className="text-red-400 text-xs font-bold text-center">
+          <Text className="text-red-400 text-xs font-bold text-center mb-4">
             {t("accounts.settle_desc")}
           </Text>
+
+          {settleInfo && (
+            <View
+              className={`mb-6 p-4 rounded-2xl ${isLight ? "bg-black/5" : "bg-white/5"} border ${isLight ? "border-black/5" : "border-white/5"}`}
+            >
+              <View className="flex-row justify-between items-center mb-3">
+                <Text
+                  className={`${subTextColor} text-[10px] font-black uppercase tracking-wider`}
+                >
+                  {t("accounts.settle_status")}
+                </Text>
+                <View
+                  className={`px-2 py-0.5 rounded-full ${settleInfo.isMatured ? "bg-green-500/10" : "bg-amber-500/10"}`}
+                >
+                  <Text
+                    className={`text-[10px] font-black ${settleInfo.isMatured ? "text-green-500" : "text-amber-500"}`}
+                  >
+                    {settleInfo.isMatured
+                      ? t("accounts.status_matured")
+                      : t("accounts.status_early")}
+                  </Text>
+                </View>
+              </View>
+              <View className="flex-row justify-between items-center mb-2">
+                <Text className={`${subTextColor} text-xs font-bold`}>
+                  {t("accounts.principal_amount")}
+                </Text>
+                <Text className={`${textColor} text-xs font-black`}>
+                  {formatCurrency(settleInfo.principal)}
+                </Text>
+              </View>
+              <View className="flex-row justify-between items-center mb-2">
+                <Text className={`${subTextColor} text-xs font-bold`}>
+                  {t("accounts.calculated_interest")} ({settleInfo.days}{" "}
+                  {t("dashboard.days_label", "ngày")})
+                </Text>
+                <Text className="text-green-500 text-xs font-black">
+                  +{formatCurrency(settleInfo.interest)}
+                </Text>
+              </View>
+              <View className="flex-row justify-between items-center mt-2 pt-2 border-t border-black/5 dark:border-white/5">
+                <Text className={`${textColor} text-xs font-black uppercase`}>
+                  {t("accounts.suggested_total")}
+                </Text>
+                <Text className="text-blue-500 text-sm font-black">
+                  {formatCurrency(settleInfo.total)}
+                </Text>
+              </View>
+            </View>
+          )}
 
           <View className="mb-8">
             <TextInput

@@ -2,13 +2,14 @@ import { AccountForm } from "@/components/accounts/AccountForm";
 import { SettlementModal } from "@/components/accounts/SettlementModal";
 import { Dialog } from "@/components/ui/Dialog";
 import { useAccountStore } from "@/store/useAccountStore";
+import { useSettingsStore } from "@/store/useSettingsStore";
 import { useToastStore } from "@/store/useToastStore";
-import { Account, AccountType } from "@/types";
+import { AccountType } from "@/types";
 import { getAppBackground, useThemeColors } from "@/utils/theme";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { ChevronLeft } from "lucide-react-native";
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import {
@@ -19,7 +20,6 @@ import {
   View,
 } from "react-native";
 import * as z from "zod";
-import { useSettingsStore } from "@/store/useSettingsStore";
 
 const getAccountSchema = (t: any) =>
   z
@@ -61,9 +61,13 @@ type AccountFormData = any;
 
 export default function AccountFormScreen() {
   const router = useRouter();
-  const params = useLocalSearchParams<{ id?: string; type?: string }>();
-  const { id, type } = params;
-  
+  const params = useLocalSearchParams<{
+    id?: string;
+    type?: string;
+    settle?: string;
+  }>();
+  const { id, type, settle } = params;
+
   const {
     accounts,
     addAccount,
@@ -74,15 +78,22 @@ export default function AccountFormScreen() {
   const { showToast } = useToastStore();
   const { appTheme } = useSettingsStore();
   const { t } = useTranslation();
-  const { textColor, subTextColor, primary, isLight } = useThemeColors();
-  
+  const { textColor, subTextColor, isLight } = useThemeColors();
+
   const [deleteModalVisible, setDeleteModalVisible] = useState(false);
   const [settleModalVisible, setSettleModalVisible] = useState(false);
   const [settleAmount, setSettleAmount] = useState("");
+  const [settleInfo, setSettleInfo] = useState<{
+    principal: number;
+    interest: number;
+    total: number;
+    isMatured: boolean;
+    days: number;
+  } | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const modalScrollViewRef = React.useRef<ScrollView>(null);
 
-  const editingAccount = id ? accounts.find(a => a.id === id) : null;
+  const editingAccount = id ? accounts.find((a) => a.id === id) : null;
 
   const {
     control,
@@ -134,7 +145,8 @@ export default function AccountFormScreen() {
         assetUnit: editingAccount.assetUnit || t("accounts.asset_unit_gold"),
         assetType: editingAccount.assetType || "gold",
         assetPurchaseDate:
-          editingAccount.assetPurchaseDate || new Date().toISOString().split("T")[0],
+          editingAccount.assetPurchaseDate ||
+          new Date().toISOString().split("T")[0],
         receivingAccountId: editingAccount.receivingAccountId || "",
       });
     } else if (type) {
@@ -233,6 +245,61 @@ export default function AccountFormScreen() {
     }
   };
 
+  const triggerSettle = useCallback(() => {
+    if (editingAccount) {
+      if (editingAccount.type === "savings") {
+        const principal = editingAccount.initialBalance;
+        const rate = editingAccount.interestRate || 0;
+        const term = editingAccount.term || 0;
+        const start = new Date(
+          editingAccount.startDate || editingAccount.createdAt,
+        );
+
+        const maturity = new Date(start);
+        maturity.setMonth(start.getMonth() + term);
+
+        const now = new Date();
+        const isMatured = now >= maturity;
+
+        let interest = 0;
+        let diffDays = 0;
+
+        if (isMatured) {
+          const diffTime = Math.abs(maturity.getTime() - start.getTime());
+          diffDays = Math.round(diffTime / (1000 * 60 * 60 * 24));
+          interest = principal * (rate / 100) * (diffDays / 365);
+        } else {
+          // Lãi suất không kỳ hạn 0.2%
+          const diffTime = Math.max(0, now.getTime() - start.getTime());
+          diffDays = Math.round(diffTime / (1000 * 60 * 60 * 24));
+          interest = principal * (0.2 / 100) * (diffDays / 365);
+        }
+
+        const total = principal + interest;
+        setSettleInfo({
+          principal,
+          interest,
+          total,
+          isMatured,
+          days: diffDays,
+        });
+        setSettleAmount(Math.round(total).toString());
+      } else {
+        setSettleInfo(null);
+        setSettleAmount(editingAccount.currentBalance.toString());
+      }
+      setSettleModalVisible(true);
+    }
+  }, [editingAccount]);
+
+  const hasTriggeredSettle = useRef(false);
+  useEffect(() => {
+    if (editingAccount && settle === "true" && !hasTriggeredSettle.current) {
+      hasTriggeredSettle.current = true;
+      triggerSettle();
+    }
+  }, [editingAccount, settle, triggerSettle]);
+
   const handleSettle = async () => {
     if (!editingAccount || !settleAmount) {
       showToast(t("accounts.settle_input_error"), "error");
@@ -264,7 +331,9 @@ export default function AccountFormScreen() {
           <ChevronLeft size={24} color={isLight ? "#1F2937" : "white"} />
         </TouchableOpacity>
         <Text className={`${textColor} text-xl font-black`}>
-          {editingAccount ? t("accounts.edit_account") : t("accounts.add_account")}
+          {editingAccount
+            ? t("accounts.edit_account")
+            : t("accounts.add_account")}
         </Text>
         <View className="w-11" />
       </View>
@@ -292,10 +361,7 @@ export default function AccountFormScreen() {
           onFormError={() => showToast(t("accounts.validation_error"), "error")}
           accounts={accounts}
           modalScrollViewRef={modalScrollViewRef}
-          onSettle={() => {
-            setSettleAmount(editingAccount?.currentBalance.toString() || "");
-            setSettleModalVisible(true);
-          }}
+          onSettle={triggerSettle}
         />
       </ScrollView>
 
@@ -305,6 +371,7 @@ export default function AccountFormScreen() {
         onConfirm={handleSettle}
         amount={settleAmount}
         onAmountChange={setSettleAmount}
+        settleInfo={settleInfo}
       />
 
       <Dialog
