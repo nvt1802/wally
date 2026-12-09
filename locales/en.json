@@ -300,7 +300,26 @@
     "search_placeholder": "Search notes, categories...",
     "select_date": "Select Date",
     "select_time": "Select Transaction Time",
-    "time": "Time"
+    "time": "Time",
+    "single_mode": "Single",
+    "batch_mode": "Multiple",
+    "batch_shared_info": "Shared Info",
+    "batch_items_title": "Expense Items",
+    "batch_item_label": "Item #{{index}}",
+    "batch_add_item": "Add Item",
+    "batch_total": "Total ({{count}} items)",
+    "batch_save_all": "Save {{count}} transactions",
+    "batch_success": "Saved {{count}} new transactions",
+    "batch_error_empty": "Please enter at least 1 valid transaction",
+    "batch_error_incomplete": "Item #{{index}} is incomplete (requires amount > 0 and category)",
+    "batch_scan_title": "Scan Bank Screenshots",
+    "batch_scan_hint": "Pick 1 or more banking screenshots to auto-fill amount, transfer time & notes",
+    "batch_scan_gallery": "Pick Photos",
+    "batch_scan_camera": "Camera",
+    "batch_scan_processing": "Analyzing {{count}} image(s)...",
+    "batch_scan_success": "Extracted {{count}} transaction(s) from image(s) ✨",
+    "batch_scan_empty": "No transactions found in the selected image(s)",
+    "batch_scan_error": "Could not analyze image(s). Please try again."
   },
   "ocr": {
     "camera_permission_title": "Wally needs camera access to scan receipts",
@@ -353,6 +372,9 @@
     "type_cash": "Cash",
     "type_bank": "Bank",
     "type_e-wallet": "E-Wallet",
+    "choose_bank_icon": "Choose Bank Icon",
+    "choose_wallet_icon": "Choose E-Wallet Icon",
+    "default_icon": "Default",
     "type_investment": "Investment",
     "type_savings": "Savings",
     "investment_details": "Investment Details",
@@ -850,6 +872,10 @@
     "update_now": "Update Now",
     "later": "Later",
     "downloading": "Downloading...",
-    "default_notes": "Performance improvements and bug fixes for a smoother experience."
+    "installing": "Opening installer...",
+    "default_notes": "Performance improvements and bug fixes for a smoother experience.",
+    "error_no_url": "Update link not found.",
+    "error_open_url": "Cannot open update link.",
+    "error_download": "An error occurred while downloading the update."
   }
 }

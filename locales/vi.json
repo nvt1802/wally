@@ -306,7 +306,26 @@
     "search_placeholder": "Tìm kiếm ghi chú, danh mục...",
     "select_date": "Chọn ngày",
     "select_time": "Chọn giờ giao dịch",
-    "time": "Giờ"
+    "time": "Giờ",
+    "single_mode": "Một khoản",
+    "batch_mode": "Nhiều khoản",
+    "batch_shared_info": "Thông tin chung",
+    "batch_items_title": "Danh sách khoản chi",
+    "batch_item_label": "Khoản #{{index}}",
+    "batch_add_item": "Thêm khoản",
+    "batch_total": "Tổng cộng ({{count}} khoản)",
+    "batch_save_all": "Lưu {{count}} giao dịch",
+    "batch_success": "Đã lưu {{count}} giao dịch mới",
+    "batch_error_empty": "Vui lòng nhập ít nhất 1 khoản giao dịch hợp lệ",
+    "batch_error_incomplete": "Khoản #{{index}} chưa đủ thông tin (cần số tiền > 0 và danh mục)",
+    "batch_scan_title": "Quét ảnh chuyển khoản",
+    "batch_scan_hint": "Chọn 1 hoặc nhiều ảnh chụp màn hình ngân hàng để tự động điền số tiền, giờ chuyển khoản & ghi chú",
+    "batch_scan_gallery": "Chọn ảnh",
+    "batch_scan_camera": "Chụp ảnh",
+    "batch_scan_processing": "Đang phân tích {{count}} ảnh...",
+    "batch_scan_success": "Đã trích xuất {{count}} giao dịch từ ảnh ✨",
+    "batch_scan_empty": "Không tìm thấy giao dịch nào trong ảnh đã chọn",
+    "batch_scan_error": "Không thể phân tích ảnh. Vui lòng thử lại."
   },
   "ocr": {
     "camera_permission_title": "Wally cần quyền truy cập camera để quét hóa đơn",
@@ -359,6 +378,9 @@
     "type_cash": "Tiền mặt",
     "type_bank": "Ngân hàng",
     "type_e-wallet": "Ví điện tử",
+    "choose_bank_icon": "Chọn biểu tượng ngân hàng",
+    "choose_wallet_icon": "Chọn biểu tượng ví",
+    "default_icon": "Mặc định",
     "type_investment": "Tích lũy",
     "type_savings": "Sổ tiết kiệm",
     "investment_details": "Chi tiết tài sản tích lũy",
@@ -861,6 +883,10 @@
     "update_now": "Cập nhật ngay",
     "later": "Để sau",
     "downloading": "Đang tải...",
-    "default_notes": "Cải thiện hiệu năng và sửa lỗi để mang lại trải nghiệm mượt mà hơn."
+    "installing": "Đang mở trình cài đặt...",
+    "default_notes": "Cải thiện hiệu năng và sửa lỗi để mang lại trải nghiệm mượt mà hơn.",
+    "error_no_url": "Không tìm thấy đường dẫn cập nhật.",
+    "error_open_url": "Không thể mở đường dẫn cập nhật.",
+    "error_download": "Đã xảy ra lỗi khi tải bản cập nhật."
   }
 }

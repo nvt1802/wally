@@ -1,5 +1,9 @@
 import { GlassCard } from "@/components/ui/GlassCard";
-import { startUpdate, UpdateConfig } from "@/services/UpdateService";
+import {
+  startUpdate,
+  UpdateConfig,
+  UpdateStatus,
+} from "@/services/UpdateService";
 import { useThemeColors } from "@/utils/theme";
 import { LinearGradient } from "expo-linear-gradient";
 import { Download, Rocket, X } from "lucide-react-native";
@@ -22,18 +26,24 @@ export const UpdateModal: React.FC<UpdateModalProps> = ({
   const { textColor, subTextColor, isLight } = useThemeColors();
   const [isDownloading, setIsDownloading] = useState(false);
   const [progress, setProgress] = useState(0);
+  const [status, setStatus] = useState<UpdateStatus>("downloading");
+
+  const closeIconColor = isLight ? "#0F172A" : "#FFFFFF";
 
   const handleUpdate = async () => {
     try {
       setIsDownloading(true);
       setProgress(0);
-      await startUpdate(config.updateUrl, (p) => setProgress(p));
+      setStatus("downloading");
+      await startUpdate(
+        config.updateUrl,
+        (p) => setProgress(p),
+        (s) => setStatus(s),
+      );
     } catch (error) {
       console.error("Update failed:", error);
     } finally {
-      if (!config.isForceUpdate) {
-        setIsDownloading(false);
-      }
+      setIsDownloading(false);
     }
   };
 
@@ -45,12 +55,12 @@ export const UpdateModal: React.FC<UpdateModalProps> = ({
             colors={isLight ? ["#F0F9FF", "#FFFFFF"] : ["#1E3A8A20", "#000000"]}
             className="p-6"
           >
-            {!config.isForceUpdate && (
+            {!config.isForceUpdate && !isDownloading && (
               <TouchableOpacity
                 onPress={onClose}
                 className="absolute right-4 top-4 w-8 h-8 rounded-full bg-black/5 items-center justify-center z-10"
               >
-                <X size={18} color={textColor} opacity={0.5} />
+                <X size={18} color={closeIconColor} opacity={0.5} />
               </TouchableOpacity>
             )}
 
@@ -83,7 +93,9 @@ export const UpdateModal: React.FC<UpdateModalProps> = ({
                   <Text
                     className={`${subTextColor} text-[10px] font-black uppercase`}
                   >
-                    {t("updates.downloading")}
+                    {status === "installing"
+                      ? t("updates.installing")
+                      : t("updates.downloading")}
                   </Text>
                   <Text className={`${textColor} text-[10px] font-black`}>
                     {(progress * 100).toFixed(0)}%
@@ -113,7 +125,7 @@ export const UpdateModal: React.FC<UpdateModalProps> = ({
                 )}
                 <TouchableOpacity
                   onPress={handleUpdate}
-                  className={`flex-[2] py-4 rounded-2xl bg-blue-500 items-center justify-center shadow-lg shadow-blue-500/30`}
+                  className="flex-[2] py-4 rounded-2xl bg-blue-500 items-center justify-center shadow-lg shadow-blue-500/30"
                 >
                   <View className="flex-row items-center gap-2">
                     <Download size={18} color="white" strokeWidth={2.5} />

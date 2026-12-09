@@ -10,6 +10,62 @@ export interface OCRResult {
   source?: "ocr" | "voice";
 }
 
+export interface BatchOCRItem {
+  amount: number;
+  type: "expense" | "income";
+  date: string;
+  note: string;
+  categoryName?: string;
+}
+
+/**
+ * Parse chuỗi ngày giờ từ AI ("YYYY-MM-DD HH:mm:ss", "YYYY-MM-DD HH:mm", "HH:mm", v.v.)
+ * thành ISO string theo giờ địa phương.
+ */
+function parseTransferDateTime(dateTimeStr?: string | null): string {
+  const now = new Date();
+  if (!dateTimeStr || typeof dateTimeStr !== "string") {
+    return now.toISOString();
+  }
+
+  const trimmed = dateTimeStr.trim();
+
+  // Trường hợp chỉ có giờ: "HH:mm" hoặc "HH:mm:ss"
+  const timeOnlyMatch = trimmed.match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?$/);
+  if (timeOnlyMatch) {
+    const [, h, m, s] = timeOnlyMatch;
+    const d = new Date(
+      now.getFullYear(),
+      now.getMonth(),
+      now.getDate(),
+      Number(h),
+      Number(m),
+      Number(s || 0),
+    );
+    return isNaN(d.getTime()) ? now.toISOString() : d.toISOString();
+  }
+
+  // Trường hợp "YYYY-MM-DD HH:mm" hoặc "YYYY-MM-DD HH:mm:ss" hoặc "YYYY-MM-DDTHH:mm:ss"
+  const fullMatch = trimmed.match(
+    /^(\d{4})-(\d{1,2})-(\d{1,2})(?:[T\s](\d{1,2}):(\d{2})(?::(\d{2}))?)?/,
+  );
+  if (fullMatch) {
+    const [, year, month, day, h, m, s] = fullMatch;
+    const d = new Date(
+      Number(year),
+      Number(month) - 1,
+      Number(day),
+      h !== undefined ? Number(h) : now.getHours(),
+      m !== undefined ? Number(m) : now.getMinutes(),
+      s !== undefined ? Number(s) : 0,
+    );
+    return isNaN(d.getTime()) ? now.toISOString() : d.toISOString();
+  }
+
+  const fallback = new Date(trimmed);
+  return isNaN(fallback.getTime()) ? now.toISOString() : fallback.toISOString();
+}
+
 export class OCRService {
   private static getGeminiUrl() {
     const apiKey = process.env.EXPO_PUBLIC_GEMINI_API_KEY;
@@ -75,6 +131,109 @@ export class OCRService {
       }
     } catch (error) {
       console.error("OCR Error Details:", error);
+      throw error;
+    }
+  }
+
+  /**
+   * Quét 1 hoặc nhiều ảnh chụp màn hình app ngân hàng (biên lai chuyển khoản hoặc lịch sử giao dịch)
+   * và trích xuất danh sách giao dịch kèm giờ chuyển khoản chính xác.
+   */
+  static async scanBankTransferImages(
+    imageUris: string[],
+    categoryNames: string[] = [],
+  ): Promise<BatchOCRItem[]> {
+    if (!imageUris || imageUris.length === 0) return [];
+
+    try {
+      const todayStr = new Date().toISOString().slice(0, 10);
+      const imageParts = await Promise.all(
+        imageUris.map(async (uri) => {
+          const base64 = await FileSystem.readAsStringAsync(uri, {
+            encoding: "base64",
+          });
+          return {
+            inline_data: {
+              mime_type: "image/jpeg",
+              data: base64,
+            },
+          };
+        }),
+      );
+
+      const categoryHint =
+        categoryNames.length > 0
+          ? `Danh sách danh mục hiện có của người dùng: ${categoryNames.join(", ")}. Hãy chọn categoryName phù hợp nhất trong danh sách này nếu có thể.`
+          : "";
+
+      const prompt = `Bạn là trợ lý trích xuất giao dịch từ ảnh chụp màn hình ứng dụng ngân hàng / ví điện tử Việt Nam (biên lai chuyển khoản hoặc danh sách lịch sử giao dịch).
+Hôm nay là ngày ${todayStr}.
+Hãy trích xuất TẤT CẢ các giao dịch có trong ${imageUris.length} ảnh đính kèm.
+Mỗi ảnh có thể chứa 1 biên lai hoặc nhiều dòng lịch sử giao dịch.
+${categoryHint}
+
+Trả về DUY NHẤT một đối tượng JSON theo định dạng:
+{
+  "transactions": [
+    {
+      "amount": 50000,
+      "type": "expense",
+      "dateTime": "YYYY-MM-DD HH:mm:ss",
+      "note": "Nội dung chuyển khoản hoặc tên người/cửa hàng nhận",
+      "categoryName": "Tên danh mục phù hợp hoặc null"
+    }
+  ]
+}
+
+Quy tắc bắt buộc:
+- "amount": số nguyên dương (VNĐ), bỏ dấu phẩy/chấm/ký hiệu tiền tệ.
+- "type": "expense" nếu là chuyển tiền đi/thanh toán/trừ tiền (-), "income" nếu là nhận tiền/cộng tiền (+). Mặc định là "expense".
+- "dateTime": trích xuất CHÍNH XÁC ngày và giờ chuyển khoản hiển thị trên ảnh theo định dạng "YYYY-MM-DD HH:mm:ss" (hoặc "YYYY-MM-DD HH:mm"). Nếu ảnh chỉ hiển thị giờ (VD: "20:15") mà không có ngày, hãy ghép với ngày hôm nay (${todayStr}). Nếu chỉ có ngày mà không có giờ, chỉ ghi "YYYY-MM-DD".
+- "note": ngắn gọn, ưu tiên nội dung chuyển khoản hoặc tên người nhận/đơn vị thanh toán.
+- Không trả về bất kỳ văn bản giải thích hay markdown nào ngoài JSON.`;
+
+      const response = await fetch(this.getGeminiUrl(), {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          contents: [
+            {
+              parts: [{ text: prompt }, ...imageParts],
+            },
+          ],
+        }),
+      });
+
+      const data = await response.json();
+      if (data.error) {
+        await AIService.handleModelError(data.error, "ocr");
+        throw new Error(`Gemini Error: ${data.error.message}`);
+      }
+
+      const textResponse =
+        data.candidates?.[0]?.content?.parts?.[0]?.text || "";
+      if (!textResponse) throw new Error("AI không phản hồi dữ liệu");
+
+      const parsed = AIService.cleanJSON(textResponse);
+      const rawList = Array.isArray(parsed)
+        ? parsed
+        : Array.isArray(parsed?.transactions)
+          ? parsed.transactions
+          : [];
+
+      return rawList
+        .filter((item: any) => Number(item?.amount) > 0)
+        .map((item: any) => ({
+          amount: Math.round(Number(item.amount)),
+          type: item.type === "income" ? "income" : "expense",
+          date: parseTransferDateTime(item.dateTime || item.date),
+          note: String(item.note || "").trim(),
+          categoryName: item.categoryName ? String(item.categoryName).trim() : undefined,
+        }));
+    } catch (error) {
+      console.error("Batch OCR Error Details:", error);
       throw error;
     }
   }

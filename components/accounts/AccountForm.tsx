@@ -1,6 +1,11 @@
 import { Button } from "@/components/ui/Button";
 import { Account } from "@/types";
 import { formatCurrency, formatCurrencyInput } from "@/utils/format";
+import {
+  BANK_ICON_PRESETS,
+  EWALLET_ICON_PRESETS,
+  getIcon,
+} from "@/utils/icons";
 import { useThemeColors } from "@/utils/theme";
 import { useAchievementStore } from "@/store/useAchievementStore";
 import DateTimePicker from "@react-native-community/datetimepicker";
@@ -143,6 +148,97 @@ export const AccountForm: React.FC<AccountFormProps> = ({
                 ))}
               </View>
             )}
+          />
+        </View>
+      )}
+
+      {(selectedType === "bank" || selectedType === "e-wallet") && (
+        <View className="mb-6">
+          <Text className={`${subTextColor} text-xs mb-3`}>
+            {selectedType === "bank"
+              ? t("accounts.choose_bank_icon")
+              : t("accounts.choose_wallet_icon")}
+          </Text>
+          <Controller
+            control={control}
+            name="icon"
+            render={({ field: { onChange, value } }) => {
+              const defaultIcon =
+                selectedType === "bank" ? "Landmark" : "Coins";
+              const presets =
+                selectedType === "bank"
+                  ? BANK_ICON_PRESETS
+                  : EWALLET_ICON_PRESETS;
+              const selectedColor = watch("color") || "#5B7FFF";
+
+              return (
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  contentContainerStyle={{ paddingRight: 16 }}
+                  className="flex-row"
+                >
+                  {/* Default Type Icon */}
+                  <TouchableOpacity
+                    onPress={() => onChange(defaultIcon)}
+                    className={`items-center mr-3 px-3 py-2.5 rounded-2xl border ${
+                      value === defaultIcon
+                        ? "border-blue-400 bg-blue-400/10"
+                        : isLight
+                          ? "border-black/10 bg-black/5"
+                          : "border-white/10 bg-white/5"
+                    }`}
+                    style={{ minWidth: 68 }}
+                  >
+                    <View className="w-8 h-8 items-center justify-center mb-1">
+                      {getIcon(defaultIcon, 24, selectedColor)}
+                    </View>
+                    <Text
+                      numberOfLines={1}
+                      className={`text-[10px] font-bold ${
+                        value === defaultIcon ? "text-blue-400" : subTextColor
+                      }`}
+                    >
+                      {t("accounts.default_icon")}
+                    </Text>
+                  </TouchableOpacity>
+
+                  {/* Bank / E-Wallet Brand Presets */}
+                  {presets.map((preset) => {
+                    const isSelected = value === preset.id;
+                    return (
+                      <TouchableOpacity
+                        key={preset.id}
+                        onPress={() => {
+                          onChange(preset.id);
+                          setValue("color", preset.color);
+                        }}
+                        className={`items-center mr-3 px-3 py-2.5 rounded-2xl border ${
+                          isSelected
+                            ? "border-blue-400 bg-blue-400/10"
+                            : isLight
+                              ? "border-black/10 bg-black/5"
+                              : "border-white/10 bg-white/5"
+                        }`}
+                        style={{ minWidth: 68 }}
+                      >
+                        <View className="w-8 h-8 items-center justify-center mb-1">
+                          {getIcon(preset.id, 28, preset.color)}
+                        </View>
+                        <Text
+                          numberOfLines={1}
+                          className={`text-[10px] font-bold ${
+                            isSelected ? "text-blue-400" : textColor
+                          }`}
+                        >
+                          {preset.name}
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </ScrollView>
+              );
+            }}
           />
         </View>
       )}

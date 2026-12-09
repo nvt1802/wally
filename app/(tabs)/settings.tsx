@@ -115,7 +115,13 @@ export default function SettingsScreen() {
     setIsCheckingUpdate(true);
     try {
       const config = await checkForUpdates();
-      if (config && config.hasUpdate) {
+      if (!config) {
+        showInfo(
+          t("common.error"),
+          t("settings.update_error", "Không thể kiểm tra cập nhật lúc này."),
+          "warning",
+        );
+      } else if (config.hasUpdate) {
         setUpdateConfig(config);
       } else {
         showInfo(

@@ -1,4 +1,9 @@
 import { VoiceModal } from "@/components/modals/VoiceModal";
+import { BatchTransactionForm } from "@/components/transactions/BatchTransactionForm";
+import {
+  EntryMode,
+  EntryModeSwitcher,
+} from "@/components/transactions/EntryModeSwitcher";
 import { OCRScanner } from "@/components/transactions/OCRScanner";
 import { TransactionForm } from "@/components/transactions/TransactionForm";
 import { TransactionHeader } from "@/components/transactions/TransactionHeader";
@@ -26,6 +31,8 @@ export default function AddTransactionScreen() {
   const [ocrData, setOcrData] = useState<OCRResult | undefined>(undefined);
   const [isProcessingVoice, setIsProcessingVoice] = useState(false);
   const [focusKey, setFocusKey] = useState(0);
+  const [entryMode, setEntryMode] = useState<EntryMode>("single");
+  const [batchScanTrigger, setBatchScanTrigger] = useState(0);
 
   const isLight = isLightTheme(appTheme);
   const textColor = isLight ? "text-slate-900" : "text-white";
@@ -88,19 +95,43 @@ export default function AddTransactionScreen() {
             isEditing={!!transactionId}
             textColor={textColor}
             subTextColor={subTextColor}
-            onScanPress={() => setShowScanner(true)}
-            onVoicePress={() => setShowVoice(true)}
+            onScanPress={() => {
+              if (entryMode === "batch") {
+                setBatchScanTrigger((prev) => prev + 1);
+              } else {
+                setShowScanner(true);
+              }
+            }}
+            onVoicePress={entryMode === "single" ? () => setShowVoice(true) : undefined}
             isProcessingVoice={isProcessingVoice}
           />
 
-          <TransactionForm
-            key={`add-form-${focusKey}`}
-            transactionId={transactionId}
-            ocrData={ocrData}
-            onSuccess={() => {
-              router.replace("/transactions");
-            }}
-          />
+          {!transactionId && (
+            <EntryModeSwitcher
+              mode={entryMode}
+              onModeChange={setEntryMode}
+              isLight={isLight}
+            />
+          )}
+
+          {entryMode === "batch" && !transactionId ? (
+            <BatchTransactionForm
+              key={`batch-form-${focusKey}`}
+              scanTrigger={batchScanTrigger}
+              onSuccess={() => {
+                router.replace("/transactions");
+              }}
+            />
+          ) : (
+            <TransactionForm
+              key={`add-form-${focusKey}`}
+              transactionId={transactionId}
+              ocrData={ocrData}
+              onSuccess={() => {
+                router.replace("/transactions");
+              }}
+            />
+          )}
         </ScrollView>
       </KeyboardAvoidingView>
 

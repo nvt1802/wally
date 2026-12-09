@@ -21,6 +21,9 @@ interface TransactionState {
   addTransaction: (
     transaction: Omit<Transaction, "id" | "createdAt" | "updatedAt">,
   ) => Promise<void>;
+  addTransactionsBatch: (
+    transactions: Omit<Transaction, "id" | "createdAt" | "updatedAt">[],
+  ) => Promise<void>;
   updateTransaction: (
     id: string,
     transaction: Omit<Transaction, "id" | "createdAt" | "updatedAt">,
@@ -169,6 +172,115 @@ export const useTransactionStore = create<TransactionState>((set, get) => ({
       updateWidgets().catch(console.error);
     } catch (error) {
       console.error("Failed to add transaction:", error);
+      throw error;
+    }
+  },
+
+  addTransactionsBatch: async (items) => {
+    if (!items || items.length === 0) return;
+
+    try {
+      const db = await getDb();
+      const now = new Date().toISOString();
+
+      await db.withTransactionAsync(async () => {
+        for (const data of items) {
+          const id = Crypto.randomUUID();
+          await db.runAsync(
+            `INSERT INTO transactions (id, type, amount, account_id, to_account_id, category_id, note, date, exclude_from_report, wallet_id, created_by, created_at, updated_at) 
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            [
+              id,
+              data.type,
+              data.amount,
+              data.accountId,
+              data.toAccountId || null,
+              data.categoryId || null,
+              data.note,
+              data.date,
+              data.excludeFromReport ? 1 : 0,
+              data.walletId || null,
+              data.createdBy || null,
+              now,
+              now,
+            ],
+          );
+
+          const nowAt = new Date().toISOString();
+          if (data.type === "income") {
+            await db.runAsync(
+              "UPDATE accounts SET current_balance = current_balance + ?, updated_at = ? WHERE id = ?",
+              [data.amount, nowAt, data.accountId],
+            );
+          } else if (data.type === "expense") {
+            await db.runAsync(
+              "UPDATE accounts SET current_balance = current_balance - ?, updated_at = ? WHERE id = ?",
+              [data.amount, nowAt, data.accountId],
+            );
+          } else if (data.type === "transfer" && data.toAccountId) {
+            await db.runAsync(
+              "UPDATE accounts SET current_balance = current_balance - ?, updated_at = ? WHERE id = ?",
+              [data.amount, nowAt, data.accountId],
+            );
+            await db.runAsync(
+              "UPDATE accounts SET current_balance = current_balance + ?, updated_at = ? WHERE id = ?",
+              [data.amount, nowAt, data.toAccountId],
+            );
+          }
+        }
+      });
+
+      const month = items[0].date.substring(0, 7);
+      await get().fetchTransactions(month);
+      await useAccountStore.getState().fetchAccounts();
+
+      SyncService.sync().catch(console.error);
+
+      AchievementService.updateProgress(
+        "count_transactions",
+        items.length,
+      ).catch(console.error);
+
+      const totalXP = items.reduce(
+        (sum, item) => sum + calculateTransactionXP(item.amount),
+        0,
+      );
+      AchievementService.addExperience(totalXP).catch(console.error);
+
+      // Check Daily Spending Limit for unique expense dates
+      const expenseDates = Array.from(
+        new Set(
+          items
+            .filter((item) => item.type === "expense")
+            .map((item) => item.date.substring(0, 10)),
+        ),
+      );
+
+      if (expenseDates.length > 0) {
+        const { dailySpendingLimit } = useSettingsStore.getState();
+        if (dailySpendingLimit > 0) {
+          for (const dateStr of expenseDates) {
+            const todayResult = await db.getFirstAsync<{ total: number }>(
+              "SELECT SUM(amount) as total FROM transactions WHERE is_deleted = 0 AND COALESCE(exclude_from_report, 0) = 0 AND type = 'expense' AND date(date) = date(?)",
+              [dateStr],
+            );
+            const currentTotal = todayResult?.total || 0;
+            if (currentTotal > dailySpendingLimit) {
+              useToastStore.getState().showToast(
+                i18n.t("settings.daily_limit_exceeded", {
+                  limit: formatCurrency(dailySpendingLimit),
+                }),
+                "info",
+              );
+              break;
+            }
+          }
+        }
+      }
+
+      updateWidgets().catch(console.error);
+    } catch (error) {
+      console.error("Failed to add transactions batch:", error);
       throw error;
     }
   },
