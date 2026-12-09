@@ -1,6 +1,5 @@
 import i18n from "@/lib/i18n";
 import { formatCurrency } from "@/utils/format";
-import { updateWidgets } from "@/utils/widget-sync";
 import * as Crypto from "expo-crypto";
 import { create } from "zustand";
 import { getDb } from "../db/client";
@@ -167,9 +166,6 @@ export const useTransactionStore = create<TransactionState>((set, get) => ({
           }
         }
       }
-
-      // Update Widgets
-      updateWidgets().catch(console.error);
     } catch (error) {
       console.error("Failed to add transaction:", error);
       throw error;
@@ -277,8 +273,6 @@ export const useTransactionStore = create<TransactionState>((set, get) => ({
           }
         }
       }
-
-      updateWidgets().catch(console.error);
     } catch (error) {
       console.error("Failed to add transactions batch:", error);
       throw error;
@@ -390,7 +384,6 @@ export const useTransactionStore = create<TransactionState>((set, get) => ({
       }
 
       SyncService.sync().catch(console.error);
-      updateWidgets().catch(console.error);
     } catch (error) {
       console.error("Failed to update transaction:", error);
       throw error;
@@ -448,7 +441,6 @@ export const useTransactionStore = create<TransactionState>((set, get) => ({
 
       // Trigger background sync
       SyncService.sync().catch(console.error);
-      updateWidgets().catch(console.error);
     } catch (error) {
       console.error("Failed to delete transaction:", error);
       throw error;

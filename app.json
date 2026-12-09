@@ -47,27 +47,6 @@
         }
       ],
       "expo-notifications",
-      [
-        "react-native-android-widget",
-        {
-          "widgets": [
-            {
-              "name": "BalanceWidget",
-              "label": "Wally: Số dư",
-              "minWidth": "100dp",
-              "minHeight": "100dp",
-              "description": "Hiển thị số dư tổng quát của bạn"
-            },
-            {
-              "name": "QuickActionWidget",
-              "label": "Wally: Lối tắt",
-              "minWidth": "200dp",
-              "minHeight": "80dp",
-              "description": "Truy cập nhanh ghi chép giao dịch"
-            }
-          ]
-        }
-      ],
       "@react-native-voice/voice"
     ],
     "experiments": {

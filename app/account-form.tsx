@@ -14,6 +14,8 @@ import { useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import {
   ImageBackground,
+  KeyboardAvoidingView,
+  Platform,
   ScrollView,
   Text,
   TouchableOpacity,
@@ -338,32 +340,38 @@ export default function AccountFormScreen() {
         <View className="w-11" />
       </View>
 
-      <ScrollView
-        ref={modalScrollViewRef}
-        className="flex-1 px-5"
-        contentContainerStyle={{ paddingBottom: 100 }}
-        showsVerticalScrollIndicator={false}
+      <KeyboardAvoidingView
+        style={{ flex: 1 }}
+        behavior={Platform.OS === "ios" ? "padding" : "height"}
       >
-        <AccountForm
-          form={
-            {
-              control,
-              handleSubmit,
-              reset,
-              setValue,
-              watch,
-              formState: { errors },
-            } as any
-          }
-          editingAccount={editingAccount || null}
-          onDelete={() => setDeleteModalVisible(true)}
-          onSubmit={onSubmit}
-          onFormError={() => showToast(t("accounts.validation_error"), "error")}
-          accounts={accounts}
-          modalScrollViewRef={modalScrollViewRef}
-          onSettle={triggerSettle}
-        />
-      </ScrollView>
+        <ScrollView
+          ref={modalScrollViewRef}
+          className="flex-1 px-5"
+          contentContainerStyle={{ paddingBottom: 140 }}
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+        >
+          <AccountForm
+            form={
+              {
+                control,
+                handleSubmit,
+                reset,
+                setValue,
+                watch,
+                formState: { errors },
+              } as any
+            }
+            editingAccount={editingAccount || null}
+            onDelete={() => setDeleteModalVisible(true)}
+            onSubmit={onSubmit}
+            onFormError={() => showToast(t("accounts.validation_error"), "error")}
+            accounts={accounts}
+            modalScrollViewRef={modalScrollViewRef}
+            onSettle={triggerSettle}
+          />
+        </ScrollView>
+      </KeyboardAvoidingView>
 
       <SettlementModal
         visible={settleModalVisible}

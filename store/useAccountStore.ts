@@ -1,6 +1,5 @@
 import { getDb } from "@/db/client";
 import { Account, AccountType } from "@/types";
-import { updateWidgets } from "@/utils/widget-sync";
 import * as Crypto from "expo-crypto";
 import { create } from "zustand";
 import { AchievementService } from "../services/AchievementService";
@@ -182,9 +181,6 @@ export const useAccountStore = create<AccountState>((set, get) => ({
 
       // Reward XP for adding account
       AchievementService.addExperience(30).catch(console.error);
-
-      // Update Widgets
-      updateWidgets().catch(console.error);
     } catch (error) {
       console.error("Failed to add account:", error);
       throw error;
@@ -195,6 +191,14 @@ export const useAccountStore = create<AccountState>((set, get) => ({
     try {
       const db = await getDb();
       const now = new Date().toISOString();
+
+      const existing = await db.getFirstAsync<{
+        initial_balance: number;
+        current_balance: number;
+      }>(
+        "SELECT initial_balance, current_balance FROM accounts WHERE id = ?",
+        [id],
+      );
 
       const fields: string[] = [];
       const values: any[] = [];
@@ -215,9 +219,17 @@ export const useAccountStore = create<AccountState>((set, get) => ({
         fields.push(`${dbKey} = ?`);
         values.push(value === undefined ? null : value);
 
-        if (dbKey === "initial_balance") {
-          fields.push("current_balance = ?");
-          values.push(value === undefined ? null : value);
+        // Chỉ điều chỉnh current_balance theo phần chênh lệch của initial_balance
+        // để không làm mất lịch sử chi tiêu / thu nhập / chuyển tiền tạo sổ tiết kiệm
+        if (dbKey === "initial_balance" && existing) {
+          const newInitial = Number(value) || 0;
+          const oldInitial = Number(existing.initial_balance) || 0;
+          const oldCurrent = Number(existing.current_balance) || 0;
+          const delta = newInitial - oldInitial;
+          if (delta !== 0) {
+            fields.push("current_balance = ?");
+            values.push(oldCurrent + delta);
+          }
         }
       });
 
@@ -230,7 +242,6 @@ export const useAccountStore = create<AccountState>((set, get) => ({
 
       await get().fetchAccounts();
       SyncService.sync().catch(console.error);
-      updateWidgets().catch(console.error);
     } catch (error) {
       console.error("Failed to update account:", error);
       throw error;
@@ -377,7 +388,6 @@ export const useAccountStore = create<AccountState>((set, get) => ({
 
       await get().fetchAccounts();
       SyncService.sync().catch(console.error);
-      updateWidgets().catch(console.error);
     } catch (error) {
       console.error("Store delete error:", error);
       throw error;

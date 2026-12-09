@@ -32,7 +32,6 @@ import { useCategoryStore } from "@/store/useCategoryStore";
 import { useSecurityStore } from "@/store/useSecurityStore";
 import { useSettingsStore } from "@/store/useSettingsStore";
 import { useTransactionStore } from "@/store/useTransactionStore";
-import { updateWidgets } from "@/utils/widget-sync";
 import Constants, { ExecutionEnvironment } from "expo-constants";
 import {
   GoogleAuthProvider,
@@ -228,7 +227,6 @@ export default function RootLayout() {
         await seedData();
         await checkMaturity();
         await RecurringService.checkAndProcess();
-        updateWidgets().catch(console.error);
         setIsReady(true);
       } catch (error) {
         console.error("Failed to initialize app:", error);
