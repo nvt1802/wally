@@ -1,7 +1,7 @@
 {
   "name": "wally",
   "main": "index.js",
-  "version": "2.3.1",
+  "version": "2.4.0",
   "scripts": {
     "start": "npx expo start -c",
     "reset-project": "node ./scripts/reset-project.js",
@@ -57,6 +57,7 @@
     "expo-web-browser": "~15.0.10",
     "firebase": "^12.12.1",
     "i18next": "^26.0.8",
+    "llama.rn": "^0.13.1",
     "lucide-react-native": "^1.11.0",
     "nativewind": "^4.2.3",
     "react": "19.1.0",

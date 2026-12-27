@@ -2,6 +2,8 @@ import { auth } from "@/lib/firebase";
 import { Transaction } from "@/types";
 import i18next, { t } from "i18next";
 import { useSettingsStore } from "../store/useSettingsStore";
+import { AIUsageService } from "./AIUsageService";
+import { ChatMessageInput, LocalLLMService } from "./LocalLLMService";
 
 export interface AIForecastResult {
   forecastAmount: number;
@@ -35,10 +37,17 @@ export class AIService {
         throw new Error(`Gemini Error: ${data.error.message}`);
       }
 
-      // Filter models that support generateContent
-      return (data.models || []).filter((m: any) =>
-        m.supportedGenerationMethods?.includes("generateContent"),
-      );
+      // Filter models that support text/multimodal generateContent (exclude TTS/embedding/image-gen)
+      return (data.models || []).filter((m: any) => {
+        const name = String(m.name || "").toLowerCase();
+        return (
+          m.supportedGenerationMethods?.includes("generateContent") &&
+          !name.includes("tts") &&
+          !name.includes("embedding") &&
+          !name.includes("imagen") &&
+          !name.includes("veo")
+        );
+      });
     } catch (error) {
       console.error("AIService - List Models Error:", error);
       return [];
@@ -70,12 +79,31 @@ export class AIService {
     else if (feature === "forecast") currentModel = aiModelForecast;
     else if (feature === "ocr") currentModel = aiModelOCR;
 
-    if (availableModels.length > 1) {
-      const currentIndex = availableModels.findIndex(
+    if (feature) {
+      await AIUsageService.recordError(feature, currentModel, error);
+    }
+
+    // Không tự động chuyển model local sang cloud
+    if (LocalLLMService.isLocalModel(currentModel)) {
+      return;
+    }
+
+    const cloudCandidates = availableModels.filter((m) => {
+      const name = String(m.name || "").toLowerCase();
+      return (
+        !name.includes("tts") &&
+        !name.includes("embedding") &&
+        !name.includes("imagen") &&
+        !name.includes("veo")
+      );
+    });
+
+    if (cloudCandidates.length > 1) {
+      const currentIndex = cloudCandidates.findIndex(
         (m) => m.name === currentModel,
       );
-      const nextIndex = (currentIndex + 1) % availableModels.length;
-      const nextModel = availableModels[nextIndex].name;
+      const nextIndex = (currentIndex + 1) % cloudCandidates.length;
+      const nextModel = cloudCandidates[nextIndex].name;
 
       console.log(
         `AIService - Switching ${feature || "global"} from ${currentModel} to ${nextModel}`,
@@ -125,6 +153,29 @@ export class AIService {
       `;
 
       const model = useSettingsStore.getState().aiModelForecast;
+
+      if (LocalLLMService.isLocalModel(model)) {
+        try {
+          const localRes = await LocalLLMService.generateCompletion(
+            model,
+            [{ role: "user", content: prompt }],
+            { maxTokens: 384, temperature: 0.2 },
+          );
+          AIUsageService.recordSuccess("forecast", model, {
+            totalTokenCount: localRes.totalTokens,
+          }).catch(console.error);
+          const parsed = this.cleanJSON(localRes.text);
+          return {
+            forecastAmount: parsed.forecastAmount || totalExpense,
+            insights: parsed.insights || [],
+            analysis: parsed.analysis || "",
+          };
+        } catch (localErr) {
+          await AIUsageService.recordError("forecast", model, localErr);
+          throw localErr;
+        }
+      }
+
       const isGemma = model.includes("gemma");
 
       const generationConfig: any = {};
@@ -147,6 +198,12 @@ export class AIService {
         await this.handleModelError(data.error, "forecast");
         throw new Error(`Gemini Error: ${data.error.message}`);
       }
+
+      AIUsageService.recordSuccess(
+        "forecast",
+        useSettingsStore.getState().aiModelForecast,
+        data.usageMetadata,
+      ).catch(console.error);
 
       let textResponse = data.candidates?.[0]?.content?.parts?.[0]?.text || "";
       if (!textResponse) throw new Error("AI không phản hồi");
@@ -236,6 +293,23 @@ export class AIService {
         generationConfig.response_mime_type = "application/json";
       }
 
+      if (LocalLLMService.isLocalModel(model)) {
+        try {
+          const localRes = await LocalLLMService.generateCompletion(
+            model,
+            [{ role: "user", content: prompt }],
+            { maxTokens: 256, temperature: 0.1 },
+          );
+          AIUsageService.recordSuccess("voice", model, {
+            totalTokenCount: localRes.totalTokens,
+          }).catch(console.error);
+          return this.cleanJSON(localRes.text);
+        } catch (localErr) {
+          await AIUsageService.recordError("voice", model, localErr);
+          return {};
+        }
+      }
+
       const response = await fetch(this.getGeminiUrl("voice"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -251,6 +325,12 @@ export class AIService {
         await this.handleModelError(data.error, "voice");
         return {};
       }
+
+      AIUsageService.recordSuccess(
+        "voice",
+        model,
+        data.usageMetadata,
+      ).catch(console.error);
 
       const textResponse =
         data.candidates?.[0]?.content?.parts?.[0]?.text || "{}";
@@ -370,6 +450,34 @@ IMPORTANT RESPONSE RULES:
         parts: [{ text: `${systemPrompt}\n\n${questionPrefix} ${userInput}` }],
       });
 
+      const chatModel = useSettingsStore.getState().aiModelChat;
+      if (LocalLLMService.isLocalModel(chatModel)) {
+        try {
+          const localMessages: ChatMessageInput[] = [
+            { role: "system", content: systemPrompt },
+            ...history.slice(-6).map((msg) => ({
+              role: (msg.sender === "user" ? "user" : "assistant") as
+                | "user"
+                | "assistant",
+              content: msg.text,
+            })),
+            { role: "user", content: userInput },
+          ];
+          const localRes = await LocalLLMService.generateCompletion(
+            chatModel,
+            localMessages,
+            { maxTokens: 512, temperature: 0.6 },
+          );
+          AIUsageService.recordSuccess("chat", chatModel, {
+            totalTokenCount: localRes.totalTokens,
+          }).catch(console.error);
+          return localRes.text;
+        } catch (localErr) {
+          await AIUsageService.recordError("chat", chatModel, localErr);
+          throw localErr;
+        }
+      }
+
       const generationConfig: any = {};
       // Chat should NOT use JSON mode as it needs to return conversational Markdown
 
@@ -388,6 +496,12 @@ IMPORTANT RESPONSE RULES:
         await this.handleModelError(data.error, "chat");
         throw new Error(`Gemini Error: ${data.error.message}`);
       }
+
+      AIUsageService.recordSuccess(
+        "chat",
+        useSettingsStore.getState().aiModelChat,
+        data.usageMetadata,
+      ).catch(console.error);
 
       let aiText = data.candidates?.[0]?.content?.parts?.[0]?.text || "";
 

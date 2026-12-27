@@ -1,6 +1,8 @@
 import * as FileSystem from "expo-file-system/legacy";
 import { useSettingsStore } from "../store/useSettingsStore";
 import { AIService } from "./AIService";
+import { AIUsageService } from "./AIUsageService";
+import { LocalLLMService } from "./LocalLLMService";
 
 export interface OCRResult {
   amount?: number;
@@ -75,45 +77,76 @@ export class OCRService {
 
   static async scanReceipt(imageUri: string): Promise<OCRResult> {
     try {
-      const base64 = await FileSystem.readAsStringAsync(imageUri, {
-        encoding: "base64",
-      });
+      const ocrModel = useSettingsStore.getState().aiModelOCR;
+      const isLocal = LocalLLMService.isLocalModel(ocrModel);
 
-      const prompt = `Trích xuất dữ liệu từ hóa đơn này. Trả về DUY NHẤT một đối tượng JSON với các trường: 
+      const prompt = isLocal
+        ? `Extract the total amount, date, and store/recipient name from this image. Reply ONLY with valid JSON: {"amount": 50000, "date": "YYYY-MM-DD", "merchant": "name"}.`
+        : `Trích xuất dữ liệu từ hóa đơn này. Trả về DUY NHẤT một đối tượng JSON với các trường: 
       amount (số, tổng tiền), date (chuỗi, định dạng YYYY-MM-DD), merchant (chuỗi, tên cửa hàng). 
       Nếu không tìm thấy trường nào, hãy để null. Không trả về bất kỳ văn bản nào khác ngoài JSON.`;
 
-      const response = await fetch(this.getGeminiUrl(), {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          contents: [
-            {
-              parts: [
-                { text: prompt },
-                {
-                  inline_data: {
-                    mime_type: "image/jpeg",
-                    data: base64,
+      let textResponse = "";
+
+      if (LocalLLMService.isLocalModel(ocrModel)) {
+        try {
+          const localRes = await LocalLLMService.generateVisionCompletion(
+            ocrModel,
+            prompt,
+            [imageUri],
+            { maxTokens: 256, temperature: 0.1 },
+          );
+          AIUsageService.recordSuccess("ocr", ocrModel, {
+            totalTokenCount: localRes.totalTokens,
+          }).catch(console.error);
+          textResponse = localRes.text;
+        } catch (localErr) {
+          await AIUsageService.recordError("ocr", ocrModel, localErr);
+          throw localErr;
+        }
+      } else {
+        const base64 = await FileSystem.readAsStringAsync(imageUri, {
+          encoding: "base64",
+        });
+
+        const response = await fetch(this.getGeminiUrl(), {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            contents: [
+              {
+                parts: [
+                  { text: prompt },
+                  {
+                    inline_data: {
+                      mime_type: "image/jpeg",
+                      data: base64,
+                    },
                   },
-                },
-              ],
-            },
-          ],
-        }),
-      });
+                ],
+              },
+            ],
+          }),
+        });
 
-      const data = await response.json();
-      console.log("Gemini Response:", JSON.stringify(data, null, 2));
+        const data = await response.json();
+        console.log("Gemini Response:", JSON.stringify(data, null, 2));
 
-      if (data.error) {
-        await AIService.handleModelError(data.error, "ocr");
-        throw new Error(`Gemini Error: ${data.error.message}`);
+        if (data.error) {
+          await AIService.handleModelError(data.error, "ocr");
+          throw new Error(`Gemini Error: ${data.error.message}`);
+        }
+
+        AIUsageService.recordSuccess(
+          "ocr",
+          useSettingsStore.getState().aiModelOCR,
+          data.usageMetadata,
+        ).catch(console.error);
+
+        textResponse = data.candidates?.[0]?.content?.parts?.[0]?.text || "";
       }
-
-      let textResponse = data.candidates?.[0]?.content?.parts?.[0]?.text || "";
       if (!textResponse) throw new Error("AI không phản hồi dữ liệu");
 
       try {
@@ -147,26 +180,20 @@ export class OCRService {
 
     try {
       const todayStr = new Date().toISOString().slice(0, 10);
-      const imageParts = await Promise.all(
-        imageUris.map(async (uri) => {
-          const base64 = await FileSystem.readAsStringAsync(uri, {
-            encoding: "base64",
-          });
-          return {
-            inline_data: {
-              mime_type: "image/jpeg",
-              data: base64,
-            },
-          };
-        }),
-      );
 
       const categoryHint =
         categoryNames.length > 0
           ? `Danh sách danh mục hiện có của người dùng: ${categoryNames.join(", ")}. Hãy chọn categoryName phù hợp nhất trong danh sách này nếu có thể.`
           : "";
 
-      const prompt = `Bạn là trợ lý trích xuất giao dịch từ ảnh chụp màn hình ứng dụng ngân hàng / ví điện tử Việt Nam (biên lai chuyển khoản hoặc danh sách lịch sử giao dịch).
+      const ocrModel = useSettingsStore.getState().aiModelOCR;
+      const isLocal = LocalLLMService.isLocalModel(ocrModel);
+
+      const prompt = isLocal
+        ? `Read the text in the attached ${imageUris.length} image(s) and list every item shown with its numeric amount (integer VND, no dots/commas), direction ("expense" for outgoing/minus or "income" for incoming/plus), timestamp ("YYYY-MM-DD HH:mm:ss", default date ${todayStr} if only time is shown), and short description.
+Reply ONLY with JSON:
+{"transactions":[{"amount":50000,"type":"expense","dateTime":"${todayStr} 12:00:00","note":"short description","categoryName":null}]}`
+        : `Bạn là trợ lý trích xuất giao dịch từ ảnh chụp màn hình ứng dụng ngân hàng / ví điện tử Việt Nam (biên lai chuyển khoản hoặc danh sách lịch sử giao dịch).
 Hôm nay là ngày ${todayStr}.
 Hãy trích xuất TẤT CẢ các giao dịch có trong ${imageUris.length} ảnh đính kèm.
 Mỗi ảnh có thể chứa 1 biên lai hoặc nhiều dòng lịch sử giao dịch.
@@ -192,28 +219,67 @@ Quy tắc bắt buộc:
 - "note": ngắn gọn, ưu tiên nội dung chuyển khoản hoặc tên người nhận/đơn vị thanh toán.
 - Không trả về bất kỳ văn bản giải thích hay markdown nào ngoài JSON.`;
 
-      const response = await fetch(this.getGeminiUrl(), {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          contents: [
-            {
-              parts: [{ text: prompt }, ...imageParts],
-            },
-          ],
-        }),
-      });
+      let textResponse = "";
 
-      const data = await response.json();
-      if (data.error) {
-        await AIService.handleModelError(data.error, "ocr");
-        throw new Error(`Gemini Error: ${data.error.message}`);
+      if (LocalLLMService.isLocalModel(ocrModel)) {
+        try {
+          const localRes = await LocalLLMService.generateVisionCompletion(
+            ocrModel,
+            prompt,
+            imageUris,
+            { maxTokens: 768, temperature: 0.1 },
+          );
+          AIUsageService.recordSuccess("ocr", ocrModel, {
+            totalTokenCount: localRes.totalTokens,
+          }).catch(console.error);
+          textResponse = localRes.text;
+        } catch (localErr) {
+          await AIUsageService.recordError("ocr", ocrModel, localErr);
+          throw localErr;
+        }
+      } else {
+        const imageParts = await Promise.all(
+          imageUris.map(async (uri) => {
+            const base64 = await FileSystem.readAsStringAsync(uri, {
+              encoding: "base64",
+            });
+            return {
+              inline_data: {
+                mime_type: "image/jpeg",
+                data: base64,
+              },
+            };
+          }),
+        );
+
+        const response = await fetch(this.getGeminiUrl(), {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            contents: [
+              {
+                parts: [{ text: prompt }, ...imageParts],
+              },
+            ],
+          }),
+        });
+
+        const data = await response.json();
+        if (data.error) {
+          await AIService.handleModelError(data.error, "ocr");
+          throw new Error(`Gemini Error: ${data.error.message}`);
+        }
+
+        AIUsageService.recordSuccess(
+          "ocr",
+          useSettingsStore.getState().aiModelOCR,
+          data.usageMetadata,
+        ).catch(console.error);
+
+        textResponse = data.candidates?.[0]?.content?.parts?.[0]?.text || "";
       }
-
-      const textResponse =
-        data.candidates?.[0]?.content?.parts?.[0]?.text || "";
       if (!textResponse) throw new Error("AI không phản hồi dữ liệu");
 
       const parsed = AIService.cleanJSON(textResponse);

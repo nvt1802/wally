@@ -47,6 +47,7 @@
         }
       ],
       "expo-notifications",
+      "llama.rn",
       "@react-native-voice/voice"
     ],
     "experiments": {

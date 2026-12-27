@@ -1,9 +1,18 @@
+import { Dialog } from "@/components/ui/Dialog";
 import { GlassCard } from "@/components/ui/GlassCard";
+import { AIUsageService, AIUsageSummary } from "@/services/AIUsageService";
+import {
+  LOCAL_GGUF_PRESETS,
+  LocalLLMService,
+  LocalModelInfo,
+} from "@/services/LocalLLMService";
 import { useSettingsStore } from "@/store/useSettingsStore";
 import { getAppBackground, useThemeColors } from "@/utils/theme";
 import * as Haptics from "expo-haptics";
-import { Stack, useRouter } from "expo-router";
+import { Stack, useFocusEffect, useRouter } from "expo-router";
 import {
+  Activity,
+  AlertCircle,
   Bot,
   Brain,
   Camera,
@@ -11,12 +20,18 @@ import {
   ChevronLeft,
   ChevronRight,
   Cpu,
+  Download,
+  FolderPlus,
+  HardDrive,
   Mic,
   PieChart,
+  RotateCcw,
   Sparkles,
+  Trash2,
+  X,
   Zap,
 } from "lucide-react-native";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   ActivityIndicator,
@@ -65,12 +80,110 @@ export default function AISettingsScreen() {
   const [selectingFeature, setSelectingFeature] = useState<FeatureType | null>(
     null,
   );
+  const [usageSummary, setUsageSummary] = useState<AIUsageSummary | null>(null);
+  const [localModels, setLocalModels] = useState<LocalModelInfo[]>([]);
+  const [downloadingModelKey, setDownloadingModelKey] = useState<string | null>(
+    null,
+  );
+  const [downloadProgress, setDownloadProgress] = useState<number>(0);
+  const [errorDialog, setErrorDialog] = useState<{
+    visible: boolean;
+    message: string;
+  }>({ visible: false, message: "" });
+
+  const loadUsage = useCallback(async () => {
+    const [summary, locals] = await Promise.all([
+      AIUsageService.getSummary(),
+      LocalLLMService.listModels(),
+    ]);
+    setUsageSummary(summary);
+    setLocalModels(locals);
+  }, []);
+
+  useFocusEffect(
+    useCallback(() => {
+      loadUsage();
+    }, [loadUsage]),
+  );
 
   useEffect(() => {
     if (availableModels.length === 0) {
       fetchAvailableModels();
     }
-  }, []);
+  }, [availableModels.length, fetchAvailableModels]);
+
+  const handleResetUsage = async () => {
+    Haptics.selectionAsync();
+    const empty = await AIUsageService.resetStats();
+    setUsageSummary(empty);
+  };
+
+  const handleDownloadLocalModel = async (model: LocalModelInfo) => {
+    const preset = LOCAL_GGUF_PRESETS.find((p) => p.fileName === model.fileName);
+    if (!preset || downloadingModelKey) return;
+
+    try {
+      Haptics.selectionAsync();
+      setDownloadingModelKey(model.modelKey);
+      setDownloadProgress(0);
+      await LocalLLMService.downloadModel(preset, (p) =>
+        setDownloadProgress(p),
+      );
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      await loadUsage();
+    } catch (error: any) {
+      console.error("Download local model error:", error);
+      setErrorDialog({
+        visible: true,
+        message: error?.message || "Không thể tải mô hình. Vui lòng thử lại.",
+      });
+    } finally {
+      setDownloadingModelKey(null);
+      setDownloadProgress(0);
+    }
+  };
+
+  const handleCancelLocalDownload = async () => {
+    await LocalLLMService.cancelDownload();
+    setDownloadingModelKey(null);
+    setDownloadProgress(0);
+  };
+
+  const handleImportLocalModel = async () => {
+    try {
+      Haptics.selectionAsync();
+      const imported = await LocalLLMService.importCustomModel();
+      if (imported) {
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+        await loadUsage();
+      }
+    } catch (error: any) {
+      setErrorDialog({
+        visible: true,
+        message: error?.message || "Không thể nhập file mô hình.",
+      });
+    }
+  };
+
+  const handleDeleteLocalModel = async (modelKey: string) => {
+    Haptics.selectionAsync();
+    await LocalLLMService.deleteModel(modelKey);
+
+    // Nếu tính năng nào đang dùng model vừa xóa, chuyển về mặc định
+    if (aiModelChat === modelKey) await updateAIModel("gemini-1.5-flash", "chat");
+    if (aiModelVoice === modelKey) await updateAIModel("gemini-1.5-flash", "voice");
+    if (aiModelForecast === modelKey)
+      await updateAIModel("gemini-1.5-flash", "forecast");
+    if (aiModelOCR === modelKey) await updateAIModel("gemini-1.5-flash", "ocr");
+
+    await loadUsage();
+  };
+
+  const formatTokenCount = (tokens: number) => {
+    if (tokens >= 1_000_000) return `${(tokens / 1_000_000).toFixed(1)}M`;
+    if (tokens >= 1_000) return `${(tokens / 1_000).toFixed(1)}K`;
+    return `${tokens}`;
+  };
 
   const handleSelectModel = async (modelId: string) => {
     if (!selectingFeature) return;
@@ -135,18 +248,110 @@ export default function AISettingsScreen() {
           className="flex-1 px-6"
           contentContainerStyle={{ paddingBottom: 40 }}
         >
-          <Text className={`${subTextColor} text-sm mb-6 leading-5`}>
+          <Text className={`${subTextColor} text-sm mb-5 leading-5`}>
             {t(
               "ai_settings.description_granular",
               "Cấu hình mô hình AI riêng biệt cho từng tính năng để tối ưu hóa hiệu suất và hạn mức.",
             )}
           </Text>
 
+          {/* Local AI Usage & Quota Card */}
+          <GlassCard borderRadius={24} className="p-5 mb-6">
+            <View className="flex-row items-center justify-between mb-3">
+              <View className="flex-row items-center gap-2">
+                <View className="w-8 h-8 rounded-xl bg-blue-500/15 items-center justify-center">
+                  <Activity size={16} color="#3B82F6" />
+                </View>
+                <Text className={`${textColor} text-sm font-black`}>
+                  {t("ai_settings.usage_title")}
+                </Text>
+              </View>
+              <TouchableOpacity
+                onPress={handleResetUsage}
+                className="w-8 h-8 rounded-full bg-black/5 items-center justify-center"
+                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+              >
+                <RotateCcw
+                  size={14}
+                  color={isLight ? "#64748B" : "#94A3B8"}
+                />
+              </TouchableOpacity>
+            </View>
+
+            <View className="flex-row gap-3 mb-3">
+              <View
+                className={`flex-1 p-3 rounded-2xl ${
+                  isLight ? "bg-black/5" : "bg-white/5"
+                }`}
+              >
+                <Text className={`${subTextColor} text-[10px] font-bold uppercase`}>
+                  {t("ai_settings.usage_today")}
+                </Text>
+                <Text className={`${textColor} text-base font-black mt-0.5`}>
+                  {t("ai_settings.usage_requests", {
+                    count: usageSummary?.totalTodayRequests ?? 0,
+                  })}
+                </Text>
+                <Text className="text-blue-500 text-[10px] font-bold mt-0.5">
+                  {formatTokenCount(usageSummary?.totalTodayTokens ?? 0)} tokens
+                </Text>
+              </View>
+
+              <View
+                className={`flex-1 p-3 rounded-2xl ${
+                  isLight ? "bg-black/5" : "bg-white/5"
+                }`}
+              >
+                <Text className={`${subTextColor} text-[10px] font-bold uppercase`}>
+                  {t("ai_settings.usage_month")}
+                </Text>
+                <Text className={`${textColor} text-base font-black mt-0.5`}>
+                  {t("ai_settings.usage_requests", {
+                    count: usageSummary?.totalMonthRequests ?? 0,
+                  })}
+                </Text>
+                <Text className="text-purple-500 text-[10px] font-bold mt-0.5">
+                  {formatTokenCount(usageSummary?.totalMonthTokens ?? 0)} tokens
+                </Text>
+              </View>
+            </View>
+
+            <Text className={`${subTextColor} text-[11px] leading-4`}>
+              {t("ai_settings.usage_note")}
+            </Text>
+          </GlassCard>
+
           {features.map((feature) => {
             const Icon = feature.icon;
             const modelInfo = availableModels.find(
               (m) => m.name === feature.currentModel,
             );
+            const fUsage = usageSummary?.byFeature[feature.id];
+            const status = fUsage?.lastStatus || "idle";
+            const statusMeta =
+              status === "quota_exceeded"
+                ? {
+                    label: t("ai_settings.status_quota"),
+                    bg: "bg-amber-500/15",
+                    text: "text-amber-500",
+                  }
+                : status === "error"
+                  ? {
+                      label: t("ai_settings.status_error"),
+                      bg: "bg-red-500/15",
+                      text: "text-red-500",
+                    }
+                  : status === "ok"
+                    ? {
+                        label: t("ai_settings.status_ok"),
+                        bg: "bg-emerald-500/15",
+                        text: "text-emerald-500",
+                      }
+                    : {
+                        label: t("ai_settings.status_idle"),
+                        bg: isLight ? "bg-black/5" : "bg-white/10",
+                        text: subTextColor,
+                      };
 
             return (
               <TouchableOpacity
@@ -164,15 +369,33 @@ export default function AISettingsScreen() {
                       <Icon size={24} color={feature.color} />
                     </View>
 
-                    <View className="flex-1">
-                      <Text className={`${textColor} font-bold text-base`}>
-                        {feature.name}
-                      </Text>
+                    <View className="flex-1 pr-2">
+                      <View className="flex-row items-center justify-between gap-2">
+                        <Text className={`${textColor} font-bold text-base`}>
+                          {feature.name}
+                        </Text>
+                        <View className={`px-2 py-0.5 rounded-full ${statusMeta.bg}`}>
+                          <Text className={`text-[9px] font-black ${statusMeta.text}`}>
+                            {statusMeta.label}
+                          </Text>
+                        </View>
+                      </View>
                       <View className="flex-row items-center mt-1">
                         <Text className="text-blue-500 text-xs font-bold">
-                          {modelInfo?.displayName || feature.currentModel}
+                          {LocalLLMService.isLocalModel(feature.currentModel)
+                            ? `${LocalLLMService.getDisplayName(feature.currentModel)} (Offline)`
+                            : modelInfo?.displayName || feature.currentModel}
                         </Text>
                       </View>
+                      <Text className={`${subTextColor} text-[10px] mt-1`}>
+                        {t("ai_settings.usage_feature_line", {
+                          today: fUsage?.todayRequests ?? 0,
+                          month: fUsage?.monthRequests ?? 0,
+                        })}
+                        {fUsage && fUsage.monthTokens > 0
+                          ? ` • ${formatTokenCount(fUsage.monthTokens)} tokens`
+                          : ""}
+                      </Text>
                     </View>
 
                     <ChevronRight
@@ -185,7 +408,134 @@ export default function AISettingsScreen() {
             );
           })}
 
-          <View className="mt-8 bg-blue-500/10 p-4 rounded-3xl border border-blue-500/20">
+          {/* Offline GGUF Models Section */}
+          <GlassCard borderRadius={24} className="p-5 mt-2 mb-6">
+            <View className="flex-row items-center justify-between mb-2">
+              <View className="flex-row items-center gap-2 flex-1 pr-2">
+                <View className="w-8 h-8 rounded-xl bg-purple-500/15 items-center justify-center">
+                  <HardDrive size={16} color="#A855F7" />
+                </View>
+                <Text className={`${textColor} text-sm font-black`}>
+                  {t("ai_settings.local_title")}
+                </Text>
+              </View>
+              <TouchableOpacity
+                onPress={handleImportLocalModel}
+                className="px-3 py-1.5 rounded-full bg-purple-500/15 flex-row items-center gap-1.5"
+              >
+                <FolderPlus size={13} color="#A855F7" />
+                <Text className="text-purple-500 text-[11px] font-bold">
+                  {t("ai_settings.local_import")}
+                </Text>
+              </TouchableOpacity>
+            </View>
+
+            <Text className={`${subTextColor} text-[11px] leading-4 mb-4`}>
+              {t("ai_settings.local_desc")}
+            </Text>
+
+            <View className="gap-3">
+              {localModels.map((lm) => {
+                const isDownloadingThis = downloadingModelKey === lm.modelKey;
+                return (
+                  <View
+                    key={lm.modelKey}
+                    className={`p-3.5 rounded-2xl border ${
+                      isLight
+                        ? "border-black/5 bg-black/[0.03]"
+                        : "border-white/10 bg-white/[0.04]"
+                    }`}
+                  >
+                    <View className="flex-row items-start justify-between gap-2">
+                      <View className="flex-1">
+                        <View className="flex-row items-center gap-2 flex-wrap">
+                          <Text className={`${textColor} text-[13px] font-bold`}>
+                            {lm.displayName}
+                          </Text>
+                          <View className="px-2 py-0.5 rounded-full bg-purple-500/15">
+                            <Text className="text-purple-500 text-[9px] font-black">
+                              {lm.sizeLabel}
+                            </Text>
+                          </View>
+                          {lm.isVision && (
+                            <View className="px-2 py-0.5 rounded-full bg-blue-500/15">
+                              <Text className="text-blue-500 text-[9px] font-black">
+                                Vision / OCR
+                              </Text>
+                            </View>
+                          )}
+                          {lm.isDownloaded && (
+                            <View className="px-2 py-0.5 rounded-full bg-emerald-500/15">
+                              <Text className="text-emerald-500 text-[9px] font-black">
+                                {t("ai_settings.local_downloaded")}
+                              </Text>
+                            </View>
+                          )}
+                        </View>
+                        <Text
+                          className={`${subTextColor} text-[11px] mt-1 leading-4`}
+                        >
+                          {lm.description}
+                        </Text>
+                      </View>
+
+                      {lm.isDownloaded ? (
+                        <TouchableOpacity
+                          onPress={() => handleDeleteLocalModel(lm.modelKey)}
+                          className="w-8 h-8 rounded-full bg-red-500/10 items-center justify-center"
+                        >
+                          <Trash2 size={14} color="#EF4444" />
+                        </TouchableOpacity>
+                      ) : isDownloadingThis ? (
+                        <TouchableOpacity
+                          onPress={handleCancelLocalDownload}
+                          className="w-8 h-8 rounded-full bg-red-500/10 items-center justify-center"
+                        >
+                          <X size={14} color="#EF4444" />
+                        </TouchableOpacity>
+                      ) : (
+                        <TouchableOpacity
+                          disabled={Boolean(downloadingModelKey)}
+                          onPress={() => handleDownloadLocalModel(lm)}
+                          className={`px-3 py-1.5 rounded-full bg-blue-500 flex-row items-center gap-1 ${
+                            downloadingModelKey ? "opacity-40" : ""
+                          }`}
+                        >
+                          <Download size={12} color="#FFFFFF" />
+                          <Text className="text-white text-[11px] font-black">
+                            {t("ai_settings.local_download")}
+                          </Text>
+                        </TouchableOpacity>
+                      )}
+                    </View>
+
+                    {isDownloadingThis && (
+                      <View className="mt-3">
+                        <View className="flex-row justify-between mb-1">
+                          <Text className="text-blue-500 text-[10px] font-bold">
+                            {t("ai_settings.local_downloading")}
+                          </Text>
+                          <Text className={`${textColor} text-[10px] font-black`}>
+                            {(downloadProgress * 100).toFixed(0)}%
+                          </Text>
+                        </View>
+                        <View className="h-1.5 w-full bg-black/10 rounded-full overflow-hidden">
+                          <View
+                            className="h-full bg-blue-500 rounded-full"
+                            style={{
+                              width: `${Math.max(4, downloadProgress * 100)}%`,
+                            }}
+                          />
+                        </View>
+                      </View>
+                    )}
+                  </View>
+                );
+              })}
+            </View>
+          </GlassCard>
+
+          <View className="mt-2 bg-blue-500/10 p-4 rounded-3xl border border-blue-500/20">
             <Text className="text-blue-500 font-bold mb-1">
               {t("ai_settings.pro_tip_title")}
             </Text>
@@ -221,6 +571,83 @@ export default function AISettingsScreen() {
               </View>
 
               <ScrollView showsVerticalScrollIndicator={false}>
+                {localModels.some(
+                  (lm) =>
+                    lm.isDownloaded &&
+                    (selectingFeature !== "ocr" || lm.isVision),
+                ) && (
+                  <View className="mb-4">
+                    <Text
+                      className={`${subTextColor} text-[11px] font-black uppercase tracking-wider mb-2`}
+                    >
+                      {t("ai_settings.local_section_title")}
+                    </Text>
+                    {localModels
+                      .filter(
+                        (lm) =>
+                          lm.isDownloaded &&
+                          (selectingFeature !== "ocr" || lm.isVision),
+                      )
+                      .map((lm) => {
+                          const currentFeatureModel = features.find(
+                            (f) => f.id === selectingFeature,
+                          )?.currentModel;
+                          const isSelected = currentFeatureModel === lm.modelKey;
+                          return (
+                            <TouchableOpacity
+                              key={lm.modelKey}
+                              onPress={() => handleSelectModel(lm.modelKey)}
+                              className={`mb-2.5 p-4 rounded-2xl border-2 ${
+                                isSelected
+                                  ? "border-purple-500"
+                                  : "border-transparent"
+                              }`}
+                              style={{
+                                backgroundColor: isLight
+                                  ? isSelected
+                                    ? "#F3E8FF"
+                                    : "#F8FAFC"
+                                  : "#1E293B",
+                              }}
+                            >
+                              <View className="flex-row items-center">
+                                <View className="w-10 h-10 rounded-xl items-center justify-center mr-3 bg-purple-500/20">
+                                  <HardDrive size={20} color="#A855F7" />
+                                </View>
+                                <View className="flex-1">
+                                  <View className="flex-row items-center gap-2">
+                                    <Text className={`${textColor} font-bold`}>
+                                      {lm.displayName}
+                                    </Text>
+                                    <View className="px-2 py-0.5 rounded-full bg-emerald-500/15">
+                                      <Text className="text-emerald-500 text-[9px] font-black">
+                                        Offline
+                                      </Text>
+                                    </View>
+                                  </View>
+                                  <Text
+                                    className={`${subTextColor} text-[10px] mt-0.5`}
+                                    numberOfLines={1}
+                                  >
+                                    {lm.sizeLabel} • {lm.description}
+                                  </Text>
+                                </View>
+                                {isSelected && (
+                                  <Check size={16} color="#A855F7" />
+                                )}
+                              </View>
+                            </TouchableOpacity>
+                          );
+                        })}
+
+                      <Text
+                        className={`${subTextColor} text-[11px] font-black uppercase tracking-wider mt-3 mb-2`}
+                      >
+                        {t("ai_settings.cloud_section_title")}
+                      </Text>
+                    </View>
+                )}
+
                 {isLoading && availableModels.length === 0 ? (
                   <ActivityIndicator
                     size="large"
@@ -280,6 +707,17 @@ export default function AISettingsScreen() {
             </View>
           </View>
         </Modal>
+        <Dialog
+          visible={errorDialog.visible}
+          onClose={() => setErrorDialog({ visible: false, message: "" })}
+          onConfirm={() => setErrorDialog({ visible: false, message: "" })}
+          title={t("common.error")}
+          description={errorDialog.message}
+          confirmLabel={t("common.close", "Đóng")}
+          isDanger={true}
+          hideCancel={true}
+          icon={AlertCircle}
+        />
       </View>
     </ImageBackground>
   );

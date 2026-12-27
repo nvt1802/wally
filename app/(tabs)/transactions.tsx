@@ -92,10 +92,10 @@ export default function TransactionsScreen() {
 
   const stats = useMemo(() => {
     const income = filteredTransactions
-      .filter((t) => t.type === "income")
+      .filter((t) => t.type === "income" && !t.excludeFromReport)
       .reduce((sum, t) => sum + t.amount, 0);
     const expense = filteredTransactions
-      .filter((t) => t.type === "expense")
+      .filter((t) => t.type === "expense" && !t.excludeFromReport)
       .reduce((sum, t) => sum + t.amount, 0);
     return { income, expense };
   }, [filteredTransactions]);

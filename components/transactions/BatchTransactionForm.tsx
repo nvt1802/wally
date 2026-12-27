@@ -1,6 +1,8 @@
 import { DatePicker } from "@/components/ui/DatePicker";
+import { Dialog } from "@/components/ui/Dialog";
 import { GlassCard } from "@/components/ui/GlassCard";
 import { LoadingOverlay } from "@/components/ui/LoadingOverlay";
+import { LocalLLMService } from "@/services/LocalLLMService";
 import { OCRService } from "@/services/OCRService";
 import { useAccountStore } from "@/store/useAccountStore";
 import { useAuthStore } from "@/store/useAuthStore";
@@ -17,6 +19,7 @@ import * as Haptics from "expo-haptics";
 import * as ImageManipulator from "expo-image-manipulator";
 import * as ImagePicker from "expo-image-picker";
 import {
+  AlertCircle,
   BarChart2,
   Calendar as CalendarIcon,
   Camera,
@@ -34,7 +37,6 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useTranslation } from "react-i18next";
 import {
   ActivityIndicator,
-  Alert,
   ScrollView,
   Switch,
   Text,
@@ -93,7 +95,19 @@ export const BatchTransactionForm: React.FC<BatchTransactionFormProps> = ({
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [isScanningImages, setIsScanningImages] = useState<boolean>(false);
   const [scanningCount, setScanningCount] = useState<number>(0);
+  const [errorDialog, setErrorDialog] = useState<{
+    visible: boolean;
+    title: string;
+    message: string;
+  }>({ visible: false, title: "", message: "" });
   const lastScanTriggerRef = useRef<number>(scanTrigger);
+
+  const showErrorDialog = useCallback(
+    (message: string, title = t("common.error")) => {
+      setErrorDialog({ visible: true, title, message });
+    },
+    [t],
+  );
   const [items, setItems] = useState<BatchItem[]>(() => [
     createEmptyItem(),
     createEmptyItem(),
@@ -168,11 +182,16 @@ export const BatchTransactionForm: React.FC<BatchTransactionFormProps> = ({
         setIsScanningImages(true);
         setScanningCount(uris.length);
 
+        const isLocalOcr = LocalLLMService.isLocalModel(
+          useSettingsStore.getState().aiModelOCR,
+        );
+        const targetWidth = isLocalOcr ? 720 : 1200;
+
         const optimizedUris = await Promise.all(
           uris.map(async (uri) => {
             const manipulated = await ImageManipulator.manipulateAsync(
               uri,
-              [{ resize: { width: 1200 } }],
+              [{ resize: { width: targetWidth } }],
               { compress: 0.7, format: ImageManipulator.SaveFormat.JPEG },
             );
             return manipulated.uri;
@@ -186,10 +205,7 @@ export const BatchTransactionForm: React.FC<BatchTransactionFormProps> = ({
         );
 
         if (!extracted || extracted.length === 0) {
-          Alert.alert(
-            t("common.error"),
-            t("transactions.batch_scan_empty"),
-          );
+          showErrorDialog(t("transactions.batch_scan_empty"));
           return;
         }
 
@@ -241,13 +257,13 @@ export const BatchTransactionForm: React.FC<BatchTransactionFormProps> = ({
       } catch (error) {
         console.error("Batch image scan error:", error);
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-        Alert.alert(t("common.error"), t("transactions.batch_scan_error"));
+        showErrorDialog(t("transactions.batch_scan_error"));
       } finally {
         setIsScanningImages(false);
         setScanningCount(0);
       }
     },
-    [categories, defaultAccountId, showToast, t],
+    [categories, defaultAccountId, showErrorDialog, showToast, t],
   );
 
   const handlePickImages = useCallback(async () => {
@@ -270,7 +286,7 @@ export const BatchTransactionForm: React.FC<BatchTransactionFormProps> = ({
     try {
       const permission = await ImagePicker.requestCameraPermissionsAsync();
       if (!permission.granted) {
-        Alert.alert(t("common.error"), t("ocr.camera_permission_title"));
+        showErrorDialog(t("ocr.camera_permission_title"));
         return;
       }
 
@@ -285,7 +301,7 @@ export const BatchTransactionForm: React.FC<BatchTransactionFormProps> = ({
     } catch (error) {
       console.error("Take photo error:", error);
     }
-  }, [processScannedUris, t]);
+  }, [processScannedUris, showErrorDialog, t]);
 
   useEffect(() => {
     if (scanTrigger !== lastScanTriggerRef.current) {
@@ -349,21 +365,20 @@ export const BatchTransactionForm: React.FC<BatchTransactionFormProps> = ({
       );
 
     if (nonEmptyEntries.length === 0) {
-      Alert.alert(t("common.error"), t("transactions.batch_error_empty"));
+      showErrorDialog(t("transactions.batch_error_empty"));
       return;
     }
 
     for (const { item, idx } of nonEmptyEntries) {
       const amt = Number(item.amount);
       if (isNaN(amt) || amt <= 0 || !item.categoryId) {
-        Alert.alert(
-          t("common.error"),
+        showErrorDialog(
           t("transactions.batch_error_incomplete", { index: idx + 1 }),
         );
         return;
       }
       if (!item.accountId) {
-        Alert.alert(t("common.error"), t("transactions.error_no_account"));
+        showErrorDialog(t("transactions.error_no_account"));
         return;
       }
     }
@@ -386,7 +401,7 @@ export const BatchTransactionForm: React.FC<BatchTransactionFormProps> = ({
       if (onSuccess) onSuccess();
     } catch (error) {
       console.error(error);
-      Alert.alert(t("common.error"), t("transactions.error_save_transaction"));
+      showErrorDialog(t("transactions.error_save_transaction"));
     } finally {
       setIsLoading(false);
     }
@@ -821,6 +836,18 @@ export const BatchTransactionForm: React.FC<BatchTransactionFormProps> = ({
       />
 
       <LoadingOverlay visible={isLoading} isLight={isLight} />
+
+      <Dialog
+        visible={errorDialog.visible}
+        onClose={() => setErrorDialog((prev) => ({ ...prev, visible: false }))}
+        onConfirm={() => setErrorDialog((prev) => ({ ...prev, visible: false }))}
+        title={errorDialog.title}
+        description={errorDialog.message}
+        confirmLabel={t("common.close", "Đóng")}
+        isDanger={true}
+        hideCancel={true}
+        icon={AlertCircle}
+      />
     </View>
   );
 };
