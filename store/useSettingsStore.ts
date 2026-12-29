@@ -2,6 +2,7 @@ import { getDb } from "@/db/client";
 import { auth } from "@/lib/firebase";
 import i18n from "@/lib/i18n";
 import { AIService } from "@/services/AIService";
+import { GoldPriceEntry, GoldPriceService } from "@/services/GoldPriceService";
 import { create } from "zustand";
 
 interface AIModelInfo {
@@ -19,6 +20,8 @@ export interface DashboardSection {
 
 interface SettingsState {
   goldPrice: number;
+  goldPrices: GoldPriceEntry[];
+  selectedGoldType: string;
   exchangeRates: Record<string, number>;
   appTheme: string;
   displayMode: string;
@@ -44,6 +47,8 @@ interface SettingsState {
   fetchSettings: () => Promise<void>;
   fetchAvailableModels: () => Promise<void>;
   fetchExternalRates: () => Promise<void>;
+  fetchGoldPrices: () => Promise<GoldPriceEntry[]>;
+  selectGoldType: (code: string) => Promise<void>;
   reset: () => void;
   updateGoldPrice: (price: number) => Promise<void>;
   updateExchangeRate: (key: string, price: number) => Promise<void>;
@@ -71,6 +76,8 @@ interface SettingsState {
 
 export const useSettingsStore = create<SettingsState>((set, get) => ({
   goldPrice: 0,
+  goldPrices: [],
+  selectedGoldType: "24K",
   exchangeRates: {
     gold: 0,
     usd: 0,
@@ -119,16 +126,22 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
       order: 3,
     },
     {
+      id: "gold_prices",
+      nameKey: "dashboard.gold_prices",
+      visible: true,
+      order: 4,
+    },
+    {
       id: "accounts_assets",
       nameKey: "dashboard.accounts_assets",
       visible: true,
-      order: 4,
+      order: 5,
     },
     {
       id: "recent_transactions",
       nameKey: "dashboard.recent_transactions",
       visible: true,
-      order: 5,
+      order: 6,
     },
   ],
 
@@ -160,7 +173,7 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
       }
     };
 
-    const [usdRate, eurRate, btcRate] = await Promise.all([
+    const [usdRate, eurRate, btcRate, goldEntries] = await Promise.all([
       fetchRate("usd"),
       fetchRate("eur"),
       (async () => {
@@ -175,14 +188,34 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
           return { vnd: 0, usd: 0 };
         }
       })(),
+      GoldPriceService.fetchLatestGoldPrices().catch((error) => {
+        console.error("Fetch gold prices error:", error);
+        return [] as GoldPriceEntry[];
+      }),
     ]);
 
     try {
       const currentRates = get().exchangeRates;
-      if (usdRate > 0 || eurRate > 0 || btcRate.vnd > 0) {
+      const selectedType = get().selectedGoldType || "24K";
+      const matchedGold =
+        goldEntries.find((g) => g.code === selectedType) || goldEntries[0];
+      const fetchedGoldPrice =
+        matchedGold?.sellPrice || matchedGold?.buyPrice || 0;
+
+      if (
+        usdRate > 0 ||
+        eurRate > 0 ||
+        btcRate.vnd > 0 ||
+        goldEntries.length > 0
+      ) {
         set({
+          goldPrices:
+            goldEntries.length > 0 ? goldEntries : get().goldPrices,
+          goldPrice: fetchedGoldPrice > 0 ? fetchedGoldPrice : get().goldPrice,
           exchangeRates: {
             ...currentRates,
+            gold:
+              fetchedGoldPrice > 0 ? fetchedGoldPrice : currentRates.gold,
             usd: usdRate > 0 ? Math.floor(usdRate) : currentRates.usd,
             eur: eurRate > 0 ? Math.floor(eurRate) : currentRates.eur,
             btc: btcRate.vnd > 0 ? Math.floor(btcRate.vnd) : currentRates.btc,
@@ -190,14 +223,53 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
               btcRate.usd > 0 ? Math.floor(btcRate.usd) : currentRates.btc_usd,
           },
         });
-        console.log("External exchange rates updated:", {
-          usdRate,
-          eurRate,
-          btcRate,
-        });
       }
     } catch (error) {
       console.error("Global fetch external rates error:", error);
+    }
+  },
+
+  fetchGoldPrices: async () => {
+    const goldEntries = await GoldPriceService.fetchLatestGoldPrices();
+    const selectedType = get().selectedGoldType || "24K";
+    const matchedGold =
+      goldEntries.find((g) => g.code === selectedType) || goldEntries[0];
+    const fetchedGoldPrice =
+      matchedGold?.sellPrice || matchedGold?.buyPrice || 0;
+
+    set((state) => ({
+      goldPrices: goldEntries,
+      goldPrice: fetchedGoldPrice > 0 ? fetchedGoldPrice : state.goldPrice,
+      exchangeRates: {
+        ...state.exchangeRates,
+        gold: fetchedGoldPrice > 0 ? fetchedGoldPrice : state.exchangeRates.gold,
+      },
+    }));
+    return goldEntries;
+  },
+
+  selectGoldType: async (code: string) => {
+    const uid = auth.currentUser?.uid || "local_user";
+    const matched = get().goldPrices.find((g) => g.code === code);
+    const newPrice = matched?.sellPrice || matched?.buyPrice || get().goldPrice;
+
+    set((state) => ({
+      selectedGoldType: code,
+      goldPrice: newPrice,
+      exchangeRates: {
+        ...state.exchangeRates,
+        gold: newPrice,
+      },
+    }));
+
+    try {
+      const db = await getDb();
+      await db.runAsync(
+        "INSERT OR REPLACE INTO settings (key, value, owner_id, updated_at) VALUES (?, ?, ?, ?)",
+        ["selectedGoldType", code, uid, new Date().toISOString()],
+      );
+    } catch (error) {
+      console.error("Save selectedGoldType error:", error);
     }
   },
 
@@ -254,6 +326,7 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
 
       set({
         goldPrice: exchangeRates.gold,
+        selectedGoldType: settingsMap["selectedGoldType"] || "24K",
         exchangeRates,
         appTheme: savedTheme,
         displayMode: savedDisplayMode,
@@ -324,16 +397,22 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
           order: 3,
         },
         {
+          id: "gold_prices",
+          nameKey: "dashboard.gold_prices",
+          visible: true,
+          order: 4,
+        },
+        {
           id: "accounts_assets",
           nameKey: "dashboard.accounts_assets",
           visible: true,
-          order: 4,
+          order: 5,
         },
         {
           id: "recent_transactions",
           nameKey: "dashboard.recent_transactions",
           visible: true,
-          order: 5,
+          order: 6,
         },
       ];
 
@@ -418,16 +497,22 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
           order: 3,
         },
         {
+          id: "gold_prices",
+          nameKey: "dashboard.gold_prices",
+          visible: true,
+          order: 4,
+        },
+        {
           id: "accounts_assets",
           nameKey: "dashboard.accounts_assets",
           visible: true,
-          order: 4,
+          order: 5,
         },
         {
           id: "recent_transactions",
           nameKey: "dashboard.recent_transactions",
           visible: true,
-          order: 5,
+          order: 6,
         },
       ],
     }),

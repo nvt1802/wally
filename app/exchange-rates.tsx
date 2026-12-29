@@ -12,12 +12,14 @@ import {
   Coins,
   DollarSign,
   Edit2,
+  RefreshCw,
   TrendingUp,
   X,
 } from "lucide-react-native";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
+  ActivityIndicator,
   ImageBackground,
   KeyboardAvoidingView,
   Platform,
@@ -33,10 +35,20 @@ export default function ExchangeRatesScreen() {
   const { t, i18n } = useTranslation();
   const router = useRouter();
   const { showToast } = useToastStore();
-  const { appTheme, exchangeRates, updateExchangeRate } = useSettingsStore();
+  const {
+    appTheme,
+    exchangeRates,
+    goldPrices,
+    selectedGoldType,
+    updateExchangeRate,
+    fetchExternalRates,
+    fetchGoldPrices,
+    selectGoldType,
+  } = useSettingsStore();
   const { textColor, subTextColor, isLight, borderColor } = useThemeColors();
 
   const [editingKey, setEditingKey] = useState<string | null>(null);
+  const [isRefreshing, setIsRefreshing] = useState(false);
 
   const [rates, setRates] = useState({
     gold: "",
@@ -44,6 +56,29 @@ export default function ExchangeRatesScreen() {
     eur: "",
     btc: "",
   });
+
+  useEffect(() => {
+    if (goldPrices.length === 0) {
+      fetchGoldPrices().catch(console.error);
+    }
+  }, [goldPrices.length, fetchGoldPrices]);
+
+  const handleRefreshAll = async () => {
+    try {
+      setIsRefreshing(true);
+      Haptics.selectionAsync();
+      await fetchExternalRates();
+      showToast(t("settings.exchange_rates.refresh_success"), "success");
+    } catch (error) {
+      console.error(error);
+      showToast(t("settings.exchange_rates.update_error"), "error");
+    } finally {
+      setIsRefreshing(false);
+    }
+  };
+
+  const selectedGoldEntry =
+    goldPrices.find((g) => g.code === selectedGoldType) || goldPrices[0];
 
   useEffect(() => {
     setRates({
@@ -207,25 +242,42 @@ export default function ExchangeRatesScreen() {
         style={{ flex: 1 }}
       >
         <View className="px-6 pt-[60px] mb-8">
-          <View className="flex-row items-center">
-            <TouchableOpacity
-              onPress={() => router.back()}
-              className={`w-10 h-10 rounded-full ${isLight ? "bg-black/5" : "bg-white/10"} items-center justify-center mr-4`}
-            >
-              <ChevronLeft size={20} color={isLight ? "#0F172A" : "white"} />
-            </TouchableOpacity>
-            <View>
-              <Text
-                className={`${textColor} text-3xl font-black tracking-tight`}
+          <View className="flex-row items-center justify-between">
+            <View className="flex-row items-center flex-1 pr-2">
+              <TouchableOpacity
+                onPress={() => router.back()}
+                className={`w-10 h-10 rounded-full ${isLight ? "bg-black/5" : "bg-white/10"} items-center justify-center mr-4`}
               >
-                {t("settings.exchange_rates.title")}
-              </Text>
-              <Text
-                className={`${subTextColor} text-[9px] font-black uppercase tracking-[2px]`}
-              >
-                {t("settings.exchange_rates.subtitle")}
-              </Text>
+                <ChevronLeft size={20} color={isLight ? "#0F172A" : "white"} />
+              </TouchableOpacity>
+              <View>
+                <Text
+                  className={`${textColor} text-3xl font-black tracking-tight`}
+                >
+                  {t("settings.exchange_rates.title")}
+                </Text>
+                <Text
+                  className={`${subTextColor} text-[9px] font-black uppercase tracking-[2px]`}
+                >
+                  {t("settings.exchange_rates.subtitle")}
+                </Text>
+              </View>
             </View>
+
+            <TouchableOpacity
+              onPress={handleRefreshAll}
+              disabled={isRefreshing}
+              className={`w-10 h-10 rounded-full ${isLight ? "bg-black/5" : "bg-white/10"} items-center justify-center`}
+            >
+              {isRefreshing ? (
+                <ActivityIndicator size="small" color="#F59E0B" />
+              ) : (
+                <RefreshCw
+                  size={18}
+                  color={isLight ? "#0F172A" : "#FFFFFF"}
+                />
+              )}
+            </TouchableOpacity>
           </View>
         </View>
 
@@ -234,16 +286,161 @@ export default function ExchangeRatesScreen() {
           showsVerticalScrollIndicator={false}
           contentContainerStyle={{ paddingBottom: 40 }}
         >
-          <RateCard
-            id="gold"
-            label={t("settings.exchange_rates.gold")}
-            value={rates.gold}
-            currentValue={exchangeRates.gold}
-            onChange={(text) => setRates({ ...rates, gold: text })}
-            onSave={() => handleUpdateRate("gold")}
-            icon={Coins}
-            color="#F59E0B"
-          />
+          {/* Gold Card with live tinthanhduymong.vn prices & type selector */}
+          <GlassCard
+            intensity={isLight ? 60 : 25}
+            className="p-5 mb-4"
+            borderRadius={24}
+          >
+            <View className="flex-row items-center justify-between mb-4">
+              <View className="flex-row items-center">
+                <View
+                  className="w-10 h-10 rounded-xl items-center justify-center mr-3"
+                  style={{ backgroundColor: "#F59E0B20" }}
+                >
+                  <Coins size={20} color="#F59E0B" />
+                </View>
+                <View>
+                  <Text className={`${textColor} font-bold text-base`}>
+                    {selectedGoldEntry
+                      ? `${selectedGoldEntry.name} (VND/${selectedGoldEntry.unit})`
+                      : t("settings.exchange_rates.gold")}
+                  </Text>
+                  <Text className={`${subTextColor} text-[10px] font-medium`}>
+                    {t("settings.exchange_rates.gold_source")}
+                    {selectedGoldEntry?.source
+                      ? ` • ${selectedGoldEntry.source}`
+                      : ""}
+                  </Text>
+                </View>
+              </View>
+
+              {editingKey !== "gold" && (
+                <TouchableOpacity
+                  onPress={() => {
+                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                    setEditingKey("gold");
+                  }}
+                  className={`w-8 h-8 rounded-full ${isLight ? "bg-black/5" : "bg-white/10"} items-center justify-center`}
+                >
+                  <Edit2 size={14} color="#F59E0B" />
+                </TouchableOpacity>
+              )}
+            </View>
+
+            {goldPrices.length > 0 && editingKey !== "gold" && (
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                className="mb-4"
+                contentContainerStyle={{ paddingRight: 8 }}
+              >
+                {goldPrices.map((g) => {
+                  const isActive = g.code === (selectedGoldEntry?.code || "24K");
+                  return (
+                    <TouchableOpacity
+                      key={g.code}
+                      onPress={() => {
+                        Haptics.selectionAsync();
+                        selectGoldType(g.code);
+                      }}
+                      className={`px-3 py-1.5 rounded-full border mr-2 ${
+                        isActive
+                          ? "border-amber-500 bg-amber-500/15"
+                          : isLight
+                            ? "border-black/10 bg-black/5"
+                            : "border-white/10 bg-white/5"
+                      }`}
+                    >
+                      <Text
+                        className={`text-[11px] font-bold ${
+                          isActive ? "text-amber-500" : textColor
+                        }`}
+                      >
+                        {g.name}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </ScrollView>
+            )}
+
+            {editingKey === "gold" ? (
+              <View className="flex-row items-center gap-2">
+                <View
+                  className={`flex-1 h-12 rounded-xl border ${borderColor} px-4 flex-row items-center ${isLight ? "bg-black/5" : "bg-white/5"}`}
+                >
+                  <TextInput
+                    className={`flex-1 ${textColor} font-bold text-lg`}
+                    value={rates.gold}
+                    onChangeText={(text) =>
+                      setRates({ ...rates, gold: formatExchangeRate(text) })
+                    }
+                    keyboardType="numeric"
+                    autoFocus
+                    placeholder={t("settings.exchange_rates.placeholder")}
+                    placeholderTextColor={isLight ? "#00000040" : "#FFFFFF40"}
+                  />
+                </View>
+                <TouchableOpacity
+                  onPress={() => setEditingKey(null)}
+                  className={`w-12 h-12 rounded-xl ${isLight ? "bg-black/5" : "bg-white/10"} items-center justify-center`}
+                >
+                  <X size={20} color={isLight ? "#000" : "#fff"} />
+                </TouchableOpacity>
+                <TouchableOpacity
+                  onPress={() => handleUpdateRate("gold")}
+                  className="w-12 h-12 rounded-xl bg-purple-600 items-center justify-center"
+                >
+                  <Check size={20} color="white" />
+                </TouchableOpacity>
+              </View>
+            ) : selectedGoldEntry ? (
+              <View className="flex-row gap-3">
+                <View
+                  className={`flex-1 p-3 rounded-2xl ${
+                    isLight ? "bg-black/5" : "bg-white/5"
+                  }`}
+                >
+                  <Text className={`${subTextColor} text-[10px] font-bold uppercase`}>
+                    {t("settings.exchange_rates.gold_buy")}
+                  </Text>
+                  <View className="flex-row items-baseline gap-1 mt-0.5">
+                    <Text className={`${textColor} text-lg font-black`}>
+                      {formatExchangeRate(selectedGoldEntry.buyPrice.toString())}
+                    </Text>
+                    <Text className={`${subTextColor} text-[10px] font-bold`}>
+                      VND
+                    </Text>
+                  </View>
+                </View>
+                <View
+                  className={`flex-1 p-3 rounded-2xl ${
+                    isLight ? "bg-black/5" : "bg-white/5"
+                  }`}
+                >
+                  <Text className={`${subTextColor} text-[10px] font-bold uppercase`}>
+                    {t("settings.exchange_rates.gold_sell")}
+                  </Text>
+                  <View className="flex-row items-baseline gap-1 mt-0.5">
+                    <Text className="text-amber-500 text-lg font-black">
+                      {formatExchangeRate(selectedGoldEntry.sellPrice.toString())}
+                    </Text>
+                    <Text className={`${subTextColor} text-[10px] font-bold`}>
+                      VND
+                    </Text>
+                  </View>
+                </View>
+              </View>
+            ) : (
+              <View className="flex-row items-baseline gap-1">
+                <Text className={`${textColor} text-2xl font-black`}>
+                  {formatExchangeRate(exchangeRates.gold.toString()) || "0"}
+                </Text>
+                <Text className={`${subTextColor} text-xs font-bold`}>VND</Text>
+              </View>
+            )}
+          </GlassCard>
 
           <RateCard
             id="usd"

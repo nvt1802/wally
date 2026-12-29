@@ -236,7 +236,10 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
           date: data.date,
           excludeFromReport: !data.includeInReport,
         });
-        showToast(t("transactions.success_update"));
+        const toastState = useToastStore.getState();
+        if (!(toastState.isVisible && toastState.type === "error")) {
+          showToast(t("transactions.success_update"));
+        }
       } else {
         await addTransaction({
           type: data.type,
@@ -248,7 +251,10 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
           date: data.date,
           excludeFromReport: !data.includeInReport,
         });
-        showToast(t("transactions.success_add"));
+        const toastState = useToastStore.getState();
+        if (!(toastState.isVisible && toastState.type === "error")) {
+          showToast(t("transactions.success_add"));
+        }
 
         // Nếu là giao dịch định kỳ, tạo thêm bản ghi định kỳ
         if (data.isRecurring) {

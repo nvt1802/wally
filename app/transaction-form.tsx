@@ -14,6 +14,7 @@ import { getAppBackground, useThemeColors } from "@/utils/theme";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { ChevronLeft } from "lucide-react-native";
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import {
   ImageBackground,
   KeyboardAvoidingView,
@@ -29,6 +30,7 @@ export default function TransactionFormScreen() {
   const router = useRouter();
   const { id: transactionId } = useLocalSearchParams<{ id: string }>();
   const { appTheme } = useSettingsStore();
+  const { t } = useTranslation();
   const { textColor, subTextColor, isLight } = useThemeColors();
 
   const [showScanner, setShowScanner] = useState(false);
@@ -78,7 +80,9 @@ export default function TransactionFormScreen() {
           <ChevronLeft size={24} color={isLight ? "#1F2937" : "white"} />
         </TouchableOpacity>
         <Text className={`${textColor} text-xl font-black`}>
-          {transactionId ? "Chỉnh sửa giao dịch" : "Ghi chép mới"}
+          {transactionId
+            ? t("transactions.edit_title")
+            : t("transactions.new_transaction")}
         </Text>
         <View className="w-11" />
       </View>

@@ -397,7 +397,10 @@ export const BatchTransactionForm: React.FC<BatchTransactionFormProps> = ({
 
       await addTransactionsBatch(payload);
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      showToast(t("transactions.batch_success", { count: payload.length }));
+      const toastState = useToastStore.getState();
+      if (!(toastState.isVisible && toastState.type === "error")) {
+        showToast(t("transactions.batch_success", { count: payload.length }));
+      }
       if (onSuccess) onSuccess();
     } catch (error) {
       console.error(error);

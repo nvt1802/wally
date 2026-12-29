@@ -7,7 +7,7 @@ import { useCategoryStore } from "@/store/useCategoryStore";
 import { useGoalStore } from "@/store/useGoalStore";
 import { useSettingsStore } from "@/store/useSettingsStore";
 import { useTransactionStore } from "@/store/useTransactionStore";
-import { formatCurrency } from "@/utils/format";
+import { formatCurrency, formatExchangeRate } from "@/utils/format";
 import { getIcon } from "@/utils/icons";
 import { format, isSameDay, subDays } from "date-fns";
 import * as Haptics from "expo-haptics";
@@ -17,6 +17,7 @@ import {
   Award,
   Brain,
   ChevronRight,
+  Coins,
   CreditCard,
   Eye,
   EyeOff,
@@ -65,6 +66,10 @@ export default function DashboardScreen() {
   const { goals, fetchGoals } = useGoalStore();
   const {
     exchangeRates,
+    goldPrices,
+    selectedGoldType,
+    selectGoldType,
+    fetchGoldPrices,
     appTheme,
     fetchSettings,
     hideBalance,
@@ -412,6 +417,113 @@ export default function DashboardScreen() {
                   </View>
                 );
               })();
+
+            case "gold_prices":
+              return (
+                <View key="gold_prices" className="mb-6">
+                  <View className="flex-row items-center justify-between mb-3 px-1">
+                    <View className="flex-row items-center gap-2">
+                      <Coins size={16} color="#F59E0B" />
+                      <Text className={`${textColor} text-lg font-black`}>
+                        {t("dashboard.gold_prices")}
+                      </Text>
+                    </View>
+                    <TouchableOpacity
+                      onPress={() => {
+                        Haptics.selectionAsync();
+                        router.push("/exchange-rates" as any);
+                      }}
+                    >
+                      <Text className="text-amber-500 text-[10px] font-black uppercase tracking-wider">
+                        {t("dashboard.view_all")}
+                      </Text>
+                    </TouchableOpacity>
+                  </View>
+
+                  {goldPrices.length === 0 ? (
+                    <TouchableOpacity
+                      activeOpacity={0.7}
+                      onPress={() => fetchGoldPrices().catch(console.error)}
+                    >
+                      <GlassCard className="p-4 items-center" borderRadius={24}>
+                        <Text className={`${subTextColor} text-xs font-bold`}>
+                          {t("settings.exchange_rates.gold_source")}
+                        </Text>
+                      </GlassCard>
+                    </TouchableOpacity>
+                  ) : (
+                    <ScrollView
+                      horizontal
+                      showsHorizontalScrollIndicator={false}
+                      contentContainerStyle={{ paddingRight: 8 }}
+                    >
+                      {goldPrices.map((g) => {
+                        const isSelected = g.code === selectedGoldType;
+                        return (
+                          <TouchableOpacity
+                            key={g.code}
+                            activeOpacity={0.8}
+                            onPress={() => {
+                              Haptics.selectionAsync();
+                              selectGoldType(g.code);
+                            }}
+                            className="mr-3"
+                            style={{ width: 158 }}
+                          >
+                            <GlassCard
+                              intensity={isLight ? 75 : 25}
+                              borderRadius={22}
+                              className={`p-3.5 border ${
+                                isSelected
+                                  ? "border-amber-500/50"
+                                  : isLight
+                                    ? "border-black/5"
+                                    : "border-white/10"
+                              }`}
+                            >
+                              <View className="flex-row items-center justify-between mb-2">
+                                <Text
+                                  className={`${textColor} text-[12px] font-black flex-1`}
+                                  numberOfLines={1}
+                                >
+                                  {g.name}
+                                </Text>
+                                <Text className="text-amber-500 text-[9px] font-black uppercase ml-1">
+                                  /{g.unit}
+                                </Text>
+                              </View>
+
+                              <View className="flex-row items-center justify-between mb-1">
+                                <Text
+                                  className={`${subTextColor} text-[10px] font-bold`}
+                                >
+                                  {t("settings.exchange_rates.gold_buy")}
+                                </Text>
+                                <Text
+                                  className={`${textColor} text-[11px] font-bold`}
+                                >
+                                  {formatExchangeRate(g.buyPrice.toString())}
+                                </Text>
+                              </View>
+
+                              <View className="flex-row items-center justify-between">
+                                <Text
+                                  className={`${subTextColor} text-[10px] font-bold`}
+                                >
+                                  {t("settings.exchange_rates.gold_sell")}
+                                </Text>
+                                <Text className="text-amber-500 text-[12px] font-black">
+                                  {formatExchangeRate(g.sellPrice.toString())}
+                                </Text>
+                              </View>
+                            </GlassCard>
+                          </TouchableOpacity>
+                        );
+                      })}
+                    </ScrollView>
+                  )}
+                </View>
+              );
 
             case "accounts_assets":
               return (

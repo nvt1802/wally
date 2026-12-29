@@ -83,4 +83,24 @@ export class NotificationService {
       console.error("Failed to cancel notifications:", error);
     }
   }
+
+  static async sendDailyLimitAlert(title: string, body: string) {
+    if (Platform.OS === "web") return;
+    try {
+      const hasPermission = await this.requestPermissions();
+      if (!hasPermission) return;
+
+      await Notifications.scheduleNotificationAsync({
+        content: {
+          title,
+          body,
+          sound: true,
+          priority: Notifications.AndroidNotificationPriority.MAX,
+        },
+        trigger: null,
+      });
+    } catch (error) {
+      console.warn("Failed to send daily limit notification:", error);
+    }
+  }
 }

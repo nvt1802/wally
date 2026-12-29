@@ -7,6 +7,7 @@ import {
   BarChart2,
   ChevronLeft,
   Clock,
+  Coins,
   GripVertical,
   Home,
   Layers,
@@ -188,6 +189,8 @@ export default function HomeLayoutSettingsScreen() {
         return <Sparkles size={size} color={color} />;
       case "weekly_spending":
         return <BarChart2 size={size} color={color} />;
+      case "gold_prices":
+        return <Coins size={size} color={color} />;
       case "accounts_assets":
         return <Home size={size} color={color} />;
       case "recent_transactions":
@@ -208,6 +211,8 @@ export default function HomeLayoutSettingsScreen() {
         return "#A855F7"; // Purple
       case "weekly_spending":
         return "#F59E0B"; // Amber
+      case "gold_prices":
+        return "#EAB308"; // Gold
       case "accounts_assets":
         return "#14B8A6"; // Teal
       case "recent_transactions":
@@ -250,6 +255,14 @@ export default function HomeLayoutSettingsScreen() {
           description: t(
             "dashboard.weekly_spending_desc",
             "Biểu đồ cột chi tiêu trong tuần qua",
+          ),
+        };
+      case "gold_prices":
+        return {
+          title: t("dashboard.gold_prices", "Giá vàng hôm nay"),
+          description: t(
+            "dashboard.gold_prices_desc",
+            "Theo dõi giá vàng mua vào & bán ra mới nhất",
           ),
         };
       case "accounts_assets":
